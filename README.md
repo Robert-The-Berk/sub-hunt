@@ -7,6 +7,8 @@ Open `index.html` in a browser to play. No build step.
 ## Sensors
 - **Active buoys** (6): drop one and it takes a turn to deploy, then pings every turn for 5 turns. A ping returns a range ring only if the sub is within 10 nmi, and only as often as the sub's size allows.
 - **Counter-detection**: the sub hears pings out to 24 nmi, much further than you can hear its echo. When it does, it sprints and steers to stay out of that buoy's range, so lay active buoys where it has to go.
+- **Depth readout**: every active return says whether the contact is above or below the thermal layer, and the map tags the ring. Passive buoys give bearings only.
+- **Depth charges** (6): a charge sinks while the sub makes its move, then goes off over a 3×3 area. Set it shallow or deep with the same toggle as the buoys (key D). Only a charge on the sub's side of the layer can sink it. One in the right place at the wrong depth reports a heavy shock and says whether the contact is above or below. Red October hails ignore depth.
 - **Passive buoys** (8): silent, report a bearing up to 16 nmi. Fast subs are loud; slow subs are quiet.
 
 ## Decoys

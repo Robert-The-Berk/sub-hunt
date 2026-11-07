@@ -188,7 +188,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
           <button id="dep-shallow" aria-pressed="true">Shallow</button>
           <button id="dep-deep" aria-pressed="false">Deep ↓</button>
         </div>
-        <span class="hint"><b>Buoy depth</b> (key D): a buoy hears and pings best on its own side of the thermal layer. Deep buoys hear less of the convoy.</span>
+        <span class="hint" id="depth-hint"></span>
       </div>
       <div class="plotbar" id="plotbar" hidden>
         <span class="hint"><b>Plot pencil</b> (free, no turn used): click a square to mark a guess, click it again to erase. Drag to draw a course line.</span>
@@ -278,11 +278,11 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
             <li><b>No return</b> doesn't prove the sub isn't there. A small sub can sit inside the circle and still not echo.</li>
             <li><b>Sonobuoys</b> (teal) listen silently every turn up to 16 nmi away and report a bearing, not a range. Fast subs are loud; slow ones are hard to hear.</li>
             <li><b>The sub is smart</b>: it hears a buoy splash within about 8 nmi (less if it is deep), remembers where it went in and steers around it, so drop buoys well ahead of it or off its track. It weaves toward the escape line, changes its escape point, and comes at the convoy from a flank. When spooked, quiet boats usually go silent and creep off; loud ones sprint in short bursts.</li>
-            <li><b>Thermal layer</b>: the ocean has a layer that bends sound. Each buoy is set shallow or deep (key D). Across the layer, passive buoys hear only about a third as well, and active pings reach only 6 nmi with a weaker echo. The sub picks a side and may slip across the layer when it is pinged, and a nearby buoy may hear its hull pop as it changes depth. Shallow buoys hear the convoy loudly; deep ones much less.</li>
+            <li><b>Thermal layer</b>: the ocean has a layer that bends sound. Each buoy is set shallow or deep (key D). Across the layer, passive buoys hear only about a third as well, and active pings reach only 6 nmi with a weaker echo. Every active return reports whether the contact is above or below the layer. The sub picks a side and may slip across the layer when it is pinged, and a nearby buoy may hear its hull pop as it changes depth. Shallow buoys hear the convoy loudly; deep ones much less.</li>
             <li><b>Sea life</b>: whales, dolphins and snapping shrimp make noise too. Each sounds different in the log and looks different on the waterfall: whale song comes and goes in broad bands, dolphins flicker and move fast, shrimp crackle steadily near rocks, and a sperm whale clicks in a broken line. Whales can even return an echo. With Jonesy on watch, he names them.</li>
             <li><b>Decoys</b>: when a ping catches it or a charge lands close, the sub may drop a noisemaker and creep away deep and slow. A decoy echoes like a hull, but passive buoys hear broadband noise with no blade rate, its waterfall trace is broad and smeared, and it barely moves. A short mechanical transient on a buoy can mean one was just launched.</li>
             <li><b>Sonar waterfall</b>: shows what one passive buoy hears, bearing across and time going down. A steady line is something making noise. It shows the sub even when it is too faint for a logged contact, so look for a weak line that keeps the same bearing turn after turn. Small marks at the top show where the friendly ships are. Click a line to plot that bearing on the map.</li>
-            <li><b>Depth charges</b> (red) hit a 3×3 area where the sub is now, before it moves. You can't drop one on top of a friendly ship.</li>
+            <li><b>Depth charges</b> (red) hit a 3×3 area, but they sink while the sub makes its move and only then go off, so aim where it is going. Each is set shallow or deep (key D): only a charge on the sub's side of the layer can sink it. Active returns report which side the contact is on; a charge in the right place at the wrong depth tells you. You can't drop one on top of a friendly ship.</li>
             <li><b>The convoy</b> (white hulls) sails east along the dashed route. The sub will close to within 8 nmi and fire torpedoes. A launch is loud: the targeted ship reports a red bearing and you can see the torpedo run, so you get one turn to answer. A sub that has just been pinged or charged is more cautious about firing.</li>
             <li>You lose if every ship is sunk, if you run out of charges, or if the sub reaches the escape line on the west edge.</li>
             <li><b>Plot pencil</b> (key 4): mark where you think the sub is and draw its likely course. It's free and doesn't use a turn. Guess marks show the turn you made them, so a row of them traces a course.</li>
@@ -523,8 +523,9 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       log(`Passive buoy ${id} in the water at ${gridName(c)}, set ${buoyDeep ? 'deep' : 'shallow'}.`, 'phos');
       tone(520, 0.25, 0.08);
     } else if (kind === 'charge') {
-      if (doCharge(c)) { finish(); return; }
-      if (S.over) { finish(); return; }
+      S.charges--;
+      S.pendingCharge = { x: c.x, y: c.y, deep: buoyDeep };
+      tone(420, 0.2, 0.05, 0, 'triangle');
     } else {
       log('Holding position. All buoys listening.', 'dim');
     }
@@ -533,6 +534,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     moveSub();
     moveDecoys();
     moveCritters();
+    if (S.pendingCharge) { const pc = S.pendingCharge; S.pendingCharge = null; if (!S.over) doCharge(pc); }
     if (!S.over) runTorps();
     if (!S.over) { listen(); pingAll(); }
     if (S.alert > 0) S.alert--;
@@ -619,9 +621,9 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       const sl = same(b, sub.deep);
       if (d <= (sl ? ACTIVE_R : ACTIVE_X) && rand() < T.activeP * (sl ? 1 : 0.6)) {
         const r = Math.round(d);
-        addMark({ k: 'ret', x: b.x, y: b.y, r });
+        addMark({ k: 'ret', x: b.x, y: b.y, r, deep: sub.deep });
         const echo = ['', 'very faint echo', 'small echo', 'solid echo', 'big, hard echo'][T.sizeN];
-        log(`${b.id}: return at range ${r * NM} nmi, ${echo}.`, 'amber');
+        log(`${b.id}: return at range ${r * NM} nmi, ${echo}, contact ${sub.deep ? 'below' : 'above'} the layer.`, 'amber');
         tone(1450, 0.6, 0.07, 0.15 + d * 0.08);
         contact();
       } else quiet.push(b.id);
@@ -630,9 +632,9 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
         const sq = same(b, q.deep);
         if (dq <= (sq ? ACTIVE_R : ACTIVE_X) && rand() < DECOY_ECHO * (sq ? 1 : 0.6)) {
           const r = Math.round(dq);
-          addMark({ k: 'ret', x: b.x, y: b.y, r });
+          addMark({ k: 'ret', x: b.x, y: b.y, r, deep: q.deep });
           const echo = ['', 'very faint echo', 'small echo', 'solid echo', 'big, hard echo'][T.sizeN];
-          log(`${b.id}: return at range ${r * NM} nmi, ${echo}.`, 'amber');
+          log(`${b.id}: return at range ${r * NM} nmi, ${echo}, contact ${q.deep ? 'below' : 'above'} the layer.`, 'amber');
           contact();
         }
       });
@@ -641,8 +643,8 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
         const dc = Math.hypot(cr.x - b.x, cr.y - b.y), sc = same(b, cr.deep);
         if (dc <= (sc ? ACTIVE_R : ACTIVE_X) && rand() < cr.echo * (sc ? 1 : 0.5)) {
           const r = Math.round(dc);
-          addMark({ k: 'ret', x: b.x, y: b.y, r });
-          log(`${b.id}: return at range ${r * NM} nmi, ${cr.echoTxt}.`, 'amber');
+          addMark({ k: 'ret', x: b.x, y: b.y, r, deep: cr.deep });
+          log(`${b.id}: return at range ${r * NM} nmi, ${cr.echoTxt}, contact ${cr.deep ? 'below' : 'above'} the layer.`, 'amber');
           contact();
         }
       });
@@ -683,14 +685,24 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     S.decoys = S.decoys.filter(q => q.left > 0);
   }
 
+  // c = { x, y, deep }: resolved after the sub has moved, while the charge sank
   function doCharge(c) {
-    S.charges--;
     const sub = S.sub, oct = S.tid === 'october';
     anims.push({ k: 'boom', x: c.x, y: c.y, t0: performance.now() });
     if (oct) tone(880, 0.5, 0.12, 0, 'triangle'); else { tone(55, 1.2, 0.5, 0, 'sine'); tone(90, 0.6, 0.25, 0.05, 'triangle'); }
     const dx = Math.abs(sub.x - c.x), dy = Math.abs(sub.y - c.y);
-    if (dx <= 1 && dy <= 1) { end('win'); return true; }
+    const inBox = dx <= 1 && dy <= 1;
+    if (inBox && (oct || !!c.deep === !!sub.deep)) { end('win'); return true; }
     addMark({ k: 'boom', x: c.x, y: c.y });
+    if (inBox) {
+      // right place, wrong side of the layer: shaken, not sunk
+      log(`Charge at ${gridName(c)}, set ${c.deep ? 'deep' : 'shallow'}: heavy shock and hull noise right there, but the blast was on the wrong side of the layer. Contact is ${sub.deep ? 'below' : 'above'} it.`, 'red');
+      spook(c.x, c.y, 4);
+      if (rand() < 0.7) launchDecoy();
+      if (rand() < 0.3) crossLayer();
+      if (S.charges === 0) end('lose', 'You are out of depth charges. The sub will reach the escape line unopposed.');
+      return false;
+    }
     const near = Math.max(dx, dy) <= 2;
     const hitDecoy = S.decoys.find(q => Math.abs(Math.round(q.x) - c.x) <= 1 && Math.abs(Math.round(q.y) - c.y) <= 1);
     if (hitDecoy && !oct) {
@@ -704,7 +716,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     if (near && rand() < 0.7) launchDecoy();
     if (near && rand() < 0.4) crossLayer();
     if (oct) log(near ? `Hail at ${gridName(c)}: no answer, but sonar hears something close.` : `Hail at ${gridName(c)}: no answer.`, 'red');
-    else log(near ? `Charge at ${gridName(c)}: near miss. Hull popping noises close by.` : `Charge at ${gridName(c)}: miss.`, 'red');
+    else log(near ? `Charge at ${gridName(c)}, set ${c.deep ? 'deep' : 'shallow'}: near miss. Hull popping noises close by.` : `Charge at ${gridName(c)}, set ${c.deep ? 'deep' : 'shallow'}: miss.`, 'red');
     spook(c.x, c.y, 4);
     if (S.charges === 0) end('lose', oct ? 'You ran out of hails. Red October went quiet and slipped away.' : 'You are out of depth charges. The sub will reach the escape line unopposed.');
     return false;
@@ -1269,7 +1281,10 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     mode = m;
     ['ping', 'buoy', 'charge', 'plot'].forEach(k => $('#m-' + k).setAttribute('aria-pressed', String(k === m)));
     $('#plotbar').hidden = m !== 'plot';
-    $('#depthbar').hidden = !(m === 'ping' || m === 'buoy');
+    $('#depthbar').hidden = !(m === 'ping' || m === 'buoy' || m === 'charge');
+    $('#depth-hint').innerHTML = m === 'charge'
+      ? '<b>Charge depth</b> (key D): only a charge on the sub’s side of the layer can sink it. Active returns tell you which side it is on.'
+      : '<b>Buoy depth</b> (key D): a buoy hears and pings best on its own side of the thermal layer. Deep buoys hear less of the convoy.';
     cv.style.touchAction = m === 'plot' ? 'none' : 'manipulation';
     render();
   }
@@ -1418,6 +1433,11 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
           ctx.beginPath(); ctx.arc(cx, cy, m.r * cs, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.fillStyle = rgba(C.amber, fade); ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+        if (m.deep != null) {
+          // sit the tag on top of its own ring so several returns from one buoy stay readable
+          ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = `600 ${Math.max(9, cs * 0.38)}px 'IBM Plex Mono', monospace`;
+          ctx.fillText(m.deep ? 'deep ↓' : 'shallow', cx, cy - Math.max(m.r * cs + cs * 0.55, cs * 0.9));
+        }
       } else if (m.k === 'brg' && m.manual) {
         const R = PASSIVE_R * cs, a = m.ang - Math.PI / 2;
         ctx.strokeStyle = rgba(C.pencil, 0.8 * fade); ctx.lineWidth = 1.25; ctx.setLineDash([6, 4]);
@@ -1536,7 +1556,14 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
         ctx.setLineDash([2, 7]); ctx.strokeStyle = rgba(C.amber, 0.22); ctx.beginPath(); ctx.arc(cx, cy, COUNTER_R * cs, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([5, 5]);
       }
       if (mode === 'buoy') { ctx.strokeStyle = rgba(C.phos, 0.5); ctx.beginPath(); ctx.arc(cx, cy, PASSIVE_R * cs, 0, Math.PI * 2); ctx.stroke(); }
-      if (mode === 'charge') { ctx.strokeStyle = rgba(C.red, 0.8); ctx.strokeRect(px(hover.x - 1), py(hover.y - 1), cs * 3, cs * 3); }
+      if (mode === 'charge') {
+        ctx.strokeStyle = rgba(C.red, 0.8); ctx.strokeRect(px(hover.x - 1), py(hover.y - 1), cs * 3, cs * 3);
+        if (S.tid !== 'october') {
+          ctx.fillStyle = rgba(C.red, 0.9); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+          ctx.font = `600 ${Math.max(9, cs * 0.38)}px 'IBM Plex Mono', monospace`;
+          ctx.fillText(buoyDeep ? 'deep ↓' : 'shallow', px(hover.x - 1) + 2, py(hover.y + 2) + 2);
+        }
+      }
       ctx.setLineDash([]);
       const col = mode === 'ping' ? C.amber : mode === 'buoy' ? C.phos : mode === 'plot' ? C.pencil : C.red;
       ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.strokeRect(px(hover.x) + 1, py(hover.y) + 1, cs - 2, cs - 2);
