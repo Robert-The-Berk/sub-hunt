@@ -2,13 +2,16 @@
 
 A turn-based submarine hunt on a 40×26 sonar plotting table. An enemy sub is stalking a friendly convoy on its way west to the escape line; find it with active pings and passive sonobuoys, sink it with depth charges, and keep the convoy afloat.
 
-Open `index.html` in a browser to play. No build step.
+Open `index.html` in a browser to play. No build step, no dependencies beyond two Google Fonts.
+
+## Play online
+Once GitHub Pages is switched on for this repository, the game is at **https://robert-the-berk.github.io/sub-hunt/**. To switch it on: on GitHub open the repository's **Settings → Pages**, set *Source* to **Deploy from a branch**, pick **main** and **/ (root)**, and save. The site updates on every push to `main`. (On a free GitHub account the repository has to be public for Pages.)
 
 ## Sensors
 - **Active buoys** (6): drop one and it takes a turn to deploy, then pings every turn for 5 turns. A ping returns a range ring only if the sub is within 10 nmi, and only as often as the sub's size allows.
 - **Counter-detection**: the sub hears pings out to 24 nmi, much further than you can hear its echo. When it does, it sprints and steers to stay out of that buoy's range, so lay active buoys where it has to go.
 - **Depth readout**: every active return says whether the contact is above or below the thermal layer, and the map tags the ring. Passive buoys give bearings only.
-- **Depth charges** (6): aimed in an attack run (below). A charge sinks while the sub makes its move, then goes off. Set it shallow or deep (key D). Only a charge on the sub's side of the layer can sink it. One in the right place at the wrong depth reports a heavy shock and says whether the contact is above or below. Red October hails ignore depth.
+- **Depth charges** (6): aimed in an attack run (below). A charge sinks while the sub makes its move, then goes off. Set it shallow or deep (key D). Only a charge on the sub's side of the layer can sink it. One in the right place at the wrong depth reports a heavy shock and says whether the contact is above or below. Silent Dawn hails ignore depth.
 - **Passive buoys** (8): silent, report a bearing up to 16 nmi. Fast subs are loud; slow subs are quiet.
 
 ## Mission types
@@ -32,7 +35,7 @@ You command **SSN Trident** (teal) with 4 torpedoes, 2 noisemakers and 4 active-
 ## Attack runs
 Clicking a square with **Depth charge** selected commits a charge and opens the **attack run**: a zoomed 7×7 view around that square with your attack sonar sweeping it in real time. If it picks the sub up, its blip moves along the track the sub is really taking this turn, but only the first part of it, because the charge has to go in before the sub finishes its move. Lead the target: click where the sub **will be**. Echoes from one contact are joined into a dotted track with an arrow showing its heading, and the header says whether the sonar has an echo yet. Set shallow or deep in the window (or press D); arrow keys and Enter work too, and when the timer runs out the charge drops at your aim. **Stand down** (or Esc) closes the window and keeps the charge, but the turn still passes and the sub may hear your attack sonar. Decoys and whales can show as blips, and surface ships are marked (a neutral inside the pattern is flagged).
 
-The charge kills within about 2 nmi of the aim (0.9 squares) at the right depth. Every attack is rated by how far it landed from the sub: **Bullseye** (under 0.6 nmi), **Excellent** (1.2), **Good** (1.8), **Close** (3.2) or **Wide**. The killing shot earns +300, +200 or +100 for Bullseye, Excellent or Good, the debrief shows your average miss and best attack, and a **Bullseye** medal goes to sinking the sub with a bullseye. Red October hails skip the attack run.
+The charge kills within about 2 nmi of the aim (0.9 squares) at the right depth. Every attack is rated by how far it landed from the sub: **Bullseye** (under 0.6 nmi), **Excellent** (1.2), **Good** (1.8), **Close** (3.2) or **Wide**. The killing shot earns +300, +200 or +100 for Bullseye, Excellent or Good, the debrief shows your average miss and best attack, and a **Bullseye** medal goes to sinking the sub with a bullseye. Silent Dawn hails skip the attack run.
 
 ## Neutral shipping
 Every hunt has two fishing trawlers that wander and stop to fish, and neutral freighters that cross the area (new ones keep arriving). They show on the table as grey outlined hulls, and as grey ticks on the waterfall. They keep at least 3 squares from convoy ships and stay off the convoy route while it is near, stopping to give way if they have to.
@@ -43,17 +46,17 @@ Every hunt has two fishing trawlers that wander and stop to fish, and neutral fr
 
 ## Listening
 Passive contacts don't say what they are: the log gives only the buoy, bearing and strength, with a ▶ button to play what was heard. Use your ears:
-- **Submarine**: a steady thumping rhythm (its screws) over a machinery hum. A faster boat beats faster. Red October's caterpillar drive is a smooth, low rumble with no beat.
+- **Submarine**: a steady thumping rhythm (its screws) over a machinery hum. A faster boat beats faster. Silent Dawn's jet drive is a smooth, low rumble with no beat.
 - **Merchant ship** (convoy or neutral freighter): a slow, deep, heavy churn.
 - **Fishing trawler**: a rattly diesel beat close to a slow sub's, but its tempo wanders and the winch clanks.
 - **Decoy**: a flat broadband hiss with no rhythm.
 - **Torpedo**: a rising whine.
 - **Humpback whale**: long moans and sweeping tones. **Sperm whale**: slow, regular clicks. **Dolphins**: whistles and buzzing click trains. **Snapping shrimp**: crackle.
 
-Everything plays over sea noise, and weak contacts sit down in it. The strongest contact each turn plays automatically (you can turn that off), and **Listen** under the waterfall plays everything the selected buoy heard last turn, mixed at its real levels. For playing without sound, **Describe sounds in text** in the sonar log brings back written descriptions. Jonesy, when on watch, still names the sea life.
+Everything plays over sea noise, and weak contacts sit down in it. The strongest contact each turn plays automatically (you can turn that off), and **Listen** under the waterfall plays everything the selected buoy heard last turn, mixed at its real levels. For playing without sound, **Describe sounds in text** in the sonar log brings back written descriptions. Ears, when on watch, still names the sea life.
 
 ## Decoys
-When a ping catches it or a depth charge lands close, the sub may drop a noisemaker and creep away deep and slow for a few turns, holding its torpedoes. A decoy echoes like the sub on active buoys, but there are tells: passive buoys report broadband noise with **no clear blade rate**, its waterfall trace is broad and smeared, it barely moves, and a buoy may catch a **short mechanical transient** when one is launched. A charge on a decoy reports the noise cutting out with no breaking-up sounds. With Jonesy on watch, he calls them out.
+When a ping catches it or a depth charge lands close, the sub may drop a noisemaker and creep away deep and slow for a few turns, holding its torpedoes. A decoy echoes like the sub on active buoys, but there are tells: passive buoys report broadband noise with **no clear blade rate**, its waterfall trace is broad and smeared, it barely moves, and a buoy may catch a **short mechanical transient** when one is launched. A charge on a decoy reports the noise cutting out with no breaking-up sounds. With Ears on watch, he calls them out.
 
 ## Sonar waterfall
 The waterfall shows what one passive buoy hears: bearing across, time going down, newest at the top. Pick the buoy from the tabs. Convoy ships, torpedoes and whales all leave traces, and white ticks mark the friendly bearings. The sub's trace appears even when it is too faint for a logged contact, so a weak line holding a steady bearing is worth acting on. Hover to read a bearing, and click to plot it on the map.
@@ -68,7 +71,7 @@ When a hunt ends, **Watch replay** plays it back turn by turn: the sub's course,
 - **It hears splashes.** A buoy dropped within about 8 nmi (5 nmi if the sub is below the layer) may alert it. It remembers roughly where the buoy went in and steers around it. Drop buoys well ahead of it or off its track.
 - **It weaves.** It runs to the escape line in zigzag legs and changes its escape point now and then, more often after a scare.
 - **It flanks the convoy.** It comes in from one side, aiming ahead of the ships, then closes for the shot.
-- **It reacts in character.** When spooked by a splash, a ping or a charge, the quiet boats (Whisper, Minnow, Red October) usually go silent and creep away; Leviathan and Barracuda usually sprint in a short, loud burst.
+- **It reacts in character.** When spooked by a splash, a ping or a charge, the quiet boats (Whisper, Minnow, Silent Dawn) usually go silent and creep away; Leviathan and Barracuda usually sprint in a short, loud burst.
 
 ## Thermal layer
 A strong thermal layer splits the ocean into shallow and deep water. Set each buoy **shallow** or **deep** before dropping it (the toggle under the toolbar, or key **D**). Deep buoys are marked ↓.
@@ -77,28 +80,31 @@ A strong thermal layer splits the ocean into shallow and deep water. Set each bu
 - Shallow buoys hear the convoy loudly; deep buoys hear it much less, which cuts the clutter on the waterfall.
 
 ## Sea life
-A humpback whale, a sperm whale, a dolphin pod and snapping shrimp beds on the rocks all make noise. Each has its own sound, log description and waterfall texture: humpback song comes and goes in broad bands, the sperm whale clicks in a broken line down deep, dolphins flicker and move fast, and shrimp crackle in a wide steady smear. Whales can return a false echo on active buoys. With Jonesy on watch (type `jonesy`), he names them and their bearings are drawn in purple. The replay shows where each creature was.
+A humpback whale, a sperm whale, a dolphin pod and snapping shrimp beds on the rocks all make noise. Each has its own sound, log description and waterfall texture: humpback song comes and goes in broad bands, the sperm whale clicks in a broken line down deep, dolphins flicker and move fast, and shrimp crackle in a wide steady smear. Whales can return a false echo on active buoys. With Ears on watch (type `ears`), they name them and their bearings are drawn in purple. The replay shows where each creature was.
 
 ## The convoy
 Four friendly merchant ships sail east along a marked route. The sub closes to within 8 nmi and fires torpedoes. Each launch is loud: the targeted ship reports a bearing, buoys hear it more easily, and the torpedo's run is shown, so you get one turn to answer. A sub that was just pinged or charged fires less often. You can't drop a depth charge on top of a friendly ship.
 
-You have 6 active buoys, 8 passive buoys and 6 depth charges. You lose if every ship is sunk, if you run out of charges, or if the sub crosses the escape line. The Red October mission has no convoy.
+You have 6 active buoys, 8 passive buoys and 6 depth charges. You lose if every ship is sunk, if you run out of charges, or if the sub crosses the escape line. The Silent Dawn mission has no convoy.
 
 ## Debrief and scoring
 Every hunt ends with a scored debrief:
 
 | | Points |
 | --- | --- |
-| Sub sunk (or Red October found) | 1,000 |
+| Sub sunk (or Silent Dawn found) | 1,000 |
 | Each convoy ship saved | 300 |
 | Speed, on a win | 5 × (90 − turns), never below 0 |
 | Gear left, on a win | 60 per charge, 25 per active buoy, 15 per passive buoy |
-| Silent hunter / One ping only | 200 / 150 |
+| Silent hunter / Single ping | 200 / 150 |
 | Not fooled by decoys (sub used decoys, you never charged one) | 150 |
 
 A win earns 1 star, 2 stars from 2,000 points and 3 stars from 2,600 (1,250 and 1,500 on missions with no convoy). Your best quick-hunt score for each target is saved.
 
-## Campaign
+## Campaigns
+Pick a campaign in the Campaign panel; each keeps its own progress.
+
+### Fleet ASW
 Five missions in a row (**Shakedown**, **Quiet Water**, **Fast Mover**, **Needle** and **Ghost**) drawing from one supply pool: 18 active buoys, 26 passive buoys and 18 depth charges. Each mission takes up to the normal loadout from the pool. Unused gear goes back afterwards, and each win adds +2 active, +3 passive and +2 charges. You can retry a failed mission, but what you spent is gone. If the pool runs out of charges, the campaign is over. Progress, the campaign score and your best campaign are saved in the browser. Starting a mission takes its gear from the pool straight away, so leaving mid-mission forfeits it.
 
 ## Tonnage
@@ -128,7 +134,7 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | First Blood | Sink your first submarine |
 | Convoy Intact | Win without losing a ship |
 | Last Ship Standing | Win with only one ship left |
-| One Ping Only | Win using exactly one active buoy |
+| Single Ping | Win using exactly one active buoy |
 | Silent Hunter | Win without an active buoy |
 | Sharpshooter | Win with your first depth charge |
 | Quick Kill | Win by turn 25 |
@@ -144,11 +150,21 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | Escort Killer | In a hunter-killer mission, sink one of the enemy warships hunting you |
 | Three Stars | Earn three stars on a hunt |
 | Fleet Ace | Three stars against all four types |
-| Whale Watcher | Hear all four kinds of sea life (unlocks a Jonesy switch) |
-| Campaign Complete, Perfect Campaign, Iron Captain | Finish the campaign; with all 15 stars; with no failed missions |
+| Whale Watcher | Hear all four kinds of sea life (unlocks a switch to put Ears, your sonar operator, on watch) |
+| Campaign Complete, Perfect Campaign, Iron Captain | Finish a campaign; with every star; with no failed missions |
 | Two secret medals | Keep hunting |
 
 Medals promote you: Ensign, Lieutenant (jg) at 2, Lieutenant at 5, Lieutenant Commander at 9, Commander at 13, Captain at 18 and Commodore at 23. **Lieutenant** unlocks the *Rig for red* lighting for the plotting table, and **Commander** unlocks *Amber CRT*. **Reset service record** (two clicks) wipes medals, best scores and the theme.
+
+### Silent Service
+Four hunter-killer missions in SSN Trident against a growing screen of hunters, drawing torpedoes and pings from one pool (12 of each; up to 4 of each per mission; +2 torpedoes and +1 ping per win). Run out of torpedoes and the campaign is over.
+
+| Mission | Target | Hunters |
+| --- | --- | --- |
+| First Patrol | Leviathan | one corvette |
+| Wolf at the Door | Barracuda | a frigate |
+| Two Hounds | Whisper | a frigate and a corvette |
+| The Gauntlet | unknown | a frigate and two corvettes |
 
 ## Subs
 | Sub | Size | Speed | Active | Passive | Torpedoes | Decoys | Prefers | When spooked |
@@ -157,4 +173,9 @@ Medals promote you: Ensign, Lieutenant (jg) at 2, Lieutenant at 5, Lieutenant Co
 | Whisper | Medium | Slow | Fair | Hard | 4 | 3 | Shallow | Usually creeps |
 | Barracuda | Small | Fast | Hard | Easy | 4 | 3 | Deep | Usually sprints |
 | Minnow | Tiny | Very slow | Very hard | Very hard | 2 | 1 | Shallow | Usually creeps |
-| Red October (secret) | Huge | Medium | Easy | Very hard | 0 | 1 | Deep | Usually creeps |
+| Silent Dawn (secret) | Huge | Medium | Easy | Very hard | 0 | 1 | Deep | Usually creeps |
+
+## Credits and license
+Sub Hunt is an original game. The secret *Silent Dawn* mission is an affectionate nod to Cold War submarine thrillers; its characters, boat and dialogue are original. Historical figures in the tonnage comparisons are approximate and drawn from commonly cited sources.
+
+Released under the MIT License (see `LICENSE`).

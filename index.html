@@ -1,4 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sub Hunt</title>
+<meta name="description" content="A turn-based submarine hunt on a sonar plotting table: lay sonobuoys, listen for the enemy by ear, protect the convoy, or command your own attack submarine.">
+<meta name="theme-color" content="#061219">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sub Hunt">
+<meta property="og:description" content="Hunt an enemy submarine with sonobuoys, depth charges and your own ears, or command a hunter-killer sub that hears everything and sees nothing.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23061219'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%236fd8c9' stroke-width='3' opacity='.5'/%3E%3Ccircle cx='32' cy='32' r='12' fill='none' stroke='%236fd8c9' stroke-width='3' opacity='.8'/%3E%3Cpath d='M32 32 L52 18' stroke='%236fd8c9' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='44' cy='40' r='4' fill='%23f2b64e'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,6 +224,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
+</head>
+<body>
 
 <div class="wrap">
   <header>
@@ -245,7 +259,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <div class="overlay" id="overlay" hidden><div class="box" id="overlayBox"></div></div>
       </div>
       <div class="tools">
-        <button class="tool ping" id="m-ping" aria-pressed="true" title="Give me a ping, Vasili."><span class="k">1</span><span id="ping-label">Active buoy</span> <span class="n" id="n-ping">6</span></button>
+        <button class="tool ping" id="m-ping" aria-pressed="true" title="One ping, for range."><span class="k">1</span><span id="ping-label">Active buoy</span> <span class="n" id="n-ping">6</span></button>
         <button class="tool buoy" id="m-buoy" aria-pressed="false"><span class="k">2</span>Passive buoy <span class="n" id="n-buoy">8</span></button>
         <button class="tool charge" id="m-charge" aria-pressed="false"><span class="k">3</span><span id="charge-label">Depth charge</span> <span class="n" id="n-charge">6</span></button>
         <button class="tool vector" id="m-vector" aria-pressed="false" hidden><span class="k">3</span>Vector</button>
@@ -302,6 +316,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           </div>
         </div>
         <div id="camp-panel" hidden style="display:flex;flex-direction:column;gap:8px">
+          <select id="camp-which" aria-label="Choose a campaign">
+            <option value="fleet">Fleet ASW: five missions with buoys and charges</option>
+            <option value="silent">Silent Service: four missions in your own submarine</option>
+          </select>
           <div class="camp-track" id="camp-track"></div>
           <div class="camp-name" id="camp-name"></div>
           <p class="camp-brief" id="camp-brief"></p>
@@ -366,7 +384,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <details class="medals"><summary id="medal-sum">Medals</summary><div class="medal-grid" id="medal-grid"></div></details>
         <div class="unlocks">
           <label>Table lighting <select id="theme" aria-label="Table lighting"></select></label>
-          <button class="small" id="jonesy-btn" hidden aria-pressed="false">Jonesy on watch</button>
+          <button class="small" id="jonesy-btn" hidden aria-pressed="false">Ears on watch</button>
         </div>
         <div class="row"><button class="small" id="record-reset">Reset service record</button></div>
       </div>
@@ -385,7 +403,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             <li><b>Mission types</b>: <i>Convoy escort</i> protects the convoy while the sub runs west. <i>Barrier patrol</i> has no convoy: the sub starts in the west and tries to cross the barrier line on the east edge. <i>Time strike</i> has no convoy and a turn limit: sink the sub before the clock runs out (turns left show in the Watch panel and count toward your score).</li>
             <li><b>Hunter-killer</b>: you are dived in SSN Trident (teal), so there is no surface picture: neutral ships, sea life, the enemy sub and <b>two enemy warships hunting you</b> are all just sounds until the hunt ends. Plot bearings as you move to work out where things are. <i>Ping</i> (key 1, 4 uses) gives range and depth, but everyone hears it. The hunters (H1, a frigate escorting the sub: fast bright screws and a turbine whine; H2, a corvette sweeping between you: a buzzing diesel beat) listen for Trident on passive sonar every turn and ping every few turns. They are unknown contacts until one goes active: then Trident designates it, labels its contacts and draws its bearings in red. If one hears or pings you it speeds up and comes for you, pinging every turn, and depth-charges Trident if it gets over her. Stay deep and quiet; Flank speed, pings and torpedo launches give you away. Torpedoes home on whatever they find first: the sub wins the mission, a hunter is a bonus, a neutral is a diplomatic incident. Set them deep to ignore surface ships. <i>Vector sub</i> (key 3) sets a waypoint at the chosen depth and Quiet or Flank speed; orders are free and she moves each turn. Her towed sonar is the "SSN" tab on the waterfall, and it goes half-deaf at Flank. <i>Fire torpedo</i> (key 5) aims at a point within 28 nmi: the torpedo runs out, switches on there and homes on anything within 5 nmi ahead, best at the depth you set; decoys can seduce it. The enemy can hear Trident (much more at Flank), evades when it does, and may shoot back if you are close: noisemakers and Flank speed help you dodge. You lose if Trident is sunk or you run out of torpedoes.</li>
             <li><b>Neutral ships</b> (grey outlined hulls): fishing trawlers wander and stop to fish, and neutral freighters cross the area. They are loud, so buoys log them as contacts, and a trawler's diesel beats close to a slow sub's screws: listen for its rattle, wandering tempo and winch clanks. The sub hides under them, where their noise masks it. A charge that catches a neutral is a diplomatic incident (−600 points); a second gets you relieved of command. The aiming box turns amber when a neutral is inside it.</li>
-            <li><b>Sea life</b>: whales, dolphins and snapping shrimp make noise too. Each sounds different in the log and looks different on the waterfall: whale song comes and goes in broad bands, dolphins flicker and move fast, shrimp crackle steadily near rocks, and a sperm whale clicks in a broken line. Whales can even return an echo. With Jonesy on watch, he names them.</li>
+            <li><b>Sea life</b>: whales, dolphins and snapping shrimp make noise too. Each sounds different in the log and looks different on the waterfall: whale song comes and goes in broad bands, dolphins flicker and move fast, shrimp crackle steadily near rocks, and a sperm whale clicks in a broken line. Whales can even return an echo. With Ears on watch, they name them.</li>
             <li><b>Decoys</b>: when a ping catches it or a charge lands close, the sub may drop a noisemaker and creep away deep and slow. A decoy echoes like a hull, but passive buoys hear broadband noise with no blade rate, its waterfall trace is broad and smeared, and it barely moves. A short mechanical transient on a buoy can mean one was just launched.</li>
             <li><b>Sonar waterfall</b>: shows what one passive buoy hears, bearing across and time going down. A steady line is something making noise. It shows the sub even when it is too faint for a logged contact, so look for a weak line that keeps the same bearing turn after turn. Small marks at the top show where the friendly ships are. Click a line to plot that bearing on the map.</li>
             <li><b>Depth charges</b> (red): click a square to start an <b>attack run</b>. A close-up window opens with your attack sonar sweeping the area in real time; if it picks the sub up, its blip moves along the track it is really taking. Click exactly where the sub <i>will be</i> when the charge goes off (it sinks while the sub finishes its move). Echoes from one contact are joined into a dotted track with an arrow, so aim a little ahead of the newest echo. <b>Stand down</b> (or Esc) closes the window and keeps the charge, but the turn still passes and the sub may hear your attack sonar. The charge kills within about 2 nmi of your aim, and every attack is rated: Bullseye, Excellent, Good, Close or Wide. The killing shot's rating earns bonus points. Decoys and whales can show as blips too.  Each is set shallow or deep (key D): only a charge on the sub's side of the layer can sink it. Active returns report which side the contact is on; a charge in the right place at the wrong depth tells you. You can't drop one on top of a friendly ship.</li>
@@ -394,7 +412,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             <li><b>Plot pencil</b> (key 4): mark where you think the sub is and draw its likely course. It's free and doesn't use a turn. Guess marks show the turn you made them, so a row of them traces a course.</li>
             <li>Every action takes one turn. After each turn the sub moves.</li>
             <li><b>Debrief</b>: each hunt is scored for sinking the sub, ships saved, speed and gear left over, with bonuses for using few active buoys and for not wasting charges on decoys. Up to 3 stars, and your best score for each target is saved.</li>
-            <li><b>Campaign</b>: five missions drawing from one supply pool. Gear you don't use goes back in the pool, and each win adds a small resupply. You can retry a failed mission, but the gear you spent is gone. Run out of depth charges and the campaign is over.</li>
+            <li><b>Campaigns</b>: <i>Fleet ASW</i> and <i>Silent Service</i> (pick one in the Campaign panel). Fleet ASW is five missions drawing from one supply pool. Gear you don't use goes back in the pool, and each win adds a small resupply. You can retry a failed mission, but the gear you spent is gone. Run out of depth charges and the campaign is over. Silent Service is four hunter-killer missions in SSN Trident against a growing screen of hunters (one corvette, then a frigate, then both, then a frigate and two corvettes), drawing torpedoes and pings from a pool of 12 each; run out of torpedoes and it is over.</li>
             <li><b>Service record</b>: earn medals for how you win, how you protect the convoy and how well you know the sea. Medals promote you, and promotions unlock new lighting for the plotting table. Some medals are secret.</li>
             <li>When the hunt ends you can watch a replay of the sub's course, your buoys and every contact, turn by turn.</li>
           </ul>
@@ -428,9 +446,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     minnow: { name: 'Minnow', cls: 'Midget submarine', size: 'Tiny', sizeN: 1, speedLabel: 'Very slow',
       cruise: 0.35, sprint: 0.6, noise: 0.8, activeP: 0.3, torps: 2, aggr: 0.45, decoys: 1, deep: false, quiet: 0.8, tons: 80,
       blurb: 'Tiny and patient. Hard to hear, hard to echo. It takes a long time to reach the line, so you will need that time.' },
-    october: { name: 'Red October', cls: 'Typhoon-class, caterpillar drive', size: 'Huge', sizeN: 4, speedLabel: 'Medium',
+    october: { name: 'Silent Dawn', cls: 'Missile boat, silent jet drive', size: 'Huge', sizeN: 4, speedLabel: 'Medium',
       cruise: 0.6, sprint: 0.8, noise: 0.1, activeP: 0.95, torps: 0, aggr: 0, decoys: 1, deep: true, quiet: 0.85, tons: 48000, secret: true,
-      blurb: 'Captain Marko Ramius is running west. The caterpillar drive makes her nearly silent. Moscow wants her sunk. Find her first and hail her.' }
+      blurb: 'Captain Irina Volkova is taking her boat west to defect. The silent jet drive makes her nearly inaudible, and her own navy wants her sunk. Find her first and hail her.' }
   };
   // Mission types: dir is the way the sub runs (-1 west, +1 east); limit is a turn limit for time strikes
   const MTYPES = {
@@ -445,10 +463,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   // hunter-killer: your submarine. Speeds in squares a turn; noise is how loud it is to the enemy.
   const OWN = { name: 'SSN Trident', quiet: { spd: 0.8, noise: 0.12 }, flank: { spd: 1.6, noise: 0.55 }, torps: 4, cm: 2 };
   // enemy hunters: H1 escorts the sub, H2 sweeps the water between you and it
-  const HUNTERS = [
-    { id: 'H1', cls: 'frigate', role: 'escort', tons: 3500, spd: 1.0, dash: 1.5, pingEvery: 4, sig: 'frigate', desc: 'Fast, bright twin screws and a turbine whine.' },
-    { id: 'H2', cls: 'corvette', role: 'sweep', tons: 1200, spd: 1.1, dash: 1.6, pingEvery: 5, sig: 'corvette', desc: 'Busy, buzzing diesel beat, faster than a trawler.' }
-  ];
+  const HUNTER_CLASSES = {
+    frigate: { cls: 'frigate', role: 'escort', tons: 3500, spd: 1.0, dash: 1.5, pingEvery: 4, sig: 'frigate', desc: 'Fast, bright twin screws and a turbine whine.' },
+    corvette: { cls: 'corvette', role: 'sweep', tons: 1200, spd: 1.1, dash: 1.6, pingEvery: 5, sig: 'corvette', desc: 'Busy, buzzing diesel beat, faster than a trawler.' }
+  };
+  const DEFAULT_HUNTERS = ['frigate', 'corvette'];
   const HUNT = { hearR: 18, detR: 6, passR: 9, prosecute: 5, passK: 1.0 }, OWN_PINGS = 4;
   const FT_SPD = 3, FT_RANGE = 14, FT_ACQ = 2.5, FT_RUN = 20, FT_HIT = 0.85, HEAR_OWN_R = 10;
   // attack run: lethal radius and ratings are in squares (1 square = 2 nmi)
@@ -462,14 +481,27 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { tid: 'minnow', name: 'Needle', brief: 'A midget sub is creeping toward the lane. Almost silent, almost invisible on active. Do not waste charges on guesses.' },
     { tid: 'random', name: 'Ghost', mtype: 'strike', brief: 'Time strike. Something is moving to a launch position and intel cannot say what. You have 30 turns to find it and kill it.' }
   ];
-  const CAMP_POOL = { a: 18, p: 26, c: 18 }, CAMP_RESUPPLY = { a: 2, p: 3, c: 2 };
+  const SILENT = [
+    { tid: 'leviathan', name: 'First Patrol', mtype: 'hk', hunters: ['corvette'], brief: 'A missile boat is heading west with a single corvette sweeping for submarines. Learn to listen, stay quiet, and put a torpedo into the big one.' },
+    { tid: 'barracuda', name: 'Wolf at the Door', mtype: 'hk', hunters: ['frigate'], brief: 'A fast attack boat with a frigate riding shotgun. It will hear you if you are careless, and it shoots back.' },
+    { tid: 'whisper', name: 'Two Hounds', mtype: 'hk', hunters: ['frigate', 'corvette'], brief: 'A quiet diesel boat behind a frigate escort, and a corvette sweeping for you. Pick your moment.' },
+    { tid: 'random', name: 'The Gauntlet', mtype: 'hk', hunters: ['frigate', 'corvette', 'corvette'], brief: 'An unknown boat behind a full screen: a frigate and two corvettes. Classify it, close it, kill it, and get out.' }
+  ];
+  // each campaign: its missions, its supply pool (and what runs out first ends it), resupply per win, and its own save
+  const CAMPS = {
+    fleet: { name: 'Fleet ASW', missions: CAMPAIGN, pool: { a: 18, p: 26, c: 18 }, resupply: { a: 2, p: 3, c: 2 }, max: { a: 6, p: 8, c: 6 },
+      labels: { a: 'active', p: 'passive', c: 'charges' }, vital: 'c', save: 'subhunt.campaign', best: 'subhunt.campbest' },
+    silent: { name: 'Silent Service', missions: SILENT, pool: { t: 12, g: 12 }, resupply: { t: 2, g: 1 }, max: { t: 4, g: 4 },
+      labels: { t: 'torpedoes', g: 'pings' }, vital: 't', save: 'subhunt.campaign.silent', best: 'subhunt.campbest.silent' }
+  };
+  const poolText = (C2, o) => Object.keys(C2.labels).map(k => `${o[k]} ${C2.labels[k]}`).join(', ');
   const MISSIONS = [
     ['leviathan', 'Leviathan, missile sub (easy)'],
     ['whisper', 'Whisper, diesel boat (medium)'],
     ['barracuda', 'Barracuda, attack sub (medium)'],
     ['minnow', 'Minnow, midget sub (hard)'],
     ['random', 'Unknown contact (random)'],
-    ['october', 'Red October (classified)']
+    ['october', 'Silent Dawn (classified)']
   ];
 
   const $ = s => document.querySelector(s);
@@ -479,10 +511,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   let unlocked = store('subhunt.october') === '1';
   let wfSel = null, wfHover = null, drag = null, buoyDeep = false, ownSpeed = 'quiet';
-  let playMode = 'quick', camp = loadCamp(), resetArm = 0;
-  function loadCamp() { try { const c = JSON.parse(store('subhunt.campaign') || 'null'); if (c && c.pool) return c; } catch (e) { /* bad save */ } return null; }
-  function saveCamp() { store('subhunt.campaign', camp ? JSON.stringify(camp) : ''); }
-  function freshCamp() { return { stage: 0, pool: Object.assign({}, CAMP_POOL), score: 0, stars: [], fails: 0, done: false }; }
+  let playMode = 'quick', campId = CAMPS[store('subhunt.campid')] ? store('subhunt.campid') : 'fleet', camp = loadCamp(), resetArm = 0;
+  const CM = () => CAMPS[campId];
+  function loadCamp() { try { const c = JSON.parse(store(CM().save) || 'null'); if (c && c.pool) return c; } catch (e) { /* bad save */ } return null; }
+  function saveCamp() { store(CM().save, camp ? JSON.stringify(camp) : ''); }
+  function freshCamp() { return { stage: 0, pool: Object.assign({}, CM().pool), score: 0, stars: [], fails: 0, done: false }; }
   function loadBest() { try { return JSON.parse(store('subhunt.best') || '{}') || {}; } catch (e) { return {}; } }
   let jonesy = false, muted = false, mode = 'ping', hover = null, cs = 20, S = null, anims = [], keybuf = '', RP = null;
 
@@ -575,7 +608,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   const SIG = {
     // submarine: rhythmic blade-rate thump plus a machinery hum; faster boat, faster beat
     sub(ac, out, t0, dur, v, o) {
-      if (o.oct) { // caterpillar drive: smooth low rumble, no blade rate
+      if (o.oct) { // silent jet drive: smooth low rumble, no blade rate
         const g = gainNode(ac, out, v * 0.9); noise(ac, g, t0, dur, 'lowpass', 110, 0.8);
         const lfo = osc(ac, gainNode(ac, g.gain, v * 0.3), t0, dur, 'sine', 0.7);
         osc(ac, gainNode(ac, out, v * 0.12), t0, dur, 'sine', 46);
@@ -686,11 +719,12 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (!cfg || cfg instanceof Event) cfg = { mission: $('#mission').value, mtype: $('#mtype').value };
     const mission = cfg.mission;
     let load = cfg.loadout || { a: ACTIVE_BUOYS, p: BUOYS, c: CHARGES };
-    if (cfg.mtype === 'hk' && !cfg.loadout) load = { a: 0, p: 0, c: 0 };
+    const hkLoad = cfg.mtype === 'hk' && cfg.loadout ? cfg.loadout : null;
+    if (cfg.mtype === 'hk') load = { a: 0, p: 0, c: 0 };
     let mtype = cfg.mtype || 'convoy', MT = MTYPES[mtype];
     let tid = mission, hidden = false;
     if (mission === 'october' && !unlocked) tid = 'leviathan';
-    if (tid === 'october' && MT.hk) { mtype = 'convoy'; MT = MTYPES.convoy; } // Red October is to be found, not sunk
+    if (tid === 'october' && MT.hk) { mtype = 'convoy'; MT = MTYPES.convoy; } // Silent Dawn is to be found, not sunk
     if (mission === 'random') { const pool = ['leviathan', 'whisper', 'barracuda', 'minnow']; tid = pool[Math.floor(rand() * pool.length)]; hidden = true; }
     const T = TYPES[tid];
     const lane = 5 + Math.floor(rand() * (ROWS - 10));
@@ -711,8 +745,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       let ox, oy;
       do { ox = 8 + rand() * 7; oy = 3 + rand() * (ROWS - 6); } while (rocks.has(key(Math.round(ox), Math.round(oy))));
       S.own = { name: OWN.name, x: ox, y: oy, deep: false, wp: null, speed: 'quiet', st: 'ok', own: true, heading: Math.PI, grt: 0 };
-      S.hk = true; S.ownTorps = OWN.torps; S.ownCM = OWN.cm; S.ftorps = []; S.ftFired = 0; S.ownHeard = false; S.opings = OWN_PINGS;
-      S.hunters = HUNTERS.map(H => {
+      S.hk = true; S.ownTorps = hkLoad ? hkLoad.t : OWN.torps; S.ownCM = OWN.cm; S.ftorps = []; S.ftFired = 0; S.ownHeard = false; S.opings = hkLoad ? hkLoad.g : OWN_PINGS;
+      S.hunters = (cfg.hunters || DEFAULT_HUNTERS).map((k, i) => Object.assign({ id: 'H' + (i + 1) }, HUNTER_CLASSES[k])).map(H => {
         let x, y;
         do {
           if (H.role === 'escort') { x = Math.max(1, Math.min(COLS - 2, sx - 2 - rand() * 3)); y = Math.max(1, Math.min(ROWS - 2, sy + (rand() < 0.5 ? -3 : 3))); }
@@ -739,12 +773,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     $('#ping-label').textContent = S.hk ? 'Ping' : 'Active buoy';
     if (S.hk) setMode('vector');
     if (S.camp != null) {
-      const m = CAMPAIGN[S.camp];
-      log(`Campaign mission ${S.camp + 1} of ${CAMPAIGN.length}: ${m.name}. Loadout: ${load.a} active, ${load.p} passive, ${load.c} charges.`, 'quote');
+      const C2 = CAMPS[cfg.campId || 'fleet'], m = C2.missions[S.camp];
+      S.campId = cfg.campId || 'fleet';
+      log(`${C2.name}, mission ${S.camp + 1} of ${C2.missions.length}: ${m.name}. Loadout: ${poolText(C2, cfg.loadout)}.`, 'quote');
     }
     if (tid === 'october') {
-      log(`Intel: Red October left port and is running ${S.dir < 0 ? 'west' : 'east'} for the line. Hail her before she crosses.`, 'dim');
-      log('Jonesy: Sonar manned and ready, Captain. If she is on the caterpillar, I will barely hear her.', 'quote');
+      log(`Intel: Silent Dawn left port and is running ${S.dir < 0 ? 'west' : 'east'} for the line. Hail her before she crosses.`, 'dim');
+      log('Ears: Sonar manned and ready, Captain. If she is on that jet drive, I will barely hear her.', 'quote');
     } else if (hidden) {
       log(`Intel: unknown submarine heading ${S.dir < 0 ? 'west' : 'east'} for the line. Classify it from what your sensors hear, then sink it.`, 'dim');
     } else {
@@ -949,7 +984,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const id = 'A' + S.actives;
     S.buoys.push({ x: c.x, y: c.y, id, kind: 'active', born: S.turn, deep: buoyDeep });
     log(`Active buoy ${id} in the water at ${gridName(c)}, set ${buoyDeep ? 'deep' : 'shallow'}. First ping next turn, then ${ACTIVE_LIFE} pings in all.`, 'amber');
-    if (S.actives === 1 && S.tid === 'october') log('Jonesy: Every ping carries a long way, Captain. She will hear it well before we hear her.', 'quote');
+    if (S.actives === 1 && S.tid === 'october') log('Ears: Every ping carries a long way, Captain. She will hear it well before we hear her.', 'quote');
   }
 
   // every live active buoy pings at the end of the turn, after the sub has moved
@@ -1077,7 +1112,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (oct) log(near ? `Hail at ${gridName(c)}: no answer, but sonar hears something close.` : `Hail at ${gridName(c)}: no answer.`, 'red');
     else log(near ? `Charge at ${gridName(c)}, set ${c.deep ? 'deep' : 'shallow'}: near miss. Hull popping noises close by.` : `Charge at ${gridName(c)}, set ${c.deep ? 'deep' : 'shallow'}: miss.`, 'red');
     spook(c.x, c.y, 4);
-    if (S.charges === 0) end('lose', oct ? 'You ran out of hails. Red October went quiet and slipped away.' : 'You are out of depth charges. The sub will reach the escape line unopposed.');
+    if (S.charges === 0) end('lose', oct ? 'You ran out of hails. Silent Dawn went quiet and slipped away.' : 'You are out of depth charges. The sub will reach the escape line unopposed.');
     return false;
   }
 
@@ -1230,8 +1265,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           log(`${b.id}: contact bearing ${deg(ang)}°, ${strength}.${describe ? ' ' + screws(sub.spd) : ''}`, 'phos', sd);
           heard.push(sd);
           contact();
-          if (S.ivanNow && !S.ivanSaid) { S.ivanSaid = true; log('Jonesy: Conn, sonar! Crazy Ivan! Contact is turning hard to clear its baffles.', 'quote'); }
-          if (S.tid === 'october' && !S.octSaid) { S.octSaid = true; log('Jonesy: Computer calls it a seismic anomaly. Magma displacement. I don’t buy it. That’s man-made.', 'quote'); }
+          if (S.ivanNow && !S.ivanSaid) { S.ivanSaid = true; log('Ears: Conn, sonar! Contact is turning hard, clearing its baffles!', 'quote'); }
+          if (S.tid === 'october' && !S.octSaid) { S.octSaid = true; log('Ears: The computer calls it background noise. I don’t buy it. That’s a machine, running very quiet.', 'quote'); }
         }
       }
       if (fresh) {
@@ -1250,7 +1285,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         log(`${b.id}: contact bearing ${deg(ang)}°, ${pq > 0.6 ? 'strong' : pq > 0.3 ? 'moderate' : 'weak'}.${describe ? ' Broadband noise, no clear blade rate.' : ''}`, 'phos', sd);
         heard.push(sd);
         contact();
-        if (jonesy && !q.said) { q.said = true; log('Jonesy: That’s a noisemaker, Captain. All hiss, no blade rate. She’s slipped off somewhere quiet.', 'quote'); }
+        if (jonesy && !q.said) { q.said = true; log('Ears: That’s a noisemaker, Captain. All hiss, no blade rate. She’s slipped off somewhere quiet.', 'quote'); }
       });
       neutralsUp().forEach(n => {
         if (n.st !== 'ok') return;
@@ -1292,7 +1327,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         const ang = brgTo(b, cr.x, cr.y) + gauss() * errDeg * Math.PI / 180;
         addMark({ k: 'brg', x: b.x, y: b.y, ang, err: errDeg * 1.6 * Math.PI / 180, bio: jonesy });
         const sd = { k: cr.k, lvl: Math.min(1, pc) };
-        log(`${b.id}: contact bearing ${deg(ang)}°, ${pc > 0.6 ? 'strong' : pc > 0.3 ? 'moderate' : 'weak'}.${describe ? ' ' + cr.desc : ''}${jonesy ? ' Jonesy: biologics. ' + cr.jonesy : ''}`, jonesy ? 'bio' : 'phos', sd);
+        log(`${b.id}: contact bearing ${deg(ang)}°, ${pc > 0.6 ? 'strong' : pc > 0.3 ? 'moderate' : 'weak'}.${describe ? ' ' + cr.desc : ''}${jonesy ? ' Ears: biologics. ' + cr.jonesy : ''}`, jonesy ? 'bio' : 'phos', sd);
         heard.push(sd);
         contact();
         heardLife(cr.k);
@@ -1795,21 +1830,21 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       h.className = 'win';
       h.textContent = oct ? 'Contact established' : 'Target destroyed';
       p.textContent = oct
-        ? `Captain Ramius answers your hail at ${gridName(S.sub)}. Red October is defecting, and you found her first. Welcome to the New World.`
+        ? `Captain Volkova answers your hail at ${gridName(S.sub)}. Silent Dawn is defecting, and you found her first. Welcome aboard, Captain.`
         : S.hidden ? `The unknown contact was a ${T.name} (${T.cls.toLowerCase()}). Sunk at ${gridName(S.sub)} on turn ${S.turn}.`
         : `${T.name} sunk at ${gridName(S.sub)} on turn ${S.turn}${S.hk ? ` by ${OWN.name}'s torpedo ${S.ftKill}` : ''}.`;
-      if (oct && S.actives === 1) lines.push('“Re-verify our range to target. One ping only.” You found her with a single active buoy.');
-      log(oct ? 'Hail answered. Red October is ours.' : `Target destroyed. It was a ${T.name}.`, 'red');
+      if (oct && S.actives === 1) lines.push('One ping, one range, one hail: you found her with a single active buoy.');
+      log(oct ? 'Hail answered. Silent Dawn is safe.' : `Target destroyed. It was a ${T.name}.`, 'red');
       if (!oct && !unlocked) {
         unlocked = true; store('subhunt.october', '1'); buildMissions(true);
-        lines.push('New classified mission unlocked: Red October.');
-        log('Classified mission unlocked: Red October.', 'quote');
+        lines.push('New classified mission unlocked: Silent Dawn.');
+        log('Classified mission unlocked: Silent Dawn.', 'quote');
       }
     } else {
       h.className = 'lose';
       h.textContent = oct ? 'She slipped away' : why === 'convoy' ? 'Convoy lost' : why === 'roe' ? 'Relieved of command' : why === 'time' ? 'Out of time' : why === 'ownsunk' ? `${OWN.name} lost` : why === 'torps' ? 'Out of torpedoes' : S.mtype === 'barrier' ? 'Barrier breached' : 'Contact lost';
       p.textContent = reason || `${S.hidden ? 'The unknown contact, a ' + T.name + ',' : 'The ' + T.name} crossed the ${S.mtype === 'barrier' ? 'barrier' : 'escape'} line on turn ${S.turn}.`;
-      if (!why) log(oct ? 'Red October crossed the line. Ramius is gone.' : `The ${T.name} reached the escape line.`, 'red');
+      if (!why) log(oct ? 'Silent Dawn crossed the line. Volkova is gone.' : `The ${T.name} reached the escape line.`, 'red');
     }
     if (S.attacks.length) {
       const avg = S.attacks.reduce((a, x) => a + x.d, 0) / S.attacks.length;
@@ -1851,31 +1886,33 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
     const row = document.createElement('div'); row.className = 'row';
     const mk = (label, id, fn) => { const b = document.createElement('button'); b.className = 'small'; b.textContent = label; b.id = id; b.addEventListener('click', fn); return b; };
-    if (S.camp != null && camp && camp.stage === S.camp && !camp.done) {
+    const C2 = CM();
+    if (S.camp != null && S.campId === campId && camp && camp.stage === S.camp && !camp.done) {
       // return unused gear to the pool, resupply on a win
-      camp.pool.a += S.activeLeft; camp.pool.p += S.buoysLeft; camp.pool.c += S.charges;
+      const left = S.hk ? { t: S.ownTorps, g: S.opings } : { a: S.activeLeft, p: S.buoysLeft, c: S.charges };
+      Object.keys(left).forEach(k => { if (k in camp.pool) camp.pool[k] += left[k]; });
       const cp = document.createElement('p'); cp.className = 'ach';
       if (result === 'win') {
         camp.score += sc.total; camp.stars[S.camp] = sc.stars; camp.stage++;
-        if (camp.stage < CAMPAIGN.length) { Object.keys(CAMP_RESUPPLY).forEach(k => camp.pool[k] += CAMP_RESUPPLY[k]); }
+        if (camp.stage < C2.missions.length) { Object.keys(C2.resupply).forEach(k => camp.pool[k] += C2.resupply[k]); }
         else camp.done = true;
       } else camp.fails++;
       saveCamp(); renderCamp();
-      const poolTxt = `Supplies now ${camp.pool.a} active, ${camp.pool.p} passive, ${camp.pool.c} charges.`;
+      const poolTxt = `Supplies now ${poolText(C2, camp.pool)}.`;
       if (camp.done) {
         const tot = camp.stars.reduce((a, b) => a + (b || 0), 0);
-        const cb = +(store('subhunt.campbest') || 0);
-        if (camp.score > cb) store('subhunt.campbest', String(camp.score));
-        cp.textContent = `Campaign complete: ${camp.score.toLocaleString()} points, ${tot} of ${CAMPAIGN.length * 3} stars, ${camp.fails} failed attempt${camp.fails === 1 ? '' : 's'}. ${camp.score > cb ? (cb ? 'New campaign best!' : 'First campaign on record.') : 'Campaign best: ' + cb.toLocaleString() + '.'}`;
+        const cb = +(store(C2.best) || 0);
+        if (camp.score > cb) store(C2.best, String(camp.score));
+        cp.textContent = `${C2.name} complete: ${camp.score.toLocaleString()} points, ${tot} of ${C2.missions.length * 3} stars, ${camp.fails} failed attempt${camp.fails === 1 ? '' : 's'}. ${camp.score > cb ? (cb ? 'New campaign best!' : 'First campaign on record.') : 'Campaign best: ' + cb.toLocaleString() + '.'}`;
         box.append(cp, meta);
         row.append(mk('New campaign', 'again', () => { camp = freshCamp(); saveCamp(); renderCamp(); startCampMission(); }));
       } else if (result === 'win') {
-        cp.textContent = `Mission ${S.camp + 1} complete. Campaign score ${camp.score.toLocaleString()}. Resupply: +${CAMP_RESUPPLY.a} active, +${CAMP_RESUPPLY.p} passive, +${CAMP_RESUPPLY.c} charges. ${poolTxt}`;
+        cp.textContent = `Mission ${S.camp + 1} complete. Campaign score ${camp.score.toLocaleString()}. Resupply: ${Object.keys(C2.resupply).map(k => `+${C2.resupply[k]} ${C2.labels[k]}`).join(', ')}. ${poolTxt}`;
         box.append(cp, meta);
-        row.append(mk(`Next: ${CAMPAIGN[camp.stage].name}`, 'again', startCampMission));
+        row.append(mk(`Next: ${C2.missions[camp.stage].name}`, 'again', startCampMission));
       } else {
-        const can = camp.pool.c > 0;
-        cp.textContent = can ? `Mission failed. The gear you used is gone. ${poolTxt}` : 'Mission failed, and there are no depth charges left in the pool. The campaign is over.';
+        const can = camp.pool[C2.vital] > 0;
+        cp.textContent = can ? `Mission failed. The gear you used is gone. ${poolTxt}` : `Mission failed, and there are no ${C2.labels[C2.vital]} left in the pool. The campaign is over.`;
         box.append(cp, meta);
         row.append(can ? mk('Retry mission', 'again', startCampMission) : mk('New campaign', 'again', () => { camp = freshCamp(); saveCamp(); renderCamp(); startCampMission(); }));
       }
@@ -1884,7 +1921,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       row.append(mk('Hunt again', 'again', () => newGame()));
     }
     // medals: evaluated after the campaign update so campaign medals can land
-    const campDone = !!(S.camp != null && camp && camp.done && camp.stage === CAMPAIGN.length && result === 'win' && S.camp === CAMPAIGN.length - 1);
+    const campDone = !!(S.camp != null && S.campId === campId && camp && camp.done && camp.stage === C2.missions.length && result === 'win' && S.camp === C2.missions.length - 1);
     awardHunt({ win: result === 'win', oct, nShips, safe, stars: sc.stars, campDone });
     if (S.newMedals && S.newMedals.length) {
       const l = document.createElement('span'); l.textContent = `Medal${S.newMedals.length > 1 ? 's' : ''} earned: `;
@@ -1908,7 +1945,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { id: 'first', g: '⚓', name: 'First Blood', desc: 'Sink your first submarine.' },
     { id: 'convoy', g: '⚑', name: 'Convoy Intact', desc: 'Win without losing a single ship.' },
     { id: 'lastship', g: '!', name: 'Last Ship Standing', desc: 'Win with only one ship left afloat.' },
-    { id: 'oneping', g: '◎', name: 'One Ping Only', desc: 'Win using exactly one active buoy.' },
+    { id: 'oneping', g: '◎', name: 'Single Ping', desc: 'Win using exactly one active buoy.' },
     { id: 'silent', g: '≈', name: 'Silent Hunter', desc: 'Win without dropping an active buoy.' },
     { id: 'sharp', g: '⌖', name: 'Sharpshooter', desc: 'Win with your first depth charge.' },
     { id: 'quick', g: '»', name: 'Quick Kill', desc: 'Win by turn 25.' },
@@ -1923,16 +1960,16 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { id: 'ghost', g: '?', name: 'Ghost Buster', desc: 'Win an unknown-contact hunt.' },
     { id: 'three', g: '★', name: 'Three Stars', desc: 'Earn three stars on a hunt.' },
     { id: 'ace', g: '✪', name: 'Fleet Ace', desc: 'Earn three stars against all four sub types.', prog: () => `${Object.keys(career.three).length}/4` },
-    { id: 'whales', g: '♪', name: 'Whale Watcher', desc: 'Hear all four kinds of sea life. Unlocks the Jonesy switch.', prog: () => `${Object.keys(career.heard).length}/4` },
-    { id: 'camp', g: 'C', name: 'Campaign Complete', desc: 'Finish all five campaign missions.' },
-    { id: 'perfect', g: '★', name: 'Perfect Campaign', desc: 'Finish the campaign with all 15 stars.' },
-    { id: 'iron', g: 'I', name: 'Iron Captain', desc: 'Finish the campaign without failing a mission.' },
+    { id: 'whales', g: '♪', name: 'Whale Watcher', desc: 'Hear all four kinds of sea life. Unlocks the Ears switch.', prog: () => `${Object.keys(career.heard).length}/4` },
+    { id: 'camp', g: 'C', name: 'Campaign Complete', desc: 'Finish a campaign.' },
+    { id: 'perfect', g: '★', name: 'Perfect Campaign', desc: 'Finish a campaign with every star.' },
+    { id: 'iron', g: 'I', name: 'Iron Captain', desc: 'Finish a campaign without failing a mission.' },
     { id: 'clean', g: '⚖', name: 'Clean Hands', desc: 'Win after the sub hid under a neutral ship, without ever hitting one.' },
     { id: 'firstfish', g: '➶', name: 'First Fish', desc: 'In a hunter-killer mission, sink the sub with your first torpedo.' },
     { id: 'escort', g: '⚔', name: 'Escort Killer', desc: 'In a hunter-killer mission, sink one of the enemy warships hunting you.' },
     { id: 'bullseye', g: '◉', name: 'Bullseye', desc: 'Sink the sub with a Bullseye-rated attack.' },
-    { id: 'ivan', g: '↻', name: 'Crazy Ivan', desc: 'Sink the sub in the middle of a Crazy Ivan.', secret: true },
-    { id: 'october', g: 'R', name: 'Welcome to the New World', desc: 'Find Red October.', secret: true }
+    { id: 'ivan', g: '↻', name: 'Caught Turning', desc: 'Sink the sub in the middle of a baffle-clearing turn.', secret: true },
+    { id: 'october', g: 'D', name: 'Safe Harbour', desc: 'Find Silent Dawn.', secret: true }
   ];
   const RANKS = [[0, 'Ensign'], [2, 'Lieutenant (jg)'], [5, 'Lieutenant'], [9, 'Lieutenant Commander'], [13, 'Commander'], [18, 'Captain'], [23, 'Commodore']];
   const THEMES = [['', 'Sonar green', 0], ['red', 'Rig for red', 5], ['amber', 'Amber CRT', 13]];
@@ -1971,7 +2008,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function heardLife(k) {
     if (career.heard[k]) return;
     career.heard[k] = true; saveRecord(); renderRecord();
-    if (SEA_LIFE.every(x => career.heard[x]) && award('whales')) log('Medal earned: Whale Watcher. Jonesy can now be put on watch from your service record.', 'quote');
+    if (SEA_LIFE.every(x => career.heard[x]) && award('whales')) log('Medal earned: Whale Watcher. Ears can now be put on watch from your service record.', 'quote');
   }
   function awardHunt(E) {
     const T = S.T;
@@ -2003,7 +2040,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (E.win && E.oct) award('october');
     if (E.campDone) {
       award('camp');
-      if (camp.stars.reduce((a, b) => a + (b || 0), 0) === CAMPAIGN.length * 3) award('perfect');
+      if (camp.stars.reduce((a, b) => a + (b || 0), 0) === CM().missions.length * 3) award('perfect');
       if (camp.fails === 0) award('iron');
     }
   }
@@ -2063,18 +2100,18 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const jb = $('#jonesy-btn');
     jb.hidden = !medals.whales;
     jb.setAttribute('aria-pressed', String(jonesy));
-    jb.textContent = jonesy ? 'Jonesy on watch' : 'Put Jonesy on watch';
+    jb.textContent = jonesy ? 'Ears on watch' : 'Put Ears on watch';
   }
-  function setJonesy(on) {
+  function setEars(on) {
     jonesy = on;
-    if (S) { log(jonesy ? 'Jonesy is on the headphones. Passive bearings are sharper.' : 'Jonesy went off watch.', 'quote'); updateUI(); }
+    if (S) { log(jonesy ? 'Ears is on the headphones. Passive bearings are sharper.' : 'Ears went off watch.', 'quote'); updateUI(); }
     renderRecord();
   }
 
   // ---------- scoring ----------
   function scoreHunt(win) {
     const nShips = S.ships.length, safe = S.ships.filter(s => s.st !== 'sunk').length, oct = S.tid === 'october', rows = [];
-    if (win) rows.push([oct ? 'Red October found' : 'Target sunk', 1000]);
+    if (win) rows.push([oct ? 'Silent Dawn found' : 'Target sunk', 1000]);
     if (nShips) rows.push([`Ships saved ${safe}/${nShips}`, safe * 300]);
     if (win) {
       rows.push([`Speed (turn ${S.turn})`, Math.max(0, (90 - S.turn) * 5)]);
@@ -2082,7 +2119,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       rows.push([`Gear left: ${S.hk ? S.ownTorps + ' torp' : S.charges + ' ch'}, ${S.activeLeft} act, ${S.buoysLeft} pas`, (S.hk ? S.ownTorps * 100 : S.charges * 60) + S.activeLeft * 25 + S.buoysLeft * 15]);
       if (S.hk) rows.push([`${OWN.name} undamaged`, 300]);
       if (S.huntersSunk) rows.push([`Enemy warships sunk: ${S.huntersSunk}`, 400 * S.huntersSunk]);
-      if (S.actives === 0) rows.push(['Silent hunter', 200]); else if (S.actives === 1) rows.push(['One ping only', 150]);
+      if (S.actives === 0) rows.push(['Silent hunter', 200]); else if (S.actives === 1) rows.push(['Single ping', 150]);
       if (S.decoysUsed > 0 && S.decoyHits === 0) rows.push(['Not fooled by decoys', 150]);
     }
     if (win && S.killRating && S.killRating[2]) rows.push([`Killing shot: ${S.killRating[1]}`, S.killRating[2]]);
@@ -2104,12 +2141,20 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     renderCamp();
   }
   function campLoadout() {
-    return { a: Math.min(ACTIVE_BUOYS, camp.pool.a), p: Math.min(BUOYS, camp.pool.p), c: Math.min(CHARGES, camp.pool.c) };
+    const o = {}; Object.keys(CM().max).forEach(k => o[k] = Math.min(CM().max[k], camp.pool[k])); return o;
+  }
+  function switchCamp(id) {
+    if (!CAMPS[id] || id === campId) return;
+    saveCamp(); campId = id; store('subhunt.campid', id);
+    camp = loadCamp() || freshCamp(); saveCamp(); renderCamp();
   }
   function renderCamp() {
     if (!camp) return;
+    const C2 = CM(), MS = C2.missions, vital = C2.vital;
+    $('#camp-which').value = campId;
     const tr = $('#camp-track'); tr.innerHTML = '';
-    CAMPAIGN.forEach((m, i) => {
+    tr.style.gridTemplateColumns = `repeat(${MS.length}, minmax(0, 1fr))`;
+    MS.forEach((m, i) => {
       const d = document.createElement('div');
       if (i === camp.stage && !camp.done) d.className = 'cur';
       const n = document.createElement('span'); n.textContent = 'M' + (i + 1);
@@ -2123,24 +2168,23 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       $('#camp-brief').textContent = `Final score ${camp.score.toLocaleString()}. Restart to try for a better run.`;
       go.disabled = true; go.textContent = 'Start mission';
     } else {
-      const m = CAMPAIGN[camp.stage], L = campLoadout();
-      $('#camp-name').textContent = `Mission ${camp.stage + 1} of ${CAMPAIGN.length}: ${m.name}`;
+      const m = MS[camp.stage], L = campLoadout(), underway = S && S.camp === camp.stage && S.campId === campId && !S.over;
+      $('#camp-name').textContent = `Mission ${camp.stage + 1} of ${MS.length}: ${m.name}`;
       $('#camp-brief').textContent = m.brief;
-      go.disabled = camp.pool.c <= 0;
-      go.textContent = camp.pool.c <= 0 ? 'Out of charges' : S && S.camp === camp.stage && !S.over ? 'Mission underway' : 'Start mission';
-      if (S && S.camp === camp.stage && !S.over) go.disabled = true;
-      $('#camp-pool').innerHTML = `Supplies <b>${camp.pool.a}</b> active · <b>${camp.pool.p}</b> passive · <b>${camp.pool.c}</b> charges<br>Next loadout ${L.a} / ${L.p} / ${L.c} · Score <b>${camp.score.toLocaleString()}</b>`;
+      go.disabled = camp.pool[vital] <= 0 || underway;
+      go.textContent = camp.pool[vital] <= 0 ? `Out of ${C2.labels[vital]}` : underway ? 'Mission underway' : 'Start mission';
+      $('#camp-pool').innerHTML = `Supplies ${Object.keys(C2.labels).map(k => `<b>${camp.pool[k]}</b> ${C2.labels[k]}`).join(' · ')}<br>Next loadout ${Object.keys(C2.labels).map(k => L[k]).join(' / ')} · Score <b>${camp.score.toLocaleString()}</b>`;
       return;
     }
-    $('#camp-pool').innerHTML = `Score <b>${camp.score.toLocaleString()}</b> · Best <b>${(+(store('subhunt.campbest') || 0)).toLocaleString()}</b>`;
+    $('#camp-pool').innerHTML = `Score <b>${camp.score.toLocaleString()}</b> · Best <b>${(+(store(C2.best) || 0)).toLocaleString()}</b>`;
   }
   function startCampMission() {
-    if (!camp || camp.done || camp.pool.c <= 0) return;
+    if (!camp || camp.done || camp.pool[CM().vital] <= 0) return;
     setPlayMode('camp');
-    const L = campLoadout();
-    camp.pool.a -= L.a; camp.pool.p -= L.p; camp.pool.c -= L.c;
+    const L = campLoadout(), m = CM().missions[camp.stage];
+    Object.keys(L).forEach(k => camp.pool[k] -= L[k]);
     saveCamp();
-    newGame({ mission: CAMPAIGN[camp.stage].tid, mtype: CAMPAIGN[camp.stage].mtype || 'convoy', loadout: L, camp: camp.stage });
+    newGame({ mission: m.tid, mtype: m.mtype || 'convoy', loadout: L, camp: camp.stage, campId, hunters: m.hunters });
     renderCamp();
   }
 
@@ -2486,7 +2530,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     });
     ctx.fillStyle = C.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
     ctx.font = `600 ${Math.max(9, cs * 0.42)}px 'Chakra Petch', sans-serif`;
-    ctx.fillText("THOR'S TWINS", px(S.label.x), py(S.label.y) - 2);
+    ctx.fillText('TWIN SISTERS', px(S.label.x), py(S.label.y) - 2);
 
     // marks
     S.marks.forEach(m => {
@@ -2823,7 +2867,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (!b.mix || !b.mix.length) { playSounds([{ k: 'none', lvl: 0 }]); return flash(`${tag(b)}: just the sea.`); }
     playSounds(b.mix, 2.6);
   });
-  $('#jonesy-btn').addEventListener('click', () => setJonesy(!jonesy));
+  $('#jonesy-btn').addEventListener('click', () => setEars(!jonesy));
   let recArm = 0;
   $('#record-reset').addEventListener('click', () => {
     const b = $('#record-reset');
@@ -2831,13 +2875,14 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     recArm = 0; b.textContent = 'Reset service record';
     medals = {}; career = { sunk: {}, three: {}, heard: {}, tons: 0, kills: 0, lost: 0 }; saveRecord();
     store('subhunt.best', '{}'); store('subhunt.campbest', '0');
-    if (jonesy) setJonesy(false);
+    if (jonesy) setEars(false);
     setTheme('');
     renderRecord(); flash('Service record wiped. Back to Ensign.');
   });
   $('#mode-quick').addEventListener('click', () => { if (playMode === 'quick') return; setPlayMode('quick'); newGame(); });
   $('#mode-camp').addEventListener('click', () => setPlayMode('camp'));
   $('#camp-go').addEventListener('click', startCampMission);
+  $('#camp-which').addEventListener('change', e => switchCamp(e.target.value));
   $('#camp-reset').addEventListener('click', () => {
     const b = $('#camp-reset');
     if (Date.now() - resetArm > 3000) { resetArm = Date.now(); b.textContent = 'Click again to restart'; setTimeout(() => { b.textContent = 'Restart campaign'; }, 3000); return; }
@@ -2860,13 +2905,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (tag === 'SELECT' || tag === 'INPUT') return;
     if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
     keybuf = (keybuf + (e.key || '').toLowerCase()).slice(-10);
-    if (keybuf.endsWith('ramius')) {
+    if (keybuf.endsWith('volkova')) {
       unlocked = true; store('subhunt.october', '1'); buildMissions();
       $('#mission').value = 'october'; setPlayMode('quick'); newGame();
-      flash('Classified mission unlocked: Red October.');
+      flash('Classified mission unlocked: Silent Dawn.');
       return;
     }
-    if (keybuf.endsWith('jonesy')) { setJonesy(!jonesy); return; }
+    if (keybuf.endsWith('ears')) { setEars(!jonesy); return; }
     if (e.key === '1') { if (S && S.hk) act('oping'); else setMode('ping'); }
     else if (e.key === '2') setMode('buoy');
     else if (e.key === '3') setMode(S && S.hk ? 'vector' : 'charge');
@@ -2886,3 +2931,5 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   resize();
 })();
 </script>
+</body>
+</html>
