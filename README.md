@@ -11,10 +11,18 @@ Open `index.html` in a browser to play. No build step.
 - **Depth charges** (6): a charge sinks while the sub makes its move, then goes off over a 3×3 area. Set it shallow or deep with the same toggle as the buoys (key D). Only a charge on the sub's side of the layer can sink it. One in the right place at the wrong depth reports a heavy shock and says whether the contact is above or below. Red October hails ignore depth.
 - **Passive buoys** (8): silent, report a bearing up to 16 nmi. Fast subs are loud; slow subs are quiet.
 
+## Neutral shipping
+Every hunt has two fishing trawlers that wander and stop to fish, and neutral freighters that cross the area (new ones keep arriving). They show on the table as grey outlined hulls, and as grey ticks on the waterfall.
+- **They're loud.** Passive buoys log them as ordinary contacts. A trawler's diesel beats at almost the same rate as a slow sub's screws; listen for its brighter rattle, wandering tempo and winch clanks.
+- **The sub hides under them.** When spooked, or now and then when one is close, it tucks in under a neutral for a few turns, where the neutral's noise masks it (passive buoys hear it at about 40%).
+- **Rules of engagement.** If a neutral is inside a depth charge's blast area, the aiming box turns amber and the first click only warns you; click again to fire anyway. Hitting a neutral is a diplomatic incident: −600 points and the ship is left dead in the water. A second one gets you relieved of command and ends the hunt.
+- **Clean Hands** medal: win after the sub hid under a neutral, without ever hitting one.
+
 ## Listening
 Passive contacts don't say what they are: the log gives only the buoy, bearing and strength, with a ▶ button to play what was heard. Use your ears:
 - **Submarine**: a steady thumping rhythm (its screws) over a machinery hum. A faster boat beats faster. Red October's caterpillar drive is a smooth, low rumble with no beat.
-- **Merchant ship**: a slow, deep, heavy churn.
+- **Merchant ship** (convoy or neutral freighter): a slow, deep, heavy churn.
+- **Fishing trawler**: a rattly diesel beat close to a slow sub's, but its tempo wanders and the winch clanks.
 - **Decoy**: a flat broadband hiss with no rhythm.
 - **Torpedo**: a rising whine.
 - **Humpback whale**: long moans and sweeping tones. **Sperm whale**: slow, regular clicks. **Dolphins**: whistles and buzzing click trains. **Snapping shrimp**: crackle.
@@ -107,6 +115,7 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | Payback | Sink the sub within two turns of it firing a torpedo |
 | Leviathan Down, Whisper Silenced, Barracuda Caught, Minnow Netted | Sink each type |
 | Ghost Buster | Win an unknown-contact hunt |
+| Clean Hands | Win after the sub hid under a neutral, without hitting one |
 | Three Stars | Earn three stars on a hunt |
 | Fleet Ace | Three stars against all four types |
 | Whale Watcher | Hear all four kinds of sea life (unlocks a Jonesy switch) |

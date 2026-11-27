@@ -336,6 +336,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
             <li><b>The sub is smart</b>: it hears a buoy splash within about 8 nmi (less if it is deep), remembers where it went in and steers around it, so drop buoys well ahead of it or off its track. It weaves toward the escape line, changes its escape point, and comes at the convoy from a flank. When spooked, quiet boats usually go silent and creep off; loud ones sprint in short bursts.</li>
             <li><b>Thermal layer</b>: the ocean has a layer that bends sound. Each buoy is set shallow or deep (key D). Across the layer, passive buoys hear only about a third as well, and active pings reach only 6 nmi with a weaker echo. Every active return reports whether the contact is above or below the layer. The sub picks a side and may slip across the layer when it is pinged, and a nearby buoy may hear its hull pop as it changes depth. Shallow buoys hear the convoy loudly; deep ones much less.</li>
             <li><b>Listen</b>: the log doesn't tell you what a passive contact is. Press ▶ on a contact, or <b>Listen</b> under the waterfall, and use your ears. A submarine's screws thump in a steady rhythm with a machinery hum (faster boat, faster beat); a merchant ship churns slower and deeper; a decoy is a flat hiss with no rhythm; whales moan and sweep; a sperm whale clicks slowly; dolphins whistle and buzz; shrimp crackle. Weak contacts sit low in the sea noise. If you play without sound, switch on <i>Describe sounds in text</i>.</li>
+            <li><b>Neutral ships</b> (grey outlined hulls): fishing trawlers wander and stop to fish, and neutral freighters cross the area. They are loud, so buoys log them as contacts, and a trawler's diesel beats close to a slow sub's screws: listen for its rattle, wandering tempo and winch clanks. The sub hides under them, where their noise masks it. A charge that catches a neutral is a diplomatic incident (−600 points); a second gets you relieved of command. The aiming box turns amber when a neutral is inside it.</li>
             <li><b>Sea life</b>: whales, dolphins and snapping shrimp make noise too. Each sounds different in the log and looks different on the waterfall: whale song comes and goes in broad bands, dolphins flicker and move fast, shrimp crackle steadily near rocks, and a sperm whale clicks in a broken line. Whales can even return an echo. With Jonesy on watch, he names them.</li>
             <li><b>Decoys</b>: when a ping catches it or a charge lands close, the sub may drop a noisemaker and creep away deep and slow. A decoy echoes like a hull, but passive buoys hear broadband noise with no blade rate, its waterfall trace is broad and smeared, and it barely moves. A short mechanical transient on a buoy can mean one was just launched.</li>
             <li><b>Sonar waterfall</b>: shows what one passive buoy hears, bearing across and time going down. A steady line is something making noise. It shows the sub even when it is too faint for a logged contact, so look for a weak line that keeps the same bearing turn after turn. Small marks at the top show where the friendly ships are. Click a line to plot that bearing on the map.</li>
@@ -383,6 +384,9 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       cruise: 0.6, sprint: 0.8, noise: 0.1, activeP: 0.95, torps: 0, aggr: 0, decoys: 1, deep: true, quiet: 0.85, tons: 48000, secret: true,
       blurb: 'Captain Marko Ramius is running west. The caterpillar drive makes her nearly silent. Moscow wants her sunk. Find her first and hail her.' }
   };
+  const NEUTRAL_NAMES = { trawler: ['FV Maria Elena', 'FV Kittiwake', 'FV Sankt Anna', 'FV Aurora Borealis', 'FV Ocean Pearl', 'FV Brendan'],
+    freighter: ['MV Nordkap', 'MV Santa Lucia', 'MV Kristina Dahl', 'MV Rio Verde', 'MV Hanne Sofie', 'MV Ostrava'] };
+  const NEUTRAL_HIT = 600;
   const CAMPAIGN = [
     { tid: 'leviathan', name: 'Shakedown', brief: 'A missile boat is shadowing the convoy. It is big and it is not subtle. Learn your gear and put it down.' },
     { tid: 'whisper', name: 'Quiet Water', brief: 'A diesel boat is waiting on batteries along the route. You will hear very little. Listen hard and be patient.' },
@@ -521,6 +525,14 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       for (let t = t0; t < t0 + dur; t += 1 / br) { g.gain.setValueAtTime(v * 0.2, t); g.gain.linearRampToValueAtTime(v * 2.4, t + 0.2 / br); g.gain.exponentialRampToValueAtTime(v * 0.2, t + 0.85 / br); }
       osc(ac, gainNode(ac, out, v * 0.12), t0, dur, 'sine', 50);
     },
+    // fishing trawler: a diesel beat close to a slow sub's, but brighter and rattly, the tempo wanders, and the winch clanks
+    trawler(ac, out, t0, dur, v) {
+      const g = gainNode(ac, out, 0);
+      noise(ac, g, t0, dur, 'bandpass', 700, 0.8);
+      let t = t0;
+      while (t < t0 + dur) { const br = 3.6 * (0.8 + Math.random() * 0.4); g.gain.setValueAtTime(v * 0.1, t); g.gain.linearRampToValueAtTime(v * 1.6, t + 0.1 / br); g.gain.exponentialRampToValueAtTime(v * 0.1, t + 0.6 / br); t += 1 / br; }
+      for (let c = t0 + 0.3 + Math.random() * 0.4; c < t0 + dur; c += 0.6 + Math.random() * 0.9) { osc(ac, gainNode(ac, out, v * 0.12), c, 0.07, 'square', 620 + Math.random() * 300); burst(ac, out, c, 0.05, v * 0.8, 'bandpass', 2400); }
+    },
     // noisemaker: flat broadband hiss with a fast flutter and no rhythm
     decoy(ac, out, t0, dur, v) {
       const g = gainNode(ac, out, v * 0.7); noise(ac, g, t0, dur, 'bandpass', 1700, 0.45);
@@ -598,7 +610,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       T, tid, hidden, rocks, label, lane, ships, torps: [], subTorps: T.torps, decoys: [], subDecoys: T.decoys, decoysUsed: 0, decoyCool: 0, decoyNew: null, creep: 0, cool: 0, atk: null, fired: false,
       sub: { x: sx, y: sy, ty: 2 + Math.floor(rand() * (ROWS - 4)), acc: 0, spd: T.cruise, deep: T.deep },
       layerCool: 0, crossed: false, burst: 0, known: [], leg: null, legUntil: 0,
-      flank: (rand() < 0.5 ? -1 : 1) * (3 + Math.floor(rand() * 3)), critters: genCritters(rocks, label),
+      flank: (rand() < 0.5 ? -1 : 1) * (3 + Math.floor(rand() * 3)), critters: genCritters(rocks, label), neutrals: genNeutrals(rocks, lane), neutralHits: 0, sheltered: false, shelter: null, roeArm: null,
       trail: [[sx, sy]], alert: 0, noise: null, ivan: 0, ivanNow: false, ivanSaid: false, octSaid: false,
       medalsBefore: medalCount(), turn: 0, pings: 0, actives: 0, activeLeft: load.a, heard: [], buoys: [], buoysLeft: load.p, charges: load.c, load, camp: cfg.camp == null ? null : cfg.camp, decoyHits: 0, mission, marks: [], allMarks: [], hist: [], plot: [], log: [], over: null, contacts: 0, lastContact: null
     };
@@ -663,6 +675,14 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     if (kind === 'charge' && S.charges <= 0) return flash('Nothing left to fire.');
     if (kind === 'charge' && S.ships.some(s => s.st === 'ok' && Math.abs(Math.round(s.x) - c.x) <= 1 && Math.abs(s.y - c.y) <= 1))
       return flash('Check fire: a friendly ship is inside the blast area.');
+    if (kind === 'charge' && S.tid !== 'october' && neutralsInBox(c).length) {
+      const k = c.x + ',' + c.y;
+      if (!S.roeArm || S.roeArm.k !== k || Date.now() - S.roeArm.t > 4000) {
+        S.roeArm = { k, t: Date.now() };
+        return flash(`Neutral ship ${neutralsInBox(c)[0].name} is in the blast area. Click again to fire anyway (−${NEUTRAL_HIT} and a diplomatic incident).`);
+      }
+      S.roeArm = null;
+    }
 
     S.turn++;
     S.marks.forEach(m => m.age++);
@@ -689,6 +709,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     moveSub();
     moveDecoys();
     moveCritters();
+    moveNeutrals();
     if (S.pendingCharge) { const pc = S.pendingCharge; S.pendingCharge = null; if (!S.over) doCharge(pc); }
     if (!S.over) runTorps();
     if (!S.over) { listen(); pingAll(); }
@@ -705,7 +726,8 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       torps: S.torps.map(t => ({ x: t.x, y: t.y, trail: t.trail.slice() })),
       decoys: S.decoys.map(d => ({ x: d.x, y: d.y })),
       deep: S.sub.deep,
-      critters: S.critters.map(c => ({ k: c.k, name: c.name, x: c.x, y: c.y, vocal: c.vocal }))
+      critters: S.critters.map(c => ({ k: c.k, name: c.name, x: c.x, y: c.y, vocal: c.vocal })),
+      neutrals: S.neutrals.map(n => ({ kind: n.kind, name: n.name, x: n.x, y: n.y, st: n.st, dx: n.dx, dy: n.dy }))
     };
   }
   const activeFirst = b => b.born + ACTIVE_DELAY; // a turn to sink and deploy before the first ping
@@ -726,6 +748,13 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     if (rand() < S.T.quiet) S.creep = Math.max(S.creep, 3); else S.burst = BURST;
     if (rand() < 0.35) newEscape();
     if (rand() < 0.3) S.flank = -S.flank;
+    if (rand() < 0.55) seekShelter(9);
+  }
+  function seekShelter(range) {
+    const sub = S.sub;
+    const n = S.neutrals.filter(x => x.st === 'ok' && x.x > 0 && x.x < COLS - 1 && x.y > 0 && x.y < ROWS - 1)
+      .map(x => ({ x, d: Math.hypot(x.x - sub.x, x.y - sub.y) })).filter(o => o.d <= range).sort((a, b) => a.d - b.d)[0];
+    if (n) S.shelter = { n: n.x, until: S.turn + 5 + Math.floor(rand() * 3) };
   }
   function splash(c) {
     const sub = S.sub, d = Math.hypot(sub.x - c.x, sub.y - c.y);
@@ -845,6 +874,12 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     const sub = S.sub, oct = S.tid === 'october';
     anims.push({ k: 'boom', x: c.x, y: c.y, t0: performance.now() });
     if (oct) tone(880, 0.5, 0.12, 0, 'triangle'); else { tone(55, 1.2, 0.5, 0, 'sine'); tone(90, 0.6, 0.25, 0.05, 'triangle'); }
+    if (!oct) neutralsInBox(c).forEach(n => {
+      n.st = 'hit'; S.neutralHits++;
+      log(`Diplomatic incident: the charge at ${gridName(c)} has crippled the neutral ${n.name}. She is dead in the water.`, 'red');
+      if (S.neutralHits >= 2) end('lose', `A second neutral ship, ${n.name}, was hit by your charges. You have been relieved of command.`, 'roe');
+    });
+    if (S.over) return false;
     const dx = Math.abs(sub.x - c.x), dy = Math.abs(sub.y - c.y);
     const inBox = dx <= 1 && dy <= 1;
     if (inBox && (oct || !!c.deep === !!sub.deep)) { end('win'); return true; }
@@ -889,6 +924,9 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     if (S.ivan > 0) S.ivan--;
     if (S.creep > 0) S.creep--;
     if (S.burst > 0) S.burst--;
+    if (S.shelter && (S.turn > S.shelter.until || S.shelter.n.st !== 'ok')) S.shelter = null;
+    if (!S.shelter && !S.atk && rand() < 0.06) seekShelter(5);
+    if (maskedBy()) S.sheltered = true;
     if (rand() < 0.03) newEscape();
     if (S.decoyCool > 0) S.decoyCool--;
     if (S.layerCool > 0) S.layerCool--;
@@ -961,7 +999,9 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     const AVOID = ACTIVE_R + 1.5;
     const exposed = S.heard.some(h => Math.hypot(sub.x - h.x, sub.y - h.y) < AVOID);
     if (atk && !exposed && Math.hypot(atk.x - sub.x, atk.y - sub.y) <= 2.5) return; // in firing position: hold and stay quiet
-    const tgt = S.ivanNow ? { x: sub.x + 6, y: sub.y } : atk ? approachPoint(atk) : legPoint();
+    const sh = S.shelter && S.shelter.n.st === 'ok' && S.turn <= S.shelter.until ? S.shelter.n : null;
+    if (sh && !S.ivanNow && Math.hypot(sh.x - sub.x, sh.y - sub.y) <= 1.2) return; // tucked in under the neutral's noise
+    const tgt = S.ivanNow ? { x: sub.x + 6, y: sub.y } : sh ? { x: sh.x, y: sh.y } : atk ? approachPoint(atk) : legPoint();
     let best = null, bs = Infinity;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
       if (!dx && !dy) continue;
@@ -1004,7 +1044,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       const d = Math.hypot(sub.x - b.x, sub.y - b.y), lf = same(b, sub.deep) ? 1 : LAYER_X;
       if (crossed && d <= PASSIVE_R && rand() < 0.55) { const sd = { k: 'pop', lvl: 0.6 }; log(`${b.id}: hull popping, bearing ${deg(brgTo(b, sub.x, sub.y))}°. Contact may be changing depth.`, 'phos', sd); heard.push(sd); }
       if (d <= PASSIVE_R) {
-        const p = Math.min(0.95, L * lf * (1 - d / PASSIVE_R) * (jonesy ? 1.3 : 1) + (d < 1 ? 0.3 : 0));
+        const p = Math.min(0.95, L * lf * (maskedBy() ? 0.4 : 1) * (1 - d / PASSIVE_R) * (jonesy ? 1.3 : 1) + (d < 1 ? 0.3 : 0));
         if (rand() < p) {
           const trueAng = Math.atan2(sub.x - b.x, -(sub.y - b.y));
           const errDeg = (4 + 14 * (1 - p)) * (jonesy ? 0.5 : 1);
@@ -1036,6 +1076,22 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
         heard.push(sd);
         contact();
         if (jonesy && !q.said) { q.said = true; log('Jonesy: That’s a noisemaker, Captain. All hiss, no blade rate. She’s slipped off somewhere quiet.', 'quote'); }
+      });
+      neutralsUp().forEach(n => {
+        if (n.st !== 'ok') return;
+        const dn = Math.hypot(n.x - b.x, n.y - b.y), R = PASSIVE_R + 2;
+        if (dn > R) return;
+        const pn = (n.kind === 'trawler' ? 0.6 : 0.8) * (b.deep ? DEEP_SHIP : 1) * (1 - dn / R);
+        b.nLast = b.nLast || {};
+        if (S.turn - (b.nLast[n.id] ?? -99) < 4 || rand() >= pn * 0.5) return;
+        b.nLast[n.id] = S.turn;
+        const errDeg = 6 + 12 * (1 - Math.min(1, pn));
+        const ang = brgTo(b, n.x, n.y) + gauss() * errDeg * Math.PI / 180;
+        addMark({ k: 'brg', x: b.x, y: b.y, ang, err: errDeg * 1.6 * Math.PI / 180 });
+        const sd = { k: n.kind === 'trawler' ? 'trawler' : 'ship', lvl: Math.min(1, pn) };
+        log(`${b.id}: contact bearing ${deg(ang)}°, ${pn > 0.6 ? 'strong' : pn > 0.3 ? 'moderate' : 'weak'}.${describe ? (n.kind === 'trawler' ? ' Rattly diesel beat that wanders, with winch clanks.' : ' Slow, heavy churn.') : ''}`, 'phos', sd);
+        heard.push(sd);
+        contact();
       });
       S.critters.forEach(cr => {
         if (!cr.vocal) return;
@@ -1080,6 +1136,58 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     if (rk) add('shrimp', { x: rk[0], y: rk[1] });
     return list;
   }
+  // ---------- neutral traffic ----------
+  // Trawlers wander and stop to fish; freighters cross the map and new ones keep arriving.
+  function newFreighter(rocks, lane, name) {
+    const side = Math.floor(rand() * 3); // 0 north, 1 south, 2 east→west across the convoy route
+    let x, y, a;
+    if (side === 0) { x = 6 + rand() * (COLS - 12); y = -0.5; a = Math.PI / 2 + gauss() * 0.3; }
+    else if (side === 1) { x = 6 + rand() * (COLS - 12); y = ROWS - 0.5; a = -Math.PI / 2 + gauss() * 0.3; }
+    else { x = COLS - 0.5; y = 2 + rand() * (ROWS - 4); a = Math.PI + gauss() * 0.25; }
+    const spd = 0.6 + rand() * 0.2;
+    return { kind: 'freighter', name, x, y, dx: Math.cos(a) * spd, dy: Math.sin(a) * spd, st: 'ok', wait: 0 };
+  }
+  function genNeutrals(rocks, lane) {
+    const pick = k => { const l = NEUTRAL_NAMES[k]; return l[Math.floor(rand() * l.length)]; };
+    const list = [];
+    const t1 = pick('trawler'); let t2 = pick('trawler'); while (t2 === t1) t2 = pick('trawler');
+    [t1, t2].forEach(name => {
+      let x, y; do { x = 8 + rand() * (COLS - 16); y = 1 + rand() * (ROWS - 2); } while (rocks.has(key(Math.round(x), Math.round(y))) || Math.abs(y - lane) < 2);
+      const a = rand() * Math.PI * 2;
+      list.push({ kind: 'trawler', name, x, y, dx: Math.cos(a) * 0.35, dy: Math.sin(a) * 0.35, st: 'ok', fishing: 0 });
+    });
+    list.push(newFreighter(rocks, lane, pick('freighter')));
+    if (rand() < 0.5) { const f = newFreighter(rocks, lane, pick('freighter')); f.wait = 6 + Math.floor(rand() * 10); f.st = 'gone'; list.push(f); }
+    list.forEach((n, i) => n.id = 'N' + i);
+    return list;
+  }
+  function moveNeutrals() {
+    S.neutrals.forEach(n => {
+      if (n.st === 'hit') return;
+      if (n.st === 'gone') { // a new freighter enters after a while
+        if (n.kind === 'freighter' && --n.wait <= 0) {
+          const l = NEUTRAL_NAMES.freighter, fresh = newFreighter(S.rocks, S.lane, l[Math.floor(rand() * l.length)]);
+          Object.assign(n, fresh, { id: n.id });
+        }
+        return;
+      }
+      if (n.kind === 'trawler') {
+        if (n.fishing > 0) { n.fishing--; return; }
+        if (rand() < 0.15) { n.fishing = 2 + Math.floor(rand() * 3); return; }
+        if (rand() < 0.3) { const a = Math.atan2(n.dy, n.dx) + gauss() * 0.9; n.dx = Math.cos(a) * 0.35; n.dy = Math.sin(a) * 0.35; }
+      }
+      const nx = n.x + n.dx, ny = n.y + n.dy;
+      if (n.kind === 'trawler' && (nx < 2 || nx > COLS - 2 || ny < 0.5 || ny > ROWS - 1.5 || S.rocks.has(key(Math.round(nx), Math.round(ny))))) { n.dx = -n.dx; n.dy = -n.dy; return; }
+      if (n.kind === 'freighter' && S.rocks.has(key(Math.round(nx), Math.round(ny)))) { const a = Math.atan2(n.dy, n.dx) + (rand() < 0.5 ? 0.6 : -0.6); const sp = Math.hypot(n.dx, n.dy); n.dx = Math.cos(a) * sp; n.dy = Math.sin(a) * sp; return; }
+      n.x = nx; n.y = ny;
+      if (n.kind === 'freighter' && (n.x < -1 || n.x > COLS || n.y < -1 || n.y > ROWS)) { n.st = 'gone'; n.wait = 4 + Math.floor(rand() * 8); }
+    });
+  }
+  const neutralsUp = () => S.neutrals.filter(n => n.st !== 'gone');
+  // a sub close under a noisy neutral is masked by it
+  const maskedBy = () => S.neutrals.find(n => n.st === 'ok' && Math.hypot(n.x - S.sub.x, n.y - S.sub.y) <= 1.6);
+  const neutralsInBox = c => S.neutrals.filter(n => n.st === 'ok' && Math.abs(Math.round(n.x) - c.x) <= 1 && Math.abs(Math.round(n.y) - c.y) <= 1);
+
   function moveCritters() {
     S.critters.forEach(c => {
       if (c.speed) {
@@ -1102,7 +1210,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     const sub = S.sub, src = [], mix = [];
     const ds = Math.hypot(sub.x - b.x, sub.y - b.y);
     if (ds <= PASSIVE_R) {
-      const lvl = L * (same(b, sub.deep) ? 1 : LAYER_X) * (1 - ds / PASSIVE_R) * (jonesy ? 1.3 : 1) + (ds < 1 ? 0.3 : 0);
+      const lvl = L * (same(b, sub.deep) ? 1 : LAYER_X) * (maskedBy() ? 0.4 : 1) * (1 - ds / PASSIVE_R) * (jonesy ? 1.3 : 1) + (ds < 1 ? 0.3 : 0);
       src.push({ a: brgTo(b, sub.x, sub.y), amp: Math.min(1, 0.1 + lvl * 2.4), w: jonesy ? 0.6 : 0.9, steady: Math.min(1, 0.45 + lvl * 2), jit: jonesy ? 1 : 2 });
       mix.push({ k: 'sub', lvl: Math.min(1, lvl * 1.4), spd: sub.spd, size: S.T.sizeN, oct: S.tid === 'october' });
     }
@@ -1114,6 +1222,14 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
         src.push({ a: brgTo(b, s.x, s.y), amp, w: 1.2, steady: 0.95, jit: 1 });
         mix.push({ k: 'ship', lvl: amp * 0.7 });
       }
+    });
+    S.neutrals.forEach(n => {
+      if (n.st !== 'ok') return;
+      const d = Math.hypot(n.x - b.x, n.y - b.y);
+      if (d > WF_SHIP_R) return;
+      const amp = ((n.kind === 'trawler' ? 0.1 : 0.12) + (n.kind === 'trawler' ? 0.38 : 0.5) * (1 - d / WF_SHIP_R)) * (b.deep ? DEEP_SHIP : 1);
+      src.push({ a: brgTo(b, n.x, n.y), amp, w: n.kind === 'trawler' ? 1 : 1.2, steady: n.kind === 'trawler' ? 0.8 : 0.95, jit: n.kind === 'trawler' ? 2 : 1 });
+      mix.push({ k: n.kind === 'trawler' ? 'trawler' : 'ship', lvl: amp * 0.75 });
     });
     S.decoys.forEach(q => {
       const d = Math.hypot(q.x - b.x, q.y - b.y);
@@ -1204,6 +1320,12 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
           wctx.fillText('T' + t, w - 2, y + 1);
         }
       }
+      // neutral bearing ticks (grey), then friendly (white)
+      (V.neutrals || []).forEach(n => {
+        if (n.st !== 'ok' || n.x < 0 || n.x > COLS || n.y < 0 || n.y > ROWS) return;
+        const x = brgTo(b, n.x, n.y) / (Math.PI * 2) * w;
+        wctx.fillStyle = rgba(C.muted, 0.9); wctx.beginPath(); wctx.moveTo(x, WF_TOP); wctx.lineTo(x - 3, 1); wctx.lineTo(x + 3, 1); wctx.closePath(); wctx.fill();
+      });
       // friendly bearing ticks
       V.ships.forEach(s => {
         if (s.st !== 'ok' || s.x < 0) return;
@@ -1276,9 +1398,9 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       }
     } else {
       h.className = 'lose';
-      h.textContent = oct ? 'She slipped away' : why === 'convoy' ? 'Convoy lost' : 'Contact lost';
+      h.textContent = oct ? 'She slipped away' : why === 'convoy' ? 'Convoy lost' : why === 'roe' ? 'Relieved of command' : 'Contact lost';
       p.textContent = reason || `${S.hidden ? 'The unknown contact, a ' + T.name + ',' : 'The ' + T.name} crossed the escape line on turn ${S.turn}.`;
-      if (why !== 'convoy') log(oct ? 'Red October crossed the line. Ramius is gone.' : `The ${T.name} reached the escape line.`, 'red');
+      if (why !== 'convoy' && why !== 'roe') log(oct ? 'Red October crossed the line. Ramius is gone.' : `The ${T.name} reached the escape line.`, 'red');
     }
     const meta = document.createElement('div'); meta.className = 'meta';
     meta.textContent = `Turns ${S.turn} · Pings ${S.pings} · Buoys ${S.buoys.length - S.actives}P/${S.actives}A · Contacts ${S.contacts} · Decoys ${S.decoysUsed}${nShips ? ` · Ships saved ${safe}/${nShips}` : ''}`;
@@ -1391,6 +1513,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     { id: 'camp', g: 'C', name: 'Campaign Complete', desc: 'Finish all five campaign missions.' },
     { id: 'perfect', g: '★', name: 'Perfect Campaign', desc: 'Finish the campaign with all 15 stars.' },
     { id: 'iron', g: 'I', name: 'Iron Captain', desc: 'Finish the campaign without failing a mission.' },
+    { id: 'clean', g: '⚖', name: 'Clean Hands', desc: 'Win after the sub hid under a neutral ship, without ever hitting one.' },
     { id: 'ivan', g: '↻', name: 'Crazy Ivan', desc: 'Sink the sub in the middle of a Crazy Ivan.', secret: true },
     { id: 'october', g: 'R', name: 'Welcome to the New World', desc: 'Find Red October.', secret: true }
   ];
@@ -1445,6 +1568,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       if (S.shocked) award('layer');
       if (S.lastLaunch != null && S.turn - S.lastLaunch <= 2) award('payback');
       if (S.hidden) award('ghost');
+      if (S.sheltered && !S.neutralHits) award('clean');
       if (S.ivanNow) award('ivan');
       if (E.stars === 3) { career.three[S.tid] = true; award('three'); }
       if (['leviathan', 'whisper', 'barracuda', 'minnow'].every(t => career.three[t])) award('ace');
@@ -1538,7 +1662,8 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       if (S.actives === 0) rows.push(['Silent hunter', 200]); else if (S.actives === 1) rows.push(['One ping only', 150]);
       if (S.decoysUsed > 0 && S.decoyHits === 0) rows.push(['Not fooled by decoys', 150]);
     }
-    const total = rows.reduce((a, r) => a + r[1], 0);
+    if (S.neutralHits) rows.push([`Neutral ships hit: ${S.neutralHits}`, -NEUTRAL_HIT * S.neutralHits]);
+    const total = Math.max(0, rows.reduce((a, r) => a + r[1], 0));
     const [two, three] = nShips ? [2000, 2600] : [1250, 1500];
     return { rows, total, stars: !win ? 0 : total >= three ? 3 : total >= two ? 2 : 1 };
   }
@@ -1667,7 +1792,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
   function replayView(t) {
     const h = S.hist[t] || S.hist[S.hist.length - 1];
     return Object.assign({}, S, {
-      turn: t, replaying: t < S.turn, sub: { x: h.sub[0], y: h.sub[1], deep: h.deep }, ships: h.ships, torps: h.torps, decoys: h.decoys || [], critters: h.critters || [],
+      turn: t, replaying: t < S.turn, sub: { x: h.sub[0], y: h.sub[1], deep: h.deep }, ships: h.ships, torps: h.torps, decoys: h.decoys || [], critters: h.critters || [], neutrals: h.neutrals || [],
       buoys: S.buoys.filter(b => b.born <= t),
       marks: S.allMarks.filter(m => m.born <= t && t - m.born <= MAX_AGE).map(m => Object.assign({}, m, { age: t - m.born })),
       trail: S.hist.slice(0, t + 1).filter(Boolean).map(x => x.sub),
@@ -1832,6 +1957,20 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       ctx.fillText(tag(b), cx + cs * 0.3, cy + cs * 0.15);
     });
 
+    // neutral traffic: outlined hulls, pointing along their course
+    S.neutrals.forEach(n => {
+      if (n.st === 'gone' || n.x < -0.5 || n.x > COLS - 0.5 || n.y < -0.5 || n.y > ROWS - 0.5) return;
+      const X = cxp(n.x), Y = cyp(n.y), L = cs * (n.kind === 'trawler' ? 0.5 : 0.75), W = cs * (n.kind === 'trawler' ? 0.2 : 0.24);
+      const a = Math.atan2(n.dy, n.dx);
+      ctx.save(); ctx.translate(X, Y); ctx.rotate(a);
+      ctx.strokeStyle = n.st === 'hit' ? rgba(C.amber, 0.8) : rgba(C.muted, 0.95); ctx.lineWidth = 1.5; ctx.fillStyle = rgba(C.bg, 0.6);
+      ctx.beginPath(); ctx.moveTo(L, 0); ctx.lineTo(L * 0.4, -W); ctx.lineTo(-L * 0.8, -W); ctx.lineTo(-L * 0.8, W); ctx.lineTo(L * 0.4, W); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = n.st === 'hit' ? rgba(C.amber, 0.8) : rgba(C.muted, 0.85); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.font = `italic 500 ${Math.max(8, cs * 0.33)}px 'IBM Plex Mono', monospace`;
+      ctx.fillText(n.name.replace(/^\S+ /, '') + (n.st === 'hit' ? ' (hit)' : ''), X, Y + cs * 0.38);
+    });
+
     // convoy
     S.ships.forEach(s => {
       if (s.st === 'safe' || s.x < -0.5) return;
@@ -1905,7 +2044,13 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       }
       if (mode === 'buoy') { ctx.strokeStyle = rgba(C.phos, 0.5); ctx.beginPath(); ctx.arc(cx, cy, PASSIVE_R * cs, 0, Math.PI * 2); ctx.stroke(); }
       if (mode === 'charge') {
-        ctx.strokeStyle = rgba(C.red, 0.8); ctx.strokeRect(px(hover.x - 1), py(hover.y - 1), cs * 3, cs * 3);
+        const neu = S.tid !== 'october' && neutralsInBox(hover).length;
+        ctx.strokeStyle = neu ? rgba(C.amber, 0.95) : rgba(C.red, 0.8); ctx.strokeRect(px(hover.x - 1), py(hover.y - 1), cs * 3, cs * 3);
+        if (neu) {
+          ctx.fillStyle = rgba(C.amber, 0.95); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+          ctx.font = `700 ${Math.max(9, cs * 0.38)}px 'IBM Plex Mono', monospace`;
+          ctx.fillText('NEUTRAL', px(hover.x - 1) + 2, py(hover.y - 1) - 2);
+        }
         if (S.tid !== 'october') {
           ctx.fillStyle = rgba(C.red, 0.9); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
           ctx.font = `600 ${Math.max(9, cs * 0.38)}px 'IBM Plex Mono', monospace`;
