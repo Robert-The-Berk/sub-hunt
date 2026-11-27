@@ -121,6 +121,12 @@ select { flex: 1; min-width: 0; font: 500 14px var(--f-body); color: var(--fg); 
 canvas#wf { display: block; width: 100%; height: 196px; border: 1px solid var(--line); border-radius: 4px; background: var(--sea2); cursor: crosshair; touch-action: manipulation; }
 .wf-hint { font-size: 12px; color: var(--muted); margin: 0; }
 .wf-read { font-family: var(--f-mono); font-size: 11px; color: var(--muted); min-height: 1.4em; }
+.log-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+.log-opts label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.log-opts input { accent-color: var(--phos); }
+button.play { font: 600 10px var(--f-mono); padding: 1px 6px; border-radius: 3px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; vertical-align: 1px; }
+button.play:focus-visible { outline: 2px solid var(--phos); outline-offset: 1px; }
+.wf-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .log { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .log li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px; }
 .log .t { font-family: var(--f-mono); font-size: 11px; color: var(--muted); padding-top: 2px; }
@@ -145,6 +151,11 @@ details.medals summary { cursor: pointer; font: 600 13px var(--f-display); lette
 .medal.locked b { color: var(--muted); font-weight: 500; }
 .medal .d { color: var(--muted); }
 .medal .pr { color: var(--amber); font-family: var(--f-mono); }
+.tonnage { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; }
+.tonnage .big { font: 600 15px var(--f-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.tonnage .hist { color: var(--fg); opacity: .85; }
+.tonnage .rank-bar i { background: var(--phos); }
+.tonnage .note { font-size: 11px; opacity: .8; }
 .unlocks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
 .unlocks label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px; }
 .small[aria-pressed="true"] { border-color: var(--phos); color: var(--phos); }
@@ -270,6 +281,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
           <dt>Passive sonar</dt><dd id="d-passive"></dd>
           <dt>Decoys</dt><dd id="d-decoys"></dd>
           <dt>Prefers</dt><dd id="d-depth"></dd>
+          <dt>Displacement</dt><dd id="d-tons"></dd>
         </dl>
       </div>
 
@@ -288,11 +300,15 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
         <h2>Sonar waterfall</h2>
         <div class="wf-tabs" id="wf-tabs" role="group" aria-label="Choose a passive buoy"></div>
         <div class="wf-wrap"><canvas id="wf" aria-label="Sonar waterfall: bearing across, time going down, newest at the top. Click a trace to plot that bearing on the map."></canvas></div>
-        <div class="wf-read" id="wf-read">Bearing across, newest at the top. Click a trace to plot it.</div>
+        <div class="wf-row"><div class="wf-read" id="wf-read">Bearing across, newest at the top. Click a trace to plot it.</div><button class="small" id="wf-listen" title="Hear everything this buoy picked up last turn">Listen</button></div>
       </div>
 
       <div class="card">
         <h2>Sonar log</h2>
+        <div class="log-opts">
+          <label><input type="checkbox" id="opt-auto"> Play contacts as they come in</label>
+          <label><input type="checkbox" id="opt-desc"> Describe sounds in text</label>
+        </div>
         <ul class="log" id="log"></ul>
       </div>
 
@@ -300,6 +316,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
         <h2>Service record</h2>
         <div class="rank"><span class="rank-name" id="rank-name">Ensign</span><span class="rank-sub" id="rank-sub"></span></div>
         <div class="rank-bar" aria-hidden="true"><i id="rank-bar"></i></div>
+        <div class="tonnage" id="tonnage"></div>
         <details class="medals"><summary id="medal-sum">Medals</summary><div class="medal-grid" id="medal-grid"></div></details>
         <div class="unlocks">
           <label>Table lighting <select id="theme" aria-label="Table lighting"></select></label>
@@ -318,6 +335,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
             <li><b>Sonobuoys</b> (teal) listen silently every turn up to 16 nmi away and report a bearing, not a range. Fast subs are loud; slow ones are hard to hear.</li>
             <li><b>The sub is smart</b>: it hears a buoy splash within about 8 nmi (less if it is deep), remembers where it went in and steers around it, so drop buoys well ahead of it or off its track. It weaves toward the escape line, changes its escape point, and comes at the convoy from a flank. When spooked, quiet boats usually go silent and creep off; loud ones sprint in short bursts.</li>
             <li><b>Thermal layer</b>: the ocean has a layer that bends sound. Each buoy is set shallow or deep (key D). Across the layer, passive buoys hear only about a third as well, and active pings reach only 6 nmi with a weaker echo. Every active return reports whether the contact is above or below the layer. The sub picks a side and may slip across the layer when it is pinged, and a nearby buoy may hear its hull pop as it changes depth. Shallow buoys hear the convoy loudly; deep ones much less.</li>
+            <li><b>Listen</b>: the log doesn't tell you what a passive contact is. Press ▶ on a contact, or <b>Listen</b> under the waterfall, and use your ears. A submarine's screws thump in a steady rhythm with a machinery hum (faster boat, faster beat); a merchant ship churns slower and deeper; a decoy is a flat hiss with no rhythm; whales moan and sweep; a sperm whale clicks slowly; dolphins whistle and buzz; shrimp crackle. Weak contacts sit low in the sea noise. If you play without sound, switch on <i>Describe sounds in text</i>.</li>
             <li><b>Sea life</b>: whales, dolphins and snapping shrimp make noise too. Each sounds different in the log and looks different on the waterfall: whale song comes and goes in broad bands, dolphins flicker and move fast, shrimp crackle steadily near rocks, and a sperm whale clicks in a broken line. Whales can even return an echo. With Jonesy on watch, he names them.</li>
             <li><b>Decoys</b>: when a ping catches it or a charge lands close, the sub may drop a noisemaker and creep away deep and slow. A decoy echoes like a hull, but passive buoys hear broadband noise with no blade rate, its waterfall trace is broad and smeared, and it barely moves. A short mechanical transient on a buoy can mean one was just launched.</li>
             <li><b>Sonar waterfall</b>: shows what one passive buoy hears, bearing across and time going down. A steady line is something making noise. It shows the sub even when it is too faint for a logged contact, so look for a weak line that keeps the same bearing turn after turn. Small marks at the top show where the friendly ships are. Click a line to plot that bearing on the map.</li>
@@ -350,19 +368,19 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
 
   const TYPES = {
     leviathan: { name: 'Leviathan', cls: 'Ballistic missile submarine', size: 'Huge', sizeN: 4, speedLabel: 'Medium',
-      cruise: 0.55, sprint: 0.85, noise: 1.0, activeP: 0.95, torps: 2, aggr: 0.3, decoys: 2, deep: true, quiet: 0.3,
+      cruise: 0.55, sprint: 0.85, noise: 1.0, activeP: 0.95, torps: 2, aggr: 0.3, decoys: 2, deep: true, quiet: 0.3, tons: 16500,
       blurb: 'A giant missile boat. It echoes like a cathedral on active sonar, and it is loud enough to hear when it hurries.' },
     whisper: { name: 'Whisper', cls: 'Diesel-electric attack boat', size: 'Medium', sizeN: 3, speedLabel: 'Slow',
-      cruise: 0.45, sprint: 0.8, noise: 0.85, activeP: 0.75, torps: 4, aggr: 0.5, decoys: 3, deep: false, quiet: 0.75,
+      cruise: 0.45, sprint: 0.8, noise: 0.85, activeP: 0.75, torps: 4, aggr: 0.5, decoys: 3, deep: false, quiet: 0.75, tons: 2400,
       blurb: 'Running on batteries it is almost silent. Pings will usually find it; buoys will struggle.' },
     barracuda: { name: 'Barracuda', cls: 'Fast attack submarine', size: 'Small', sizeN: 2, speedLabel: 'Fast',
-      cruise: 1.0, sprint: 1.4, noise: 1.0, activeP: 0.5, torps: 4, aggr: 0.6, decoys: 3, deep: true, quiet: 0.25,
+      cruise: 1.0, sprint: 1.4, noise: 1.0, activeP: 0.5, torps: 4, aggr: 0.6, decoys: 3, deep: true, quiet: 0.25, tons: 6000,
       blurb: 'Small and quick. Its screws scream on passive sonar, but its hull often slips past a ping.' },
     minnow: { name: 'Minnow', cls: 'Midget submarine', size: 'Tiny', sizeN: 1, speedLabel: 'Very slow',
-      cruise: 0.35, sprint: 0.6, noise: 0.8, activeP: 0.3, torps: 2, aggr: 0.45, decoys: 1, deep: false, quiet: 0.8,
+      cruise: 0.35, sprint: 0.6, noise: 0.8, activeP: 0.3, torps: 2, aggr: 0.45, decoys: 1, deep: false, quiet: 0.8, tons: 80,
       blurb: 'Tiny and patient. Hard to hear, hard to echo. It takes a long time to reach the line, so you will need that time.' },
     october: { name: 'Red October', cls: 'Typhoon-class, caterpillar drive', size: 'Huge', sizeN: 4, speedLabel: 'Medium',
-      cruise: 0.6, sprint: 0.8, noise: 0.1, activeP: 0.95, torps: 0, aggr: 0, decoys: 1, deep: true, quiet: 0.85, secret: true,
+      cruise: 0.6, sprint: 0.8, noise: 0.1, activeP: 0.95, torps: 0, aggr: 0, decoys: 1, deep: true, quiet: 0.85, tons: 48000, secret: true,
       blurb: 'Captain Marko Ramius is running west. The caterpillar drive makes her nearly silent. Moscow wants her sunk. Find her first and hail her.' }
   };
   const CAMPAIGN = [
@@ -452,6 +470,97 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     } catch (e) { /* audio unavailable */ }
   }
 
+  // ---------- contact sounds ----------
+  // Each source has its own synthesized signature, always laid over background sea noise.
+  // Signal level follows how strongly the buoy hears it, so weak contacts sit down in the noise.
+  let noiseBuf = null, playing = null;
+  function audio() {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    if (!noiseBuf) {
+      noiseBuf = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return actx;
+  }
+  function noise(ac, out, t0, dur, filt, f, q = 1) {
+    const n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
+    const fl = ac.createBiquadFilter(); fl.type = filt; fl.frequency.value = f; fl.Q.value = q;
+    n.connect(fl).connect(out); n.start(t0, Math.random()); n.stop(t0 + dur);
+    return fl;
+  }
+  function osc(ac, out, t0, dur, type, f0, f1) {
+    const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t0);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    o.connect(out); o.start(t0); o.stop(t0 + dur + 0.02);
+    return o;
+  }
+  function gainNode(ac, out, v) { const g = ac.createGain(); g.gain.value = v; g.connect(out); return g; }
+  function burst(ac, out, t, len, v, filt = 'highpass', f = 2000) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    g.connect(out); noise(ac, g, t, len + 0.01, filt, f);
+  }
+  const SIG = {
+    // submarine: rhythmic blade-rate thump plus a machinery hum; faster boat, faster beat
+    sub(ac, out, t0, dur, v, o) {
+      if (o.oct) { // caterpillar drive: smooth low rumble, no blade rate
+        const g = gainNode(ac, out, v * 0.9); noise(ac, g, t0, dur, 'lowpass', 110, 0.8);
+        const lfo = osc(ac, gainNode(ac, g.gain, v * 0.3), t0, dur, 'sine', 0.7);
+        osc(ac, gainNode(ac, out, v * 0.12), t0, dur, 'sine', 46);
+        return;
+      }
+      const g = gainNode(ac, out, 0), br = 2.2 + o.spd * 4.5;
+      noise(ac, g, t0, dur, 'lowpass', 380 + o.spd * 160, 0.9);
+      for (let t = t0; t < t0 + dur; t += 1 / br) { g.gain.setValueAtTime(v * 0.04, t); g.gain.linearRampToValueAtTime(v * 2.2, t + 0.12 / br); g.gain.exponentialRampToValueAtTime(v * 0.04, t + 0.7 / br); }
+      osc(ac, gainNode(ac, out, v * 0.05), t0, dur, 'sine', [0, 170, 140, 105, 72][o.size || 3]);
+    },
+    // merchant ship: slow, deep, heavy churn with a strong low hum
+    ship(ac, out, t0, dur, v) {
+      const g = gainNode(ac, out, 0), br = 1.5;
+      noise(ac, g, t0, dur, 'lowpass', 200, 0.9);
+      for (let t = t0; t < t0 + dur; t += 1 / br) { g.gain.setValueAtTime(v * 0.2, t); g.gain.linearRampToValueAtTime(v * 2.4, t + 0.2 / br); g.gain.exponentialRampToValueAtTime(v * 0.2, t + 0.85 / br); }
+      osc(ac, gainNode(ac, out, v * 0.12), t0, dur, 'sine', 50);
+    },
+    // noisemaker: flat broadband hiss with a fast flutter and no rhythm
+    decoy(ac, out, t0, dur, v) {
+      const g = gainNode(ac, out, v * 0.7); noise(ac, g, t0, dur, 'bandpass', 1700, 0.45);
+      osc(ac, gainNode(ac, g.gain, v * 0.06), t0, dur, 'sine', 23);
+    },
+    torp(ac, out, t0, dur, v) {
+      osc(ac, gainNode(ac, out, v * 0.18), t0, dur, 'sawtooth', 900, 1500);
+      noise(ac, gainNode(ac, out, v * 0.5), t0, dur, 'highpass', 2500);
+    },
+    whale(ac, out, t0, dur, v) {
+      const g = gainNode(ac, out, v * 0.55);
+      const a = osc(ac, g, t0 + 0.05, 1.1, 'sine', 320, 150); osc(ac, gainNode(ac, a.frequency, 9), t0, 1.2, 'sine', 5);
+      osc(ac, g, t0 + 1.0, Math.max(0.4, dur - 1.1), 'sine', 170, 380);
+    },
+    sperm(ac, out, t0, dur, v) { for (let t = t0 + 0.05; t < t0 + dur; t += 0.5 + Math.random() * 0.08) burst(ac, out, t, 0.012, v * 1.4, 'bandpass', 1600); },
+    dolphins(ac, out, t0, dur, v) {
+      for (let i = 0; i < 3; i++) osc(ac, gainNode(ac, out, v * 0.18), t0 + i * 0.5 + Math.random() * 0.2, 0.28, 'sine', 4200 + Math.random() * 1500, 7500 + Math.random() * 2500);
+      for (let i = 0; i < 18; i++) burst(ac, out, t0 + 1.2 + i * 0.025, 0.004, v * 0.9, 'highpass', 3500);
+    },
+    shrimp(ac, out, t0, dur, v) { for (let i = 0; i < 90; i++) burst(ac, out, t0 + Math.random() * dur, 0.003, v * (0.4 + Math.random()), 'highpass', 3000); },
+    transient(ac, out, t0, dur, v) { osc(ac, gainNode(ac, out, v * 0.25), t0, 0.12, 'square', 310); osc(ac, gainNode(ac, out, v * 0.2), t0 + 0.05, 0.15, 'square', 470); burst(ac, out, t0, 0.08, v, 'bandpass', 900); },
+    pop(ac, out, t0, dur, v) { for (let i = 0; i < 4; i++) { osc(ac, gainNode(ac, out, v * 0.25), t0 + i * 0.35, 0.09, 'triangle', 95, 60); burst(ac, out, t0 + i * 0.35, 0.05, v * 0.6, 'lowpass', 500); } }
+  };
+  // play one or more sources ({ k, lvl, ...opts }) over sea noise
+  function playSounds(list, dur = 2.2) {
+    if (muted || !list || !list.length) return;
+    try {
+      const ac = audio();
+      if (playing) { try { playing.gain.setTargetAtTime(0, ac.currentTime, 0.05); } catch (e) { /* already gone */ } }
+      const t0 = ac.currentTime + 0.03, master = ac.createGain();
+      master.gain.setValueAtTime(0, t0); master.gain.linearRampToValueAtTime(0.9, t0 + 0.12);
+      master.gain.setValueAtTime(0.9, t0 + dur - 0.25); master.gain.linearRampToValueAtTime(0, t0 + dur);
+      master.connect(ac.destination); playing = master;
+      noise(ac, gainNode(ac, master, 0.07), t0, dur, 'lowpass', 650, 0.7); // the sea
+      noise(ac, gainNode(ac, master, 0.012), t0, dur, 'highpass', 4000);
+      list.forEach(src => { const f = SIG[src.k]; if (f) f(ac, master, t0, dur, 0.04 + 0.42 * Math.min(1, src.lvl), src); });
+    } catch (e) { /* audio unavailable */ }
+  }
+  let describe = store('subhunt.describe') === '1', autoplay = store('subhunt.autoplay') !== '0';
+
   // ---------- setup ----------
   function genRocks(lane) {
     const rocks = new Set();
@@ -482,7 +591,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     const lane = 5 + Math.floor(rand() * (ROWS - 10));
     const { rocks, label } = genRocks(lane);
     const names = SHIP_NAMES.slice().sort(() => rand() - 0.5).slice(0, CONVOY_N);
-    const ships = tid === 'october' ? [] : names.map((name, i) => ({ name, x: 4 - i * 2.5, y: lane, st: 'ok' }));
+    const ships = tid === 'october' ? [] : names.map((name, i) => ({ name, x: 4 - i * 2.5, y: lane, st: 'ok', grt: 10 * Math.round((4500 + rand() * 5500) / 10) }));
     let sx, sy;
     do { sx = COLS - 2 - Math.floor(rand() * 4); sy = 1 + Math.floor(rand() * (ROWS - 2)); } while (rocks.has(key(sx, sy)));
     S = {
@@ -517,8 +626,8 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
   }
 
   // ---------- log ----------
-  function log(text, kind = '') {
-    S.log.unshift({ t: S.turn, text, kind });
+  function log(text, kind = '', snd = null) {
+    S.log.unshift({ t: S.turn, text, kind, snd });
     if (S.log.length > 600) S.log.pop();
   }
   function renderLog() {
@@ -528,6 +637,12 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       const li = document.createElement('li');
       const t = document.createElement('span'); t.className = 't'; t.textContent = 'T' + String(e.t).padStart(2, '0');
       const m = document.createElement('span'); m.className = e.kind; m.textContent = e.text;
+      if (e.snd) {
+        const pb = document.createElement('button'); pb.className = 'play'; pb.textContent = '▶';
+        pb.title = 'Listen to this contact'; pb.setAttribute('aria-label', 'Listen to this contact');
+        pb.addEventListener('click', () => { if (muted) flash('Sound is off. Turn it on to listen, or switch on Describe sounds.'); playSounds([e.snd]); });
+        m.append(' ', pb);
+      }
       li.append(t, m); ul.append(li);
     });
   }
@@ -586,7 +701,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
   function snapshot() {
     S.hist[S.turn] = {
       sub: [S.sub.x, S.sub.y],
-      ships: S.ships.map(s => ({ name: s.name, x: s.x, y: s.y, st: s.st })),
+      ships: S.ships.map(s => ({ name: s.name, x: s.x, y: s.y, st: s.st, grt: s.grt })),
       torps: S.torps.map(t => ({ x: t.x, y: t.y, trail: t.trail.slice() })),
       decoys: S.decoys.map(d => ({ x: d.x, y: d.y })),
       deep: S.sub.deep,
@@ -828,7 +943,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
           s.st = 'sunk';
           anims.push({ k: 'boom', x: s.x, y: s.y, t0: performance.now() });
           tone(70, 1.4, 0.45); tone(120, 0.8, 0.2, 0.1, 'triangle');
-          log(`${s.name} is hit and going down at ${gridName(s)}!`, 'red');
+          log(`${s.name} (${s.grt.toLocaleString()} GRT) is hit and going down at ${gridName(s)}!`, 'red');
         } else log(`Torpedo missed ${s.name}. It ran wide.`, 'amber');
         return;
       }
@@ -883,10 +998,11 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     S.fired = false;
     const fresh = S.decoyNew; S.decoyNew = null;
     const crossed = S.crossed; S.crossed = false;
+    const heard = [];
     S.buoys.forEach(b => {
       if (b.kind !== 'passive') return;
       const d = Math.hypot(sub.x - b.x, sub.y - b.y), lf = same(b, sub.deep) ? 1 : LAYER_X;
-      if (crossed && d <= PASSIVE_R && rand() < 0.55) log(`${b.id}: hull popping, bearing ${deg(brgTo(b, sub.x, sub.y))}°. Contact may be changing depth.`, 'phos');
+      if (crossed && d <= PASSIVE_R && rand() < 0.55) { const sd = { k: 'pop', lvl: 0.6 }; log(`${b.id}: hull popping, bearing ${deg(brgTo(b, sub.x, sub.y))}°. Contact may be changing depth.`, 'phos', sd); heard.push(sd); }
       if (d <= PASSIVE_R) {
         const p = Math.min(0.95, L * lf * (1 - d / PASSIVE_R) * (jonesy ? 1.3 : 1) + (d < 1 ? 0.3 : 0));
         if (rand() < p) {
@@ -895,8 +1011,9 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
           const ang = trueAng + gauss() * errDeg * Math.PI / 180;
           addMark({ k: 'brg', x: b.x, y: b.y, ang, err: errDeg * 1.6 * Math.PI / 180 });
           const strength = p > 0.6 ? 'strong' : p > 0.3 ? 'moderate' : 'weak';
-          log(`${b.id}: contact bearing ${deg(ang)}°, ${strength}. ${screws(sub.spd)}`, 'phos');
-          tone(300, 0.35, 0.06);
+          const sd = { k: 'sub', lvl: p, spd: sub.spd, size: S.T.sizeN, oct: S.tid === 'october' };
+          log(`${b.id}: contact bearing ${deg(ang)}°, ${strength}.${describe ? ' ' + screws(sub.spd) : ''}`, 'phos', sd);
+          heard.push(sd);
           contact();
           if (S.ivanNow && !S.ivanSaid) { S.ivanSaid = true; log('Jonesy: Conn, sonar! Crazy Ivan! Contact is turning hard to clear its baffles.', 'quote'); }
           if (S.tid === 'october' && !S.octSaid) { S.octSaid = true; log('Jonesy: Computer calls it a seismic anomaly. Magma displacement. I don’t buy it. That’s man-made.', 'quote'); }
@@ -904,7 +1021,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       }
       if (fresh) {
         const dq = Math.hypot(fresh.x - b.x, fresh.y - b.y);
-        if (dq <= PASSIVE_R && rand() < 0.6) log(`${b.id}: short mechanical transient, bearing ${deg(brgTo(b, fresh.x, fresh.y))}°.`, 'phos');
+        if (dq <= PASSIVE_R && rand() < 0.6) { const sd = { k: 'transient', lvl: 0.7 }; log(`${b.id}: short mechanical transient, bearing ${deg(brgTo(b, fresh.x, fresh.y))}°.`, 'phos', sd); heard.push(sd); }
       }
       S.decoys.forEach(q => {
         const dq = Math.hypot(q.x - b.x, q.y - b.y);
@@ -914,12 +1031,12 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
         const errDeg = (6 + 14 * (1 - pq)) * (jonesy ? 0.5 : 1);
         const ang = brgTo(b, q.x, q.y) + gauss() * errDeg * Math.PI / 180;
         addMark({ k: 'brg', x: b.x, y: b.y, ang, err: errDeg * 1.6 * Math.PI / 180 });
-        log(`${b.id}: contact bearing ${deg(ang)}°, ${pq > 0.6 ? 'strong' : pq > 0.3 ? 'moderate' : 'weak'}. Broadband noise, no clear blade rate.`, 'phos');
-        tone(300, 0.35, 0.06);
+        const sd = { k: 'decoy', lvl: pq };
+        log(`${b.id}: contact bearing ${deg(ang)}°, ${pq > 0.6 ? 'strong' : pq > 0.3 ? 'moderate' : 'weak'}.${describe ? ' Broadband noise, no clear blade rate.' : ''}`, 'phos', sd);
+        heard.push(sd);
         contact();
         if (jonesy && !q.said) { q.said = true; log('Jonesy: That’s a noisemaker, Captain. All hiss, no blade rate. She’s slipped off somewhere quiet.', 'quote'); }
       });
-      let bioSound = null;
       S.critters.forEach(cr => {
         if (!cr.vocal) return;
         const dc = Math.hypot(cr.x - b.x, cr.y - b.y);
@@ -931,14 +1048,16 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
         const errDeg = 8 + 14 * (1 - Math.min(1, pc));
         const ang = brgTo(b, cr.x, cr.y) + gauss() * errDeg * Math.PI / 180;
         addMark({ k: 'brg', x: b.x, y: b.y, ang, err: errDeg * 1.6 * Math.PI / 180, bio: jonesy });
-        log(`${b.id}: contact bearing ${deg(ang)}°, ${pc > 0.6 ? 'strong' : pc > 0.3 ? 'moderate' : 'weak'}. ${cr.desc}${jonesy ? ' Jonesy: biologics. ' + cr.jonesy : ''}`, jonesy ? 'bio' : 'phos');
+        const sd = { k: cr.k, lvl: Math.min(1, pc) };
+        log(`${b.id}: contact bearing ${deg(ang)}°, ${pc > 0.6 ? 'strong' : pc > 0.3 ? 'moderate' : 'weak'}.${describe ? ' ' + cr.desc : ''}${jonesy ? ' Jonesy: biologics. ' + cr.jonesy : ''}`, jonesy ? 'bio' : 'phos', sd);
+        heard.push(sd);
         contact();
-        bioSound = bioSound || cr.k;
         heardLife(cr.k);
       });
-      if (bioSound) critterSound(bioSound);
       waterfall(b, L);
     });
+    // play the strongest thing heard this turn
+    if (autoplay && heard.length) playSounds([heard.reduce((a, x) => x.lvl > a.lvl ? x : a)], 1.8);
   }
 
   // ---------- sea life ----------
@@ -975,45 +1094,49 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       else c.vocal = true;
     });
   }
-  function critterSound(k) {
-    if (k === 'whale') { sweep(260, 140, 1.4, 0.07); sweep(180, 320, 0.9, 0.05, 1.2); }
-    else if (k === 'sperm') { for (let i = 0; i < 5; i++) tone(1800, 0.02, 0.06, i * 0.32, 'square'); }
-    else if (k === 'dolphins') { for (let i = 0; i < 4; i++) sweep(3800 + rand() * 1500, 6500 + rand() * 2000, 0.12, 0.03, i * 0.14); for (let i = 0; i < 8; i++) tone(5000, 0.01, 0.03, 0.6 + i * 0.04, 'square'); }
-    else { for (let i = 0; i < 14; i++) tone(2500 + rand() * 3000, 0.008, 0.02, rand() * 0.8, 'square'); }
-  }
-
   // ---------- waterfall ----------
   // One row per line; WF_LINES lines per turn. The sub's trace scales with the same received level
   // the detector uses, so a quiet boat can show as a faint, broken line well before a logged contact.
   const brgTo = (b, x, y) => { let a = Math.atan2(x - b.x, -(y - b.y)); if (a < 0) a += Math.PI * 2; return a; };
   function waterfall(b, L) {
-    const sub = S.sub, src = [];
+    const sub = S.sub, src = [], mix = [];
     const ds = Math.hypot(sub.x - b.x, sub.y - b.y);
     if (ds <= PASSIVE_R) {
       const lvl = L * (same(b, sub.deep) ? 1 : LAYER_X) * (1 - ds / PASSIVE_R) * (jonesy ? 1.3 : 1) + (ds < 1 ? 0.3 : 0);
       src.push({ a: brgTo(b, sub.x, sub.y), amp: Math.min(1, 0.1 + lvl * 2.4), w: jonesy ? 0.6 : 0.9, steady: Math.min(1, 0.45 + lvl * 2), jit: jonesy ? 1 : 2 });
+      mix.push({ k: 'sub', lvl: Math.min(1, lvl * 1.4), spd: sub.spd, size: S.T.sizeN, oct: S.tid === 'october' });
     }
     S.ships.forEach(s => {
       if (s.st !== 'ok' || s.x < 0) return;
       const d = Math.hypot(s.x - b.x, s.y - b.y);
-      if (d <= WF_SHIP_R) src.push({ a: brgTo(b, s.x, s.y), amp: (0.12 + 0.5 * (1 - d / WF_SHIP_R)) * (b.deep ? DEEP_SHIP : 1), w: 1.2, steady: 0.95, jit: 1 });
+      if (d <= WF_SHIP_R) {
+        const amp = (0.12 + 0.5 * (1 - d / WF_SHIP_R)) * (b.deep ? DEEP_SHIP : 1);
+        src.push({ a: brgTo(b, s.x, s.y), amp, w: 1.2, steady: 0.95, jit: 1 });
+        mix.push({ k: 'ship', lvl: amp * 0.7 });
+      }
     });
     S.decoys.forEach(q => {
       const d = Math.hypot(q.x - b.x, q.y - b.y);
-      if (d <= PASSIVE_R) src.push({ a: brgTo(b, q.x, q.y), amp: (0.3 + 0.45 * (1 - d / PASSIVE_R)) * (same(b, q.deep) ? 1 : LAYER_X * 1.5), w: 2.2, steady: 0.85, jit: 4 });
+      if (d <= PASSIVE_R) {
+        const amp = (0.3 + 0.45 * (1 - d / PASSIVE_R)) * (same(b, q.deep) ? 1 : LAYER_X * 1.5);
+        src.push({ a: brgTo(b, q.x, q.y), amp, w: 2.2, steady: 0.85, jit: 4 });
+        mix.push({ k: 'decoy', lvl: amp * 0.8 });
+      }
     });
     S.torps.forEach(t => {
       const d = Math.hypot(t.x - b.x, t.y - b.y);
-      if (d <= WF_SHIP_R) src.push({ a: brgTo(b, t.x, t.y), amp: 1, w: 0.8, steady: 1, jit: 1 });
+      if (d <= WF_SHIP_R) { src.push({ a: brgTo(b, t.x, t.y), amp: 1, w: 0.8, steady: 1, jit: 1 }); mix.push({ k: 'torp', lvl: 0.9 }); }
     });
     S.critters.forEach(c => {
       if (!c.vocal) return;
       const d = Math.hypot(c.x - b.x, c.y - b.y);
       if (d > c.range) return;
       const amp = (0.12 + c.loud * 0.7 * (1 - d / c.range)) * (same(b, c.deep) ? 1 : LAYER_X * 1.5);
+      mix.push({ k: c.k, lvl: Math.min(1, amp) });
       if (c.k === 'whale' && rand() < 0.4) return; // song comes in phrases
-      src.push({ a: brgTo(b, c.x, c.y), amp, w: c.w, steady: c.steady, jit: c.jit, bands: c.k === 'whale' });
+      src.push({ a: brgTo(b, c.x, c.y), amp, w: c.w, steady: c.steady, jit: c.jit });
     });
+    b.mix = mix;
     for (let l = 0; l < WF_LINES; l++) {
       const row = new Float32Array(WF_BINS);
       for (let i = 0; i < WF_BINS; i++) row[i] = 0.04 + 0.18 * rand() * rand();
@@ -1171,6 +1294,14 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     const tv = document.createElement('span'); tv.className = 'tot v'; tv.textContent = sc.total.toLocaleString();
     tbl.append(tk, tv);
     box.append(st, tbl);
+    const sunkT = result === 'win' && !oct ? T.tons : 0, lostT = S.ships.filter(x => x.st === 'sunk').reduce((a, x) => a + x.grt, 0);
+    const prevT = career.tons;
+    career.tons += sunkT; career.lost += lostT; if (sunkT) career.kills++;
+    saveRecord(); renderRecord();
+    const tn = document.createElement('div'); tn.className = 'meta';
+    const crossed = HIST_TONS.filter(([v]) => prevT < v && career.tons >= v).pop();
+    tn.textContent = `Tonnage sunk ${sunkT.toLocaleString()} t · convoy lost ${lostT.toLocaleString()} GRT · career ${career.tons.toLocaleString()} t` + (crossed ? ` · passed ${crossed[1].split(',')[0]}!` : '');
+    box.append(tn);
     const medBox = document.createElement('div'); medBox.className = 'medal-earned';
     const bestKey = S.mission === 'random' ? 'random' : S.tid;
     const best = loadBest(), prevBest = best[bestKey] || 0;
@@ -1266,9 +1397,22 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
   const RANKS = [[0, 'Ensign'], [2, 'Lieutenant (jg)'], [5, 'Lieutenant'], [9, 'Lieutenant Commander'], [13, 'Commander'], [18, 'Captain'], [23, 'Commodore']];
   const THEMES = [['', 'Sonar green', 0], ['red', 'Rig for red', 5], ['amber', 'Amber CRT', 13]];
   const SEA_LIFE = ['whale', 'sperm', 'dolphins', 'shrimp'];
+  // Approximate historical figures; sources differ, and warship displacement and merchant GRT are not the same measure.
+  const HIST_TONS = [
+    [769, 'One Type VIIC U-boat, the workhorse of WWII (769 t surfaced)'],
+    [116000, 'USS Tang, top-scoring US submarine of WWII (about 116,000 t, 33 ships)'],
+    [273000, 'Otto Kretschmer, top U-boat ace of WWII (about 273,000 GRT, 47 ships)'],
+    [454000, 'Lothar von Arnauld de la Perière, top U-boat ace of WWI and of all time (about 454,000 GRT, 194 ships)']
+  ];
+  const HIST_KILLS = [
+    [6, 'USS England: 6 Japanese submarines in 12 days, May 1944'],
+    [20, 'Capt. Frederic “Johnnie” Walker RN, top Allied U-boat hunter of WWII: about 20'],
+    [178, 'German U-boats lost to enemy action in WWI: about 178'],
+    [785, 'German U-boats lost in WWII: about 785']
+  ];
   function loadJSON(k, d) { try { return JSON.parse(store(k) || 'null') || d; } catch (e) { return d; } }
   let medals = loadJSON('subhunt.medals', {});
-  let career = Object.assign({ sunk: {}, three: {}, heard: {} }, loadJSON('subhunt.career', {}));
+  let career = Object.assign({ sunk: {}, three: {}, heard: {}, tons: 0, kills: 0, lost: 0 }, loadJSON('subhunt.career', {}));
   const saveRecord = () => { store('subhunt.medals', JSON.stringify(medals)); store('subhunt.career', JSON.stringify(career)); };
   const medalCount = () => MEDALS.filter(m => medals[m.id]).length;
   const rankFor = n => RANKS.filter(([k]) => n >= k).pop();
@@ -1332,6 +1476,24 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     $('#rank-sub').textContent = `${n} of ${MEDALS.length} medals` + (next ? ` · ${next[0] - n} more for ${next[1]}` : ' · highest rank');
     $('#rank-bar').style.width = (next ? (n - rk[0]) / (next[0] - rk[0]) * 100 : 100) + '%';
     $('#medal-sum').textContent = `Medals (${n}/${MEDALS.length})`;
+    // tonnage against history
+    const ladder = (val, list) => {
+      const past = list.filter(([v]) => val >= v).pop(), next = list.find(([v]) => v > val);
+      return { past, next, pct: next ? Math.min(100, val / next[0] * 100) : 100 };
+    };
+    const tl = ladder(career.tons, HIST_TONS), kl = ladder(career.kills, HIST_KILLS), tg = $('#tonnage');
+    tg.innerHTML = '';
+    const add = (cls, txt) => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; tg.append(d); return d; };
+    add('big', `${career.tons.toLocaleString()} t sunk · ${career.kills} sub${career.kills === 1 ? '' : 's'}`);
+    if (tl.past) add('', `Passed: ${tl.past[1]}.`);
+    if (tl.next) {
+      add('hist', `Next: ${tl.next[1]}. You are at ${tl.pct < 1 ? tl.pct.toFixed(1) : Math.floor(tl.pct)}%.`);
+      const bar = document.createElement('div'); bar.className = 'rank-bar'; bar.innerHTML = '<i></i>'; bar.firstChild.style.width = tl.pct + '%'; tg.append(bar);
+    } else add('hist', 'You have out-sunk every submarine ace in history.');
+    add('', kl.next ? `Subs sunk vs history: ${career.kills} of ${kl.next[0]} (${kl.next[1]}).` : `Subs sunk vs history: past ${HIST_KILLS[HIST_KILLS.length - 1][1]}.`);
+    add('', `Convoy tonnage lost: ${career.lost.toLocaleString()} GRT.`);
+    add('note', 'Historical figures are approximate and sources differ; warship tons and merchant GRT are different measures.');
+
     const g = $('#medal-grid'); g.innerHTML = '';
     MEDALS.forEach(m => {
       const got = !!medals[m.id], hide = m.secret && !got;
@@ -1446,6 +1608,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     $('#d-passive').innerHTML = hid ? '???' : `${pips(passiveLvl(T), 'phos')} ${LVL[passiveLvl(T)]}`;
     $('#d-decoys').textContent = hid ? '???' : T.decoys;
     $('#d-depth').textContent = hid ? '???' : T.deep ? 'Below the layer' : 'Above the layer';
+    $('#d-tons').textContent = hid ? '???' : `${T.tons.toLocaleString()} t`;
     $('#s-turn').textContent = S.turn;
     $('#s-pings').textContent = S.pings;
     $('#s-contacts').textContent = S.contacts;
@@ -1844,13 +2007,23 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
   $('#wait').addEventListener('click', () => act('wait'));
   $('#new').addEventListener('click', () => newGame());
   $('#theme').addEventListener('change', e => setTheme(e.target.value));
+  $('#opt-auto').checked = autoplay; $('#opt-desc').checked = describe;
+  $('#opt-auto').addEventListener('change', e => { autoplay = e.target.checked; store('subhunt.autoplay', autoplay ? '1' : '0'); });
+  $('#opt-desc').addEventListener('change', e => { describe = e.target.checked; store('subhunt.describe', describe ? '1' : '0'); });
+  $('#wf-listen').addEventListener('click', () => {
+    const b = wfBuoy();
+    if (!b) return flash('Drop a passive buoy first.');
+    if (muted) return flash('Sound is off. Turn it on to listen.');
+    if (!b.mix || !b.mix.length) { playSounds([{ k: 'none', lvl: 0 }]); return flash(`${tag(b)}: just the sea.`); }
+    playSounds(b.mix, 2.6);
+  });
   $('#jonesy-btn').addEventListener('click', () => setJonesy(!jonesy));
   let recArm = 0;
   $('#record-reset').addEventListener('click', () => {
     const b = $('#record-reset');
     if (Date.now() - recArm > 3000) { recArm = Date.now(); b.textContent = 'Click again to wipe medals and bests'; setTimeout(() => { b.textContent = 'Reset service record'; }, 3000); return; }
     recArm = 0; b.textContent = 'Reset service record';
-    medals = {}; career = { sunk: {}, three: {}, heard: {} }; saveRecord();
+    medals = {}; career = { sunk: {}, three: {}, heard: {}, tons: 0, kills: 0, lost: 0 }; saveRecord();
     store('subhunt.best', '{}'); store('subhunt.campbest', '0');
     if (jonesy) setJonesy(false);
     setTheme('');

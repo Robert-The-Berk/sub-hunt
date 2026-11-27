@@ -11,6 +11,16 @@ Open `index.html` in a browser to play. No build step.
 - **Depth charges** (6): a charge sinks while the sub makes its move, then goes off over a 3×3 area. Set it shallow or deep with the same toggle as the buoys (key D). Only a charge on the sub's side of the layer can sink it. One in the right place at the wrong depth reports a heavy shock and says whether the contact is above or below. Red October hails ignore depth.
 - **Passive buoys** (8): silent, report a bearing up to 16 nmi. Fast subs are loud; slow subs are quiet.
 
+## Listening
+Passive contacts don't say what they are: the log gives only the buoy, bearing and strength, with a ▶ button to play what was heard. Use your ears:
+- **Submarine**: a steady thumping rhythm (its screws) over a machinery hum. A faster boat beats faster. Red October's caterpillar drive is a smooth, low rumble with no beat.
+- **Merchant ship**: a slow, deep, heavy churn.
+- **Decoy**: a flat broadband hiss with no rhythm.
+- **Torpedo**: a rising whine.
+- **Humpback whale**: long moans and sweeping tones. **Sperm whale**: slow, regular clicks. **Dolphins**: whistles and buzzing click trains. **Snapping shrimp**: crackle.
+
+Everything plays over sea noise, and weak contacts sit down in it. The strongest contact each turn plays automatically (you can turn that off), and **Listen** under the waterfall plays everything the selected buoy heard last turn, mixed at its real levels. For playing without sound, **Describe sounds in text** in the sonar log brings back written descriptions. Jonesy, when on watch, still names the sea life.
+
 ## Decoys
 When a ping catches it or a depth charge lands close, the sub may drop a noisemaker and creep away deep and slow for a few turns, holding its torpedoes. A decoy echoes like the sub on active buoys, but there are tells: passive buoys report broadband noise with **no clear blade rate**, its waterfall trace is broad and smeared, it barely moves, and a buoy may catch a **short mechanical transient** when one is launched. A charge on a decoy reports the noise cutting out with no breaking-up sounds. With Jonesy on watch, he calls them out.
 
@@ -59,6 +69,25 @@ A win earns 1 star, 2 stars from 2,000 points and 3 stars from 2,600 (1,250 and 
 
 ## Campaign
 Five missions in a row (**Shakedown**, **Quiet Water**, **Fast Mover**, **Needle** and **Ghost**) drawing from one supply pool: 18 active buoys, 26 passive buoys and 18 depth charges. Each mission takes up to the normal loadout from the pool. Unused gear goes back afterwards, and each win adds +2 active, +3 passive and +2 charges. You can retry a failed mission, but what you spent is gone. If the pool runs out of charges, the campaign is over. Progress, the campaign score and your best campaign are saved in the browser. Starting a mission takes its gear from the pool straight away, so leaving mid-mission forfeits it.
+
+## Tonnage
+Each sub class has a displacement (Leviathan 16,500 t, Barracuda 6,000 t, Whisper 2,400 t, Minnow 80 t) and each convoy ship a gross register tonnage (4,500–10,000 GRT). The debrief shows tonnage sunk and convoy tonnage lost, and the Service record keeps career totals compared with history:
+
+| Tonnage sunk | |
+| --- | --- |
+| 769 t | One Type VIIC U-boat, the workhorse of WWII (surfaced displacement) |
+| ~116,000 t | USS Tang, top-scoring US submarine of WWII (33 ships) |
+| ~273,000 GRT | Otto Kretschmer, top U-boat ace of WWII (47 ships) |
+| ~454,000 GRT | Lothar von Arnauld de la Perière, top U-boat ace of WWI and of all time (194 ships) |
+
+| Subs sunk | |
+| --- | --- |
+| 6 | USS England, 6 Japanese submarines in 12 days, May 1944 |
+| ~20 | Capt. Frederic "Johnnie" Walker RN, top Allied U-boat hunter of WWII |
+| ~178 | German U-boats lost to enemy action in WWI |
+| ~785 | German U-boats lost in WWII |
+
+Historical figures are approximate and sources differ; warship displacement and merchant GRT are different measures.
 
 ## Service record
 Medals are saved in your browser and shown in the **Service record** card. The end-of-hunt debrief lists any you earned.
