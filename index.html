@@ -170,7 +170,10 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
 .attack { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: color-mix(in srgb, var(--bg) 55%, transparent); z-index: 2; }
 .atk-box { background: var(--panel); border: 1px solid var(--red); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; width: min(380px, 100%); box-shadow: 0 12px 40px rgba(0,0,0,.55); }
 .atk-head { display: flex; justify-content: space-between; align-items: baseline; font: 600 15px var(--f-display); letter-spacing: .04em; color: var(--red); }
-.atk-head span { font: 500 12px var(--f-mono); color: var(--muted); }
+.atk-head span { font: 500 12px var(--f-mono); color: var(--muted); display: inline-flex; gap: 8px; align-items: center; }
+.atk-x { padding: 4px 9px; font-size: 12px; }
+.atk-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--muted); }
+.atk-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 canvas#atk { display: block; width: 100%; aspect-ratio: 1; border-radius: 4px; background: var(--sea2); cursor: crosshair; touch-action: none; }
 canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 .atk-bar { height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; }
@@ -223,12 +226,17 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <div class="mapscroll" id="mapscroll"><canvas id="map" aria-label="Ocean grid. Click a square to use the selected sensor or weapon."></canvas></div>
         <div class="attack" id="attack" hidden role="dialog" aria-modal="true" aria-labelledby="atk-title">
           <div class="atk-box">
-            <div class="atk-head"><b id="atk-title">Attack run</b><span id="atk-time"></span></div>
+            <div class="atk-head"><b id="atk-title">Attack run</b><span><span id="atk-time"></span> <button class="small atk-x" id="atk-cancel" title="Stand down: keep the charge (Esc)">Stand down</button></span></div>
             <canvas id="atk" tabindex="0" aria-label="Attack sonar. Click where the sub will be when the charge goes off. Arrow keys move the aim, Enter drops."></canvas>
             <div class="atk-bar" aria-hidden="true"><i id="atk-bar"></i></div>
+            <div class="atk-legend" aria-hidden="true">
+              <span><i style="background:var(--amber)"></i>echo (sub, decoy or whale)</span>
+              <span>dotted line: its track, arrow shows heading</span>
+              <span><i style="border:1.5px solid var(--red)"></i>your blast</span>
+            </div>
             <div class="atk-foot">
               <div class="seg" role="group" aria-label="Charge depth"><button id="atk-shallow" aria-pressed="true">Shallow</button><button id="atk-deep" aria-pressed="false">Deep ↓</button></div>
-              <span class="hint">Your attack sonar shows what it sees this turn. Lead the target: click where the sub <b>will be</b> when the charge goes off.</span>
+              <span class="hint">Echoes appear as the sweep passes. Follow the track and click a little <b>ahead</b> of the newest echo: that is where the sub will be when the charge goes off.</span>
             </div>
           </div>
         </div>
@@ -370,7 +378,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             <li><b>Sea life</b>: whales, dolphins and snapping shrimp make noise too. Each sounds different in the log and looks different on the waterfall: whale song comes and goes in broad bands, dolphins flicker and move fast, shrimp crackle steadily near rocks, and a sperm whale clicks in a broken line. Whales can even return an echo. With Jonesy on watch, he names them.</li>
             <li><b>Decoys</b>: when a ping catches it or a charge lands close, the sub may drop a noisemaker and creep away deep and slow. A decoy echoes like a hull, but passive buoys hear broadband noise with no blade rate, its waterfall trace is broad and smeared, and it barely moves. A short mechanical transient on a buoy can mean one was just launched.</li>
             <li><b>Sonar waterfall</b>: shows what one passive buoy hears, bearing across and time going down. A steady line is something making noise. It shows the sub even when it is too faint for a logged contact, so look for a weak line that keeps the same bearing turn after turn. Small marks at the top show where the friendly ships are. Click a line to plot that bearing on the map.</li>
-            <li><b>Depth charges</b> (red): click a square to start an <b>attack run</b>. A close-up window opens with your attack sonar sweeping the area in real time; if it picks the sub up, its blip moves along the track it is really taking. Click exactly where the sub <i>will be</i> when the charge goes off (it sinks while the sub finishes its move). The charge kills within about 2 nmi of your aim, and every attack is rated: Bullseye, Excellent, Good, Close or Wide. The killing shot's rating earns bonus points. Decoys and whales can show as blips too. Opening the window commits the charge. Each is set shallow or deep (key D): only a charge on the sub's side of the layer can sink it. Active returns report which side the contact is on; a charge in the right place at the wrong depth tells you. You can't drop one on top of a friendly ship.</li>
+            <li><b>Depth charges</b> (red): click a square to start an <b>attack run</b>. A close-up window opens with your attack sonar sweeping the area in real time; if it picks the sub up, its blip moves along the track it is really taking. Click exactly where the sub <i>will be</i> when the charge goes off (it sinks while the sub finishes its move). Echoes from one contact are joined into a dotted track with an arrow, so aim a little ahead of the newest echo. <b>Stand down</b> (or Esc) closes the window and keeps the charge, but the turn still passes and the sub may hear your attack sonar. The charge kills within about 2 nmi of your aim, and every attack is rated: Bullseye, Excellent, Good, Close or Wide. The killing shot's rating earns bonus points. Decoys and whales can show as blips too.  Each is set shallow or deep (key D): only a charge on the sub's side of the layer can sink it. Active returns report which side the contact is on; a charge in the right place at the wrong depth tells you. You can't drop one on top of a friendly ship.</li>
             <li><b>The convoy</b> (white hulls) sails east along the dashed route. The sub will close to within 8 nmi and fire torpedoes. A launch is loud: the targeted ship reports a red bearing and you can see the torpedo run, so you get one turn to answer. A sub that has just been pinged or charged is more cautious about firing.</li>
             <li>You lose if every ship is sunk, if you run out of charges, or if the sub reaches the escape line on the west edge.</li>
             <li><b>Plot pencil</b> (key 4): mark where you think the sub is and draw its likely course. It's free and doesn't use a turn. Guess marks show the turn you made them, so a row of them traces a course.</li>
@@ -422,7 +430,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   };
   const NEUTRAL_NAMES = { trawler: ['FV Maria Elena', 'FV Kittiwake', 'FV Sankt Anna', 'FV Aurora Borealis', 'FV Ocean Pearl', 'FV Brendan'],
     freighter: ['MV Nordkap', 'MV Santa Lucia', 'MV Kristina Dahl', 'MV Rio Verde', 'MV Hanne Sofie', 'MV Ostrava'] };
-  const NEUTRAL_HIT = 600;
+  const NEUTRAL_HIT = 600, CLEAR_R = 3;
   // attack run: lethal radius and ratings are in squares (1 square = 2 nmi)
   const KILL_R = 0.9, ATK_TIME = 8000, ATK_SEEN = 0.6, ATK_SPAN = 3;
   const RATINGS = [[0.3, 'Bullseye', 300], [0.6, 'Excellent', 200], [0.9, 'Good', 100], [1.6, 'Close', 0], [Infinity, 'Wide', 0]];
@@ -1216,7 +1224,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const list = [];
     const t1 = pick('trawler'); let t2 = pick('trawler'); while (t2 === t1) t2 = pick('trawler');
     [t1, t2].forEach(name => {
-      let x, y; do { x = 8 + rand() * (COLS - 16); y = 1 + rand() * (ROWS - 2); } while (rocks.has(key(Math.round(x), Math.round(y))) || Math.abs(y - lane) < 2);
+      let x, y; do { x = 8 + rand() * (COLS - 16); y = 1 + rand() * (ROWS - 2); } while (rocks.has(key(Math.round(x), Math.round(y))) || Math.abs(y - lane) < 4);
       const a = rand() * Math.PI * 2;
       list.push({ kind: 'trawler', name, x, y, dx: Math.cos(a) * 0.35, dy: Math.sin(a) * 0.35, st: 'ok', fishing: 0 });
     });
@@ -1240,7 +1248,25 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         if (rand() < 0.15) { n.fishing = 2 + Math.floor(rand() * 3); return; }
         if (rand() < 0.3) { const a = Math.atan2(n.dy, n.dx) + gauss() * 0.9; n.dx = Math.cos(a) * 0.35; n.dy = Math.sin(a) * 0.35; }
       }
-      const nx = n.x + n.dx, ny = n.y + n.dy;
+      let nx = n.x + n.dx, ny = n.y + n.dy;
+      // keep clear of the convoy: stay off its route while it is near, never close on a ship,
+      // and if already on the route as the convoy comes up, clear out across it
+      const live = sh => sh.st === 'ok' && sh.x > -2;
+      const tooClose = (x, y) => S.ships.some(sh => live(sh) && Math.hypot(sh.x - x, sh.y - y) < CLEAR_R);
+      const onRoute = y => S.ships.length && Math.abs(y - S.lane) < 2.5;
+      const convoyNear = x => S.ships.some(sh => live(sh) && sh.x > x - 8 && sh.x < x + 3);
+      const blocked = (x, y) => tooClose(x, y) || (onRoute(y) && convoyNear(x));
+      if (onRoute(n.y) && convoyNear(n.x)) {
+        const sp = Math.max(0.5, Math.hypot(n.dx, n.dy)), away = Math.sign(n.y - S.lane) || (n.dy >= 0 ? 1 : -1);
+        nx = n.x; ny = n.y + away * sp;
+      } else if (blocked(nx, ny)) {
+        const sp = Math.hypot(n.dx, n.dy), a0 = Math.atan2(n.dy, n.dx);
+        const turns = n.kind === 'freighter' ? [0.6, -0.6] : [0.7, -0.7, 1.4, -1.4, Math.PI];
+        const alt = turns.map(d => a0 + d).find(a => !blocked(n.x + Math.cos(a) * sp, n.y + Math.sin(a) * sp));
+        if (alt == null) return; // hold and give way until the convoy has passed
+        nx = n.x + Math.cos(alt) * sp; ny = n.y + Math.sin(alt) * sp;
+        if (n.kind === 'trawler') { n.dx = Math.cos(alt) * sp; n.dy = Math.sin(alt) * sp; }
+      }
       if (n.kind === 'trawler' && (nx < 2 || nx > COLS - 2 || ny < 0.5 || ny > ROWS - 1.5 || S.rocks.has(key(Math.round(nx), Math.round(ny))))) { n.dx = -n.dx; n.dy = -n.dy; return; }
       if (n.kind === 'freighter' && S.rocks.has(key(Math.round(nx), Math.round(ny)))) { const a = Math.atan2(n.dy, n.dx) + (rand() < 0.5 ? 0.6 : -0.6); const sp = Math.hypot(n.dx, n.dy); n.dx = Math.cos(a) * sp; n.dy = Math.sin(a) * sp; return; }
       n.x = nx; n.y = ny;
@@ -1900,23 +1926,26 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   const atkFromPx = (X, Y) => { const k = atkCell(); return { x: X / k - ATK_SPAN - 0.5 + ATK.c.x, y: Y / k - ATK_SPAN - 0.5 + ATK.c.y }; };
   function pathAt(path, f) {
     if (path.length === 1) return path[0];
+    f = Math.max(0, Math.min(1, f));
     const seg = f * (path.length - 1), i = Math.min(path.length - 2, Math.floor(seg)), u = seg - i;
     return [path[i][0] + (path[i + 1][0] - path[i][0]) * u, path[i][1] + (path[i + 1][1] - path[i][1]) * u];
   }
   function atkFrame(now) {
     if (!ATK || ATK.done) return;
-    const el = now - ATK.t0, f = Math.min(1, el / ATK_TIME), w = atkCv.clientWidth || 300, k = atkCell(), g = actx2;
+    // a frame's timestamp can predate opening the window, so never let elapsed time go negative
+    const el = Math.max(0, now - ATK.t0), f = Math.min(1, el / ATK_TIME), w = atkCv.clientWidth || 300, k = atkCell(), g = actx2;
     $('#atk-bar').style.width = ((1 - f) * 100) + '%';
-    $('#atk-time').textContent = `${Math.ceil((ATK_TIME - el) / 1000)} s`;
+    const tracks = new Set(ATK.blips.filter(b => b.ct).map(b => b.ct)).size;
+    $('#atk-time').textContent = `${Math.ceil((ATK_TIME - el) / 1000)} s · ${tracks ? tracks + ' echo' + (tracks > 1 ? 'es' : '') : 'searching…'}`;
     // a sweep every 0.8 s refreshes the blips, with sensor jitter
     if (el - ATK.lastSweep >= 800 || !ATK.lastSweep) {
       ATK.lastSweep = el || 1;
       ATK.contacts.forEach(ct => {
         const [x, y] = pathAt(ct.path, Math.min(1, f / 1) * ATK_SEEN);
-        ATK.blips.push({ x: x + gauss() * 0.18, y: y + gauss() * 0.18, t: el, k: ct.k });
+        ATK.blips.push({ x: x + gauss() * 0.11, y: y + gauss() * 0.11, t: el, k: ct.k, ct });
       });
       if (rand() < 0.35) ATK.blips.push({ x: ATK.c.x + (rand() - 0.5) * 7, y: ATK.c.y + (rand() - 0.5) * 7, t: el, k: 'clutter' });
-      ATK.blips = ATK.blips.filter(b => el - b.t < 3200);
+      ATK.blips = ATK.blips.filter(b => b.ct || el - b.t < 3200);
     }
     g.clearRect(0, 0, w, w);
     g.fillStyle = C.sea2; g.fillRect(0, 0, w, w);
@@ -1946,9 +1975,27 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const grad = g.createLinearGradient(cx0, cy0, cx0 + Math.cos(ang) * R, cy0 + Math.sin(ang) * R);
     grad.addColorStop(0, rgba(C.red, 0.5)); grad.addColorStop(1, rgba(C.red, 0));
     g.strokeStyle = grad; g.lineWidth = 2; g.beginPath(); g.moveTo(cx0, cy0); g.lineTo(cx0 + Math.cos(ang) * R, cy0 + Math.sin(ang) * R); g.stroke();
+    // track: join each contact's echoes, newest last, and point an arrow along its heading
+    ATK.contacts.forEach(ct => {
+      const bl = ATK.blips.filter(b => b.ct === ct);
+      if (bl.length < 2) return;
+      g.strokeStyle = rgba(C.amber, 0.45); g.lineWidth = 1.25; g.setLineDash([3, 4]);
+      g.beginPath(); bl.forEach((b, i) => { const [X, Y] = atkToPx(b.x, b.y); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke(); g.setLineDash([]);
+      // heading from the average of the first two echoes to the average of the last two, to ride out jitter
+      const avg = l => ({ x: l.reduce((q, b) => q + b.x, 0) / l.length, y: l.reduce((q, b) => q + b.y, 0) / l.length });
+      const a = avg(bl.slice(0, 2)), z0 = avg(bl.slice(-2)), z = bl[bl.length - 1], dx = z0.x - a.x, dy = z0.y - a.y, len = Math.hypot(dx, dy);
+      if (len > 0.25) {
+        const [X, Y] = atkToPx(z.x, z.y), ang = Math.atan2(dy, dx), L = k * 0.45;
+        g.strokeStyle = rgba(C.amber, 0.9); g.lineWidth = 1.75;
+        g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(ang) * L, Y + Math.sin(ang) * L);
+        g.lineTo(X + Math.cos(ang) * L - Math.cos(ang - 0.5) * 6, Y + Math.sin(ang) * L - Math.sin(ang - 0.5) * 6);
+        g.moveTo(X + Math.cos(ang) * L, Y + Math.sin(ang) * L);
+        g.lineTo(X + Math.cos(ang) * L - Math.cos(ang + 0.5) * 6, Y + Math.sin(ang) * L - Math.sin(ang + 0.5) * 6); g.stroke();
+      }
+    });
     // blips fade over three seconds
     ATK.blips.forEach(b => {
-      const a = Math.max(0, 1 - (el - b.t) / 3200), [X, Y] = atkToPx(b.x, b.y);
+      const a = b.ct ? Math.max(0.3, 1 - (el - b.t) / 3200) : Math.max(0, 1 - (el - b.t) / 3200), [X, Y] = atkToPx(b.x, b.y);
       g.fillStyle = rgba(b.k === 'clutter' ? C.muted : C.amber, (b.k === 'clutter' ? 0.5 : 0.95) * a);
       g.beginPath(); g.arc(X, Y, b.k === 'clutter' ? 2 : Math.max(3, k * 0.11), 0, Math.PI * 2); g.fill();
     });
@@ -1960,6 +2007,16 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     g.fillText(buoyDeep ? 'deep ↓' : 'shallow', AX + KILL_R * k * 0.75, AY + KILL_R * k * 0.75);
     if (f >= 1) { dropAt(ATK.aim, true); return; }
     requestAnimationFrame(atkFrame);
+  }
+  // back out: the charge goes back in the rack, but the turn has passed and the sub heard your attack sonar
+  function standDown() {
+    if (!ATK || ATK.done) return;
+    const c = ATK.c;
+    ATK.done = true; ATK = null; $('#attack').hidden = true;
+    S.charges++;
+    log(`Attack run at ${gridName(c)} broken off. Charge kept; the sub may have heard the attack sonar.`, 'dim');
+    if (Math.hypot(S.sub.x - c.x, S.sub.y - c.y) <= COUNTER_R) spook(c.x, c.y, 2);
+    endTurn(null);
   }
   function dropAt(pt, timeout) {
     if (!ATK || ATK.done) return;
@@ -1986,9 +2043,12 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (m) { ATK.aim = { x: ATK.aim.x + m[0], y: ATK.aim.y + m[1] }; ATK.hover = null; e.preventDefault(); }
     else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dropAt(ATK.aim); }
     else if (e.key === 'd' || e.key === 'D') setAtkDepth(!buoyDeep);
+    else if (e.key === 'Escape') { e.preventDefault(); standDown(); }
     e.stopPropagation();
   });
   $('#atk-shallow').addEventListener('click', () => setAtkDepth(false));
+  $('#atk-cancel').addEventListener('click', standDown);
+  document.addEventListener('keydown', e => { if (ATK && e.key === 'Escape') { e.preventDefault(); standDown(); } });
   $('#atk-deep').addEventListener('click', () => setAtkDepth(true));
 
   // ---------- replay ----------
@@ -2116,15 +2176,16 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           ctx.fillText(m.deep ? 'deep ↓' : 'shallow', cx, cy - Math.max(m.r * cs + cs * 0.55, cs * 0.9));
         }
       } else if (m.k === 'brg' && m.manual) {
-        const R = PASSIVE_R * cs, a = m.ang - Math.PI / 2;
-        ctx.strokeStyle = rgba(C.pencil, 0.8 * fade); ctx.lineWidth = 1.25; ctx.setLineDash([6, 4]);
+        const R = PASSIVE_R * cs, a = m.ang - Math.PI / 2, bf = fade * fade;
+        ctx.strokeStyle = rgba(C.pencil, 0.85 * bf); ctx.lineWidth = 1.25; ctx.setLineDash([6, 4]);
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke(); ctx.setLineDash([]);
       } else if (m.k === 'brg') {
         const col = m.bio ? C.bio : m.torp ? C.red : C.phos;
-        const a0 = m.ang - m.err - Math.PI / 2, a1 = m.ang + m.err - Math.PI / 2, R = PASSIVE_R * cs;
-        ctx.fillStyle = rgba(col, (m.bio ? 0.08 : 0.16) * fade);
+        // bearings fade quickly with age: the newest is bright, a few turns later it is a ghost
+        const a0 = m.ang - m.err - Math.PI / 2, a1 = m.ang + m.err - Math.PI / 2, R = PASSIVE_R * cs, bf = fade * fade;
+        ctx.fillStyle = rgba(col, (m.bio ? 0.1 : 0.2) * bf);
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = rgba(col, (m.bio ? 0.4 : 0.8) * fade); ctx.lineWidth = 1.25;
+        ctx.strokeStyle = rgba(col, (m.bio ? 0.45 : 0.9) * bf); ctx.lineWidth = m.age === 0 ? 1.75 : 1.25;
         if (m.bio) ctx.setLineDash([3, 4]);
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(m.ang - Math.PI / 2) * R, cy + Math.sin(m.ang - Math.PI / 2) * R); ctx.stroke();
         ctx.setLineDash([]);
