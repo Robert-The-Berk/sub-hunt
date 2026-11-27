@@ -4,6 +4,34 @@ A turn-based submarine hunt on a 40×26 sonar plotting table. An enemy sub is st
 
 Open `index.html` in a browser to play. No build step, no dependencies beyond two Google Fonts.
 
+## Choose your command
+The first time you play, pick a **navy** and a **platform** (change them any time with **Change navy or platform**). Platforms are real types in service with each navy; in the game their numbers are rounded traits based on public descriptions, not real performance figures. The enemy is always a fictional opposing force.
+
+| Navy | Surface ship | Submarine |
+| --- | --- | --- |
+| United States Navy | Arleigh Burke-class destroyer: hull sonar, towed array, Mk 54 torpedoes, VL-ASROC | Virginia-class (nuclear) |
+| Royal Navy | Type 23 frigate: Sonar 2087 towed array and variable-depth active sonar, Sting Ray torpedoes | Astute-class (nuclear) |
+| French Navy | FREMM (Aquitaine-class) frigate: CAPTAS-4 towed active/passive sonar, MU90 torpedoes | Suffren-class (nuclear) |
+| Japan Maritime Self-Defense Force | Mogami-class frigate: OQQ-25 variable-depth and towed sonar, Type 12 torpedoes, Type 07 VLA | Taigei-class (diesel-electric) |
+| Royal Australian Navy | Anzac-class frigate: hull sonar only, MU90 torpedoes | Collins-class (diesel-electric) |
+| Royal Canadian Navy | Halifax-class frigate: hull sonar and CANTASS towed array, Mk 46 torpedoes | Victoria-class (diesel-electric) |
+| Russian Navy | Udaloy-class destroyer: bow sonar and towed array, heavy torpedoes, Rastrub, RBU-6000 rockets | Yasen-class (nuclear) |
+| People's Liberation Army Navy | Type 054A frigate: towed array and variable-depth sonar, Yu-7 torpedoes, Yu-8, Type 87 rockets | Type 093 (nuclear) |
+
+Platforms:
+- **Task force (classic)**: the original all-seeing ASW commander with sonobuoys and depth-charge attack runs. Its campaign is Fleet ASW.
+- **Surface ship**: command your navy's frigate or destroyer (below). Convoy escort, barrier patrol and time strike.
+- **Submarine**: your navy's attack submarine in the hunter-killer mission (below). Its campaign is Silent Service. Diesel-electric boats are the quietest but slower at speed.
+- **Helicopter** and **patrol aircraft**: coming soon.
+
+## Surface ship
+You command your navy's frigate or destroyer (teal; a dotted line astern is its towed array). You see the surface picture, but the sub can hear you and may torpedo you.
+- **Steer** (key 3) sets a course at **Slow** (1 square a turn, quiet, sonar sharp) or **Fast** (2 squares, loud, towed array nearly deaf). Orders are free.
+- **Hull sonar** (HULL tab): short range, shallow. **Towed array** (TA tab, if fitted): streamed deep astern, long range, the best ear on the ship at Slow.
+- **Ping** (key 1, unlimited) uses the hull sonar; ships with a variable-depth sonar ping deep, and further, when you set Deep. Everyone hears it.
+- **Torpedo** (key 5): an aim point within 8 nmi of the ship; it runs there, switches on and searches 3 nmi around. **Stand-off** (key 6; VL-ASROC, Type 07 VLA, Rastrub or Yu-8): a rocket drops a torpedo, already searching, at any point within 20 nmi. **ASW rockets** (key 2; RBU-6000 or Type 87): close-in attack runs within 5 nmi. Set every weapon to the sub's depth. Lightweight torpedoes ignore surface ships.
+- The sub hears the ship (especially at Fast), evades, and may fire at you inside 12 nmi; the ship streams a torpedo decoy twice. You lose if the ship is sunk or out of weapons, as well as by the mission's own conditions.
+
 ## Play online
 Once GitHub Pages is switched on for this repository, the game is at **https://robert-the-berk.github.io/sub-hunt/**. To switch it on: on GitHub open the repository's **Settings → Pages**, set *Source* to **Deploy from a branch**, pick **main** and **/ (root)**, and save. The site updates on every push to `main`. (On a free GitHub account the repository has to be public for Pages.)
 
