@@ -248,11 +248,15 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     <div class="eyebrow">Sub Hunt · choose your command</div>
     <h2 id="start-title">Choose your navy</h2>
     <div class="navy-grid" id="navy-grid"></div>
+    <div id="enemy-step" hidden>
+      <h2>Choose your opponent</h2>
+      <div class="navy-grid" id="enemy-grid"></div>
+    </div>
     <div id="plat-step" hidden>
       <h2>Choose your platform</h2>
       <div class="plat-grid" id="plat-grid"></div>
     </div>
-    <p class="start-note">Platforms are real types in service with each navy. Their numbers in the game are rounded traits based on public descriptions, not real performance figures. The enemy is a fictional opposing force.</p>
+    <p class="start-note">Platforms are real types in service with each navy. Their numbers in the game are rounded traits based on public descriptions, not real performance figures. A real opponent fields only the kinds of submarine it actually operates; the fictional force has all four, including a midget sub.</p>
   </div>
 </div>
 
@@ -472,7 +476,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     whisper: { name: 'Whisper', cls: 'Diesel-electric attack boat', size: 'Medium', sizeN: 3, speedLabel: 'Slow',
       cruise: 0.45, sprint: 0.8, noise: 0.85, activeP: 0.75, torps: 4, aggr: 0.5, decoys: 3, deep: false, quiet: 0.75, tons: 2400,
       blurb: 'Running on batteries it is almost silent. Pings will usually find it; buoys will struggle.' },
-    barracuda: { name: 'Barracuda', cls: 'Fast attack submarine', size: 'Small', sizeN: 2, speedLabel: 'Fast',
+    barracuda: { name: 'Mako', cls: 'Fast attack submarine', size: 'Small', sizeN: 2, speedLabel: 'Fast',
       cruise: 1.0, sprint: 1.4, noise: 1.0, activeP: 0.5, torps: 4, aggr: 0.6, decoys: 3, deep: true, quiet: 0.25, tons: 6000,
       blurb: 'Small and quick. Its screws scream on passive sonar, but its hull often slips past a ping.' },
     minnow: { name: 'Minnow', cls: 'Midget submarine', size: 'Tiny', sizeN: 1, speedLabel: 'Very slow',
@@ -538,6 +542,42 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       sub: { cls: 'Type 093 (Shang-class)', short: 'Type 093', tab: 'SSN', nuclear: true, quiet: { spd: 0.8, noise: 0.14 }, flank: { spd: 1.6, noise: 0.56 }, torps: 4,
         note: 'A nuclear attack boat; louder than the newest Western and Russian boats.' } }
   };
+  // What each opponent actually operates, by archetype: boomer (ballistic-missile), diesel, attack (nuclear).
+  // [class, approximate submerged displacement in tons]. Midget subs exist only in the fictional force.
+  const ARCH = { boomer: 'leviathan', diesel: 'whisper', attack: 'barracuda', midget: 'minnow' };
+  const ARCH_OF = { leviathan: 'boomer', whisper: 'diesel', barracuda: 'attack', minnow: 'midget' };
+  const ARCH_LABEL = { boomer: 'ballistic-missile submarine', diesel: 'diesel-electric submarine', attack: 'nuclear attack submarine', midget: 'midget submarine' };
+  const ENEMY_SUBS = {
+    us: { boomer: ['Ohio-class', 18750], attack: ['Los Angeles-class', 6900] },
+    uk: { boomer: ['Vanguard-class', 15900], attack: ['Astute-class', 7400] },
+    fr: { boomer: ['Triomphant-class', 14300], attack: ['Suffren-class', 5300] },
+    jp: { diesel: ['Sōryū-class', 4200] },
+    au: { diesel: ['Collins-class', 3400] },
+    ca: { diesel: ['Victoria-class', 2500] },
+    ru: { boomer: ['Borei-class', 24000], diesel: ['Kilo-class (Project 636.3)', 3950], attack: ['Yasen-class', 13800] },
+    cn: { boomer: ['Type 094 (Jin-class)', 11000], diesel: ['Type 039A (Yuan-class)', 3600], attack: ['Type 093 (Shang-class)', 7000] }
+  };
+  // lighter hunters for navies that have a dedicated ASW corvette or escort; otherwise a second frigate/destroyer
+  const ENEMY_CORVETTE = { ru: 'Steregushchiy-class corvette', cn: 'Type 056A corvette', jp: 'Abukuma-class destroyer escort' };
+  let enemyId = (store('subhunt.enemy') === 'fictional' || NAVIES[store('subhunt.enemy')]) ? store('subhunt.enemy') : null;
+  const realEnemy = () => enemyId && enemyId !== 'fictional' && ENEMY_SUBS[enemyId] ? enemyId : null;
+  // which archetypes the current opponent can field
+  const enemyArchs = () => realEnemy() ? Object.keys(ENEMY_SUBS[realEnemy()]).map(a => ARCH[a]) : ['leviathan', 'whisper', 'barracuda', 'minnow'];
+  function resolveArch(tid) {
+    const have = enemyArchs();
+    if (have.includes(tid)) return tid;
+    const pref = { leviathan: ['barracuda', 'whisper'], whisper: ['whisper', 'barracuda', 'leviathan'], barracuda: ['barracuda', 'whisper', 'leviathan'], minnow: ['whisper', 'barracuda', 'leviathan'] }[tid] || [];
+    return pref.find(t => have.includes(t)) || have[0];
+  }
+  // the enemy sub's stats are the archetype's; its name, class, displacement and size are the real boat's
+  function enemyType(tid) {
+    const base = TYPES[tid], ne = realEnemy();
+    if (!ne || tid === 'october') return base;
+    const [cls, tons] = ENEMY_SUBS[ne][ARCH_OF[tid]];
+    const size = tons >= 12000 ? ['Huge', 4, 0.95] : tons >= 6000 ? ['Large', 3, 0.82] : tons >= 3000 ? ['Medium', 3, 0.72] : ['Small', 2, 0.6];
+    return Object.assign({}, base, { name: cls, cls: `${ARCH_LABEL[ARCH_OF[tid]]}, ${NAVIES[ne].name}`, tons, size: size[0], sizeN: size[1], activeP: size[2],
+      blurb: `A ${NAVIES[ne].name} ${cls} ${ARCH_LABEL[ARCH_OF[tid]]}. ${base.blurb.replace(/^[^.]*\. /, '')}` });
+  }
   const PLATFORMS = {
     classic: { name: 'Task force (classic)', note: 'The original game: an all-seeing ASW commander with sonobuoys and depth-charge attack runs.' },
     ship: { name: 'Surface ship', note: 'Command a frigate or destroyer: steer it, listen on its hull sonar and towed array, and attack with its weapons. The sub can torpedo you.' },
@@ -587,7 +627,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   const MISSIONS = [
     ['leviathan', 'Leviathan, missile sub (easy)'],
     ['whisper', 'Whisper, diesel boat (medium)'],
-    ['barracuda', 'Barracuda, attack sub (medium)'],
+    ['barracuda', 'Mako, attack sub (medium)'],
     ['minnow', 'Minnow, midget sub (hard)'],
     ['random', 'Unknown contact (random)'],
     ['october', 'Silent Dawn (classified)']
@@ -816,8 +856,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     let tid = mission, hidden = false;
     if (mission === 'october' && !unlocked) tid = 'leviathan';
     if (tid === 'october' && MT.hk) { mtype = 'convoy'; MT = MTYPES.convoy; } // Silent Dawn is to be found, not sunk
-    if (mission === 'random') { const pool = ['leviathan', 'whisper', 'barracuda', 'minnow']; tid = pool[Math.floor(rand() * pool.length)]; hidden = true; }
-    const T = TYPES[tid];
+    if (mission === 'random') { const pool = enemyArchs(); tid = pool[Math.floor(rand() * pool.length)]; hidden = true; }
+    else if (tid !== 'october') tid = resolveArch(tid);
+    const T = enemyType(tid);
     const lane = 5 + Math.floor(rand() * (ROWS - 10));
     const { rocks, label } = genRocks(lane);
     const names = SHIP_NAMES.slice().sort(() => rand() - 0.5).slice(0, CONVOY_N);
@@ -860,7 +901,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           if (H.role === 'escort') { x = Math.max(1, Math.min(COLS - 2, sx - 2 - rand() * 3)); y = Math.max(1, Math.min(ROWS - 2, sy + (rand() < 0.5 ? -3 : 3))); }
           else { x = (ox + sx) / 2 + gauss() * 3; y = 2 + rand() * (ROWS - 4); }
         } while (rocks.has(key(Math.round(x), Math.round(y))));
-        return Object.assign({}, H, { name: `${H.id} (${H.cls})`, x, y, dx: -1, dy: 0, st: 'ok', deep: false, ided: false,
+        const ne = realEnemy(), disp = !ne ? H.cls : H.cls === 'frigate' ? NAVIES[ne].ship.cls : (ENEMY_CORVETTE[ne] || NAVIES[ne].ship.cls);
+        return Object.assign({}, H, { cls: disp, name: `${H.id} (${disp})`, x, y, dx: -1, dy: 0, st: 'ok', deep: false, ided: false,
           pingCool: 1 + Math.floor(rand() * H.pingEvery), datum: null, cool: 0, sweep: null });
       });
       S.buoys.push({ x: ox, y: oy, id: SP.tab, kind: 'passive', born: 0, wf: [], deep: false, own: true });
@@ -2089,7 +2131,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     return pl === 'ship' ? N.ship.cls : pl === 'sub' ? `${N.sub.cls} ${N.sub.tab === 'SSK' ? 'diesel-electric submarine' : 'nuclear submarine'}` : pl === 'classic' ? 'Task force commander' : '';
   }
   function renderCmd() {
-    $('#cmd-chip').textContent = navyId && platform ? `${navy().name} · ${platformUnit(platform)}` : '';
+    $('#cmd-chip').textContent = navyId && platform ? `${navy().name} vs ${realEnemy() ? NAVIES[realEnemy()].name : 'a fictional opposing force'} · ${platformUnit(platform)}` : '';
   }
   function openStart(step) {
     const g = $('#navy-grid'); g.innerHTML = '';
@@ -2098,10 +2140,28 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       b.innerHTML = `<span class="cc"></span><b></b><span class="nt"></span>`;
       b.querySelector('.cc').textContent = N.code; b.querySelector('b').textContent = N.name;
       b.querySelector('.nt').textContent = `${N.ship.cls} · ${N.sub.cls} submarine`;
-      b.addEventListener('click', () => { navyId = id; store('subhunt.navy', id); openStart('platform'); });
+      b.addEventListener('click', () => {
+        navyId = id; store('subhunt.navy', id);
+        if (enemyId === id) { enemyId = null; store('subhunt.enemy', ''); }
+        openStart(enemyId ? 'platform' : 'enemy');
+      });
       g.append(b);
     });
-    $('#plat-step').hidden = !(step === 'platform' && navyId);
+    // opponent: any other navy, or the fictional opposing force
+    $('#enemy-step').hidden = !(navyId && (step === 'enemy' || step === 'platform'));
+    if (navyId) {
+      const eg = $('#enemy-grid'); eg.innerHTML = '';
+      [['fictional', null], ...Object.entries(NAVIES).filter(([id]) => id !== navyId)].forEach(([id, N]) => {
+        const b = document.createElement('button'); b.className = 'pick'; b.setAttribute('aria-pressed', String(id === enemyId));
+        b.innerHTML = `<span class="cc"></span><b></b><span class="nt"></span>`;
+        b.querySelector('.cc').textContent = N ? N.code : '??';
+        b.querySelector('b').textContent = N ? N.name : 'Fictional opposing force';
+        b.querySelector('.nt').textContent = N ? Object.values(ENEMY_SUBS[id]).map(x => x[0]).join(' · ') : 'Leviathan, Whisper, Mako and Minnow: the original fictional boats, including a midget sub.';
+        b.addEventListener('click', () => { enemyId = id; store('subhunt.enemy', id); openStart('platform'); });
+        eg.append(b);
+      });
+    }
+    $('#plat-step').hidden = !(step === 'platform' && navyId && enemyId);
     if (navyId) {
       const pg = $('#plat-grid'); pg.innerHTML = '';
       Object.entries(PLATFORMS).forEach(([id, P]) => {
@@ -2116,11 +2176,12 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       });
     }
     $('#start').hidden = false;
-    ($('#plat-step').hidden ? $('#navy-grid .pick') : $('#plat-grid .pick:not(:disabled)')).focus();
+    (!$('#plat-step').hidden ? $('#plat-grid .pick:not(:disabled)') : !$('#enemy-step').hidden ? $('#enemy-grid .pick') : $('#navy-grid .pick')).focus();
   }
   function closeStart() {
     $('#start').hidden = true;
     applyPlatform();
+    buildMissions();
     setPlayMode('quick'); newGame();
   }
   // mission types and campaigns that fit the chosen platform
@@ -2152,13 +2213,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { id: 'notfooled', g: '◇', name: 'Not Fooled', desc: 'Win against a sub that used a decoy, without ever charging one.' },
     { id: 'layer', g: '↓', name: 'Second Time Lucky', desc: 'Win after a charge went off at the wrong depth.' },
     { id: 'payback', g: '✕', name: 'Payback', desc: 'Sink the sub within two turns of it firing a torpedo.' },
-    { id: 'sunk_leviathan', g: 'L', name: 'Leviathan Down', desc: 'Sink a Leviathan.' },
-    { id: 'sunk_whisper', g: 'W', name: 'Whisper Silenced', desc: 'Sink a Whisper.' },
-    { id: 'sunk_barracuda', g: 'B', name: 'Barracuda Caught', desc: 'Sink a Barracuda.' },
-    { id: 'sunk_minnow', g: 'M', name: 'Minnow Netted', desc: 'Sink a Minnow.' },
+    { id: 'sunk_leviathan', g: 'B', name: 'Boomer Down', desc: 'Sink a ballistic-missile submarine.' },
+    { id: 'sunk_whisper', g: 'D', name: 'Diesel Silenced', desc: 'Sink a diesel-electric submarine.' },
+    { id: 'sunk_barracuda', g: 'N', name: 'Attack Boat Caught', desc: 'Sink a nuclear attack submarine.' },
+    { id: 'sunk_minnow', g: 'M', name: 'Minnow Netted', desc: 'Sink a midget submarine (fictional opposing force only).' },
     { id: 'ghost', g: '?', name: 'Ghost Buster', desc: 'Win an unknown-contact hunt.' },
     { id: 'three', g: '★', name: 'Three Stars', desc: 'Earn three stars on a hunt.' },
-    { id: 'ace', g: '✪', name: 'Fleet Ace', desc: 'Earn three stars against all four sub types.', prog: () => `${Object.keys(career.three).length}/4` },
+    { id: 'ace', g: '✪', name: 'Fleet Ace', desc: 'Earn three stars against all four kinds of submarine.', prog: () => `${Object.keys(career.three).length}/4` },
     { id: 'whales', g: '♪', name: 'Whale Watcher', desc: 'Hear all four kinds of sea life. Unlocks the Ears switch.', prog: () => `${Object.keys(career.heard).length}/4` },
     { id: 'camp', g: 'C', name: 'Campaign Complete', desc: 'Finish a campaign.' },
     { id: 'perfect', g: '★', name: 'Perfect Campaign', desc: 'Finish a campaign with every star.' },
@@ -2447,14 +2508,18 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     render();
   }
   function buildMissions(keep) {
-    const sel = $('#mission'), prev = sel.value;
+    const sel = $('#mission'), prev = sel.value, ne = realEnemy();
+    const diff = { leviathan: 'easy', whisper: 'medium', barracuda: 'medium', minnow: 'hard' };
     sel.innerHTML = '';
     MISSIONS.forEach(([id, label]) => {
+      if (ne && ['leviathan', 'whisper', 'barracuda', 'minnow'].includes(id) && !enemyArchs().includes(id)) return;
       const o = document.createElement('option'); o.value = id;
       if (id === 'october' && !unlocked) { o.textContent = '██████ (classified)'; o.disabled = true; }
+      else if (ne && diff[id]) { const [c] = ENEMY_SUBS[ne][ARCH_OF[id]]; o.textContent = `${c}, ${ARCH_LABEL[ARCH_OF[id]].replace(' submarine', '')} (${diff[id]})`; }
       else o.textContent = label;
       sel.append(o);
     });
+    if (!keep && !sel.value) sel.selectedIndex = 0;
     if (keep && prev) sel.value = prev;
   }
 
@@ -3146,8 +3211,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     else if (e.key === 'w' || e.key === 'W' || e.key === ' ') { if (e.key === ' ') e.preventDefault(); act('wait'); }
   });
 
-  $('#cmd-change').addEventListener('click', () => openStart(navyId ? 'platform' : 'navy'));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#start').hidden && navyId && platform) { $('#start').hidden = true; } });
+  $('#cmd-change').addEventListener('click', () => openStart(navyId ? (enemyId ? 'platform' : 'enemy') : 'navy'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#start').hidden && navyId && enemyId && platform) { $('#start').hidden = true; } });
   setTheme(store('subhunt.theme') || '', false);
   readColors();
   renderRecord();
@@ -3155,7 +3220,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   $('#mission').value = 'leviathan';
   applyPlatform();
   newGame();
-  if (!navyId || !platform) openStart(navyId ? 'platform' : 'navy');
+  if (!navyId || !enemyId || !platform) openStart(!navyId ? 'navy' : !enemyId ? 'enemy' : 'platform');
   if (window.ResizeObserver) new ResizeObserver(resize).observe($('#mapbox')); else window.addEventListener('resize', resize);
   resize();
 })();

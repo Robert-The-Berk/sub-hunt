@@ -18,6 +18,22 @@ The first time you play, pick a **navy** and a **platform** (change them any tim
 | Russian Navy | Udaloy-class destroyer: bow sonar and towed array, heavy torpedoes, Rastrub, RBU-6000 rockets | Yasen-class (nuclear) |
 | People's Liberation Army Navy | Type 054A frigate: towed array and variable-depth sonar, Yu-7 torpedoes, Yu-8, Type 87 rockets | Type 093 (nuclear) |
 
+### Your opponent
+After your navy, choose who you are fighting: any other navy, or the **fictional opposing force** (Leviathan, Whisper, Mako and Minnow, the original boats). A real opponent fields only the kinds of submarine it actually operates, and enemy warships in submarine missions use its real classes.
+
+| Opponent | Ballistic-missile | Diesel-electric | Nuclear attack | Hunters (submarine missions) |
+| --- | --- | --- | --- | --- |
+| United States | Ohio-class | none | Los Angeles-class | Arleigh Burke-class destroyers |
+| United Kingdom | Vanguard-class | none | Astute-class | Type 23 frigates |
+| France | Triomphant-class | none | Suffren-class | FREMM frigates |
+| Japan | none | Sōryū-class | none | Mogami-class frigate, Abukuma-class destroyer escort |
+| Australia | none | Collins-class | none | Anzac-class frigates |
+| Canada | none | Victoria-class | none | Halifax-class frigates |
+| Russia | Borei-class | Kilo-class (Project 636.3) | Yasen-class | Udaloy-class destroyer, Steregushchiy-class corvette |
+| China | Type 094 (Jin-class) | Type 039A (Yuan-class) | Type 093 (Shang-class) | Type 054A frigate, Type 056A corvette |
+
+Each real boat behaves like its kind of submarine (a boomer like Leviathan, a diesel boat like Whisper, an attack boat like Mako) but carries its real name and approximate submerged displacement, which sets its size and how strongly it echoes. Midget subs exist only in the fictional force. A campaign mission that calls for a kind of boat your opponent doesn't have uses the nearest kind it does. Silent Dawn, the secret defector, is always fictional.
+
 Platforms:
 - **Task force (classic)**: the original all-seeing ASW commander with sonobuoys and depth-charge attack runs. Its campaign is Fleet ASW.
 - **Surface ship**: command your navy's frigate or destroyer (below). Convoy escort, barrier patrol and time strike.
@@ -99,7 +115,7 @@ When a hunt ends, **Watch replay** plays it back turn by turn: the sub's course,
 - **It hears splashes.** A buoy dropped within about 8 nmi (5 nmi if the sub is below the layer) may alert it. It remembers roughly where the buoy went in and steers around it. Drop buoys well ahead of it or off its track.
 - **It weaves.** It runs to the escape line in zigzag legs and changes its escape point now and then, more often after a scare.
 - **It flanks the convoy.** It comes in from one side, aiming ahead of the ships, then closes for the shot.
-- **It reacts in character.** When spooked by a splash, a ping or a charge, the quiet boats (Whisper, Minnow, Silent Dawn) usually go silent and creep away; Leviathan and Barracuda usually sprint in a short, loud burst.
+- **It reacts in character.** When spooked by a splash, a ping or a charge, the quiet boats (Whisper, Minnow, Silent Dawn) usually go silent and creep away; Leviathan and Mako usually sprint in a short, loud burst.
 
 ## Thermal layer
 A strong thermal layer splits the ocean into shallow and deep water. Set each buoy **shallow** or **deep** before dropping it (the toggle under the toolbar, or key **D**). Deep buoys are marked ↓.
@@ -136,7 +152,7 @@ Pick a campaign in the Campaign panel; each keeps its own progress.
 Five missions in a row (**Shakedown**, **Quiet Water**, **Fast Mover**, **Needle** and **Ghost**) drawing from one supply pool: 18 active buoys, 26 passive buoys and 18 depth charges. Each mission takes up to the normal loadout from the pool. Unused gear goes back afterwards, and each win adds +2 active, +3 passive and +2 charges. You can retry a failed mission, but what you spent is gone. If the pool runs out of charges, the campaign is over. Progress, the campaign score and your best campaign are saved in the browser. Starting a mission takes its gear from the pool straight away, so leaving mid-mission forfeits it.
 
 ## Tonnage
-Each sub class has a displacement (Leviathan 16,500 t, Barracuda 6,000 t, Whisper 2,400 t, Minnow 80 t) and each convoy ship a gross register tonnage (4,500–10,000 GRT). The debrief shows tonnage sunk and convoy tonnage lost, and the Service record keeps career totals compared with history:
+Each sub class has a displacement (Leviathan 16,500 t, Mako 6,000 t, Whisper 2,400 t, Minnow 80 t) and each convoy ship a gross register tonnage (4,500–10,000 GRT). The debrief shows tonnage sunk and convoy tonnage lost, and the Service record keeps career totals compared with history:
 
 | Tonnage sunk | |
 | --- | --- |
@@ -170,7 +186,7 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | Not Fooled | Beat a sub that used a decoy without charging one |
 | Second Time Lucky | Win after a charge went off at the wrong depth |
 | Payback | Sink the sub within two turns of it firing a torpedo |
-| Leviathan Down, Whisper Silenced, Barracuda Caught, Minnow Netted | Sink each type |
+| Boomer Down, Diesel Silenced, Attack Boat Caught, Minnow Netted | Sink a ballistic-missile, diesel-electric, nuclear attack or (fictional only) midget submarine |
 | Ghost Buster | Win an unknown-contact hunt |
 | Clean Hands | Win after the sub hid under a neutral, without hitting one |
 | Bullseye | Sink the sub with a Bullseye-rated attack |
@@ -190,7 +206,7 @@ Four hunter-killer missions in SSN Trident against a growing screen of hunters, 
 | Mission | Target | Hunters |
 | --- | --- | --- |
 | First Patrol | Leviathan | one corvette |
-| Wolf at the Door | Barracuda | a frigate |
+| Wolf at the Door | Mako | a frigate |
 | Two Hounds | Whisper | a frigate and a corvette |
 | The Gauntlet | unknown | a frigate and two corvettes |
 
@@ -199,7 +215,7 @@ Four hunter-killer missions in SSN Trident against a growing screen of hunters, 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Leviathan | Huge | Medium | Easy | Fair | 2 | 2 | Deep | Usually sprints |
 | Whisper | Medium | Slow | Fair | Hard | 4 | 3 | Shallow | Usually creeps |
-| Barracuda | Small | Fast | Hard | Easy | 4 | 3 | Deep | Usually sprints |
+| Mako | Small | Fast | Hard | Easy | 4 | 3 | Deep | Usually sprints |
 | Minnow | Tiny | Very slow | Very hard | Very hard | 2 | 1 | Shallow | Usually creeps |
 | Silent Dawn (secret) | Huge | Medium | Easy | Very hard | 0 | 1 | Deep | Usually creeps |
 
