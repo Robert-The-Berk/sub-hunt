@@ -25,6 +25,14 @@
   --f-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   color-scheme: dark;
 }
+:root[data-theme="red"] {
+  --bg: #120607; --panel: #1b0a0b; --line: #3b1716; --grid: #2a0f0f; --sea1: #2b0c0c; --sea2: #140506; --rock: #4b2321;
+  --fg: #ffd9d0; --muted: #b9867c; --phos: #ff9f85; --amber: #ffd07a; --red: #ff4a3d; --bio: #e0a6ff; --pencil: #fff1a8;
+}
+:root[data-theme="amber"] {
+  --bg: #0e0902; --panel: #171006; --line: #3a2a10; --grid: #2a1e0a; --sea1: #24190a; --sea2: #110b03; --rock: #4a3818;
+  --fg: #ffe7b8; --muted: #b8975e; --phos: #ffc24a; --amber: #ff8a1f; --red: #ff5638; --bio: #d8b4ff; --pencil: #f3ff9e;
+}
 html, body { background: var(--bg); color: var(--fg); }
 [hidden] { display: none !important; }
 body {
@@ -123,6 +131,25 @@ canvas#wf { display: block; width: 100%; height: 196px; border: 1px solid var(--
 .log .dim { color: var(--muted); }
 .log .quote { color: var(--fg); font-style: italic; }
 
+.rank { display: flex; flex-direction: column; gap: 2px; }
+.rank-name { font: 700 19px var(--f-display); letter-spacing: .02em; line-height: 1.1; }
+.rank-sub { font-size: 12px; color: var(--muted); }
+.rank-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.rank-bar i { display: block; height: 100%; width: 0; background: var(--amber); }
+details.medals summary { cursor: pointer; font: 600 13px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.medal-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin-top: 8px; max-height: 360px; overflow-y: auto; padding-right: 4px; }
+.medal { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 9px; align-items: center; font-size: 12px; }
+.medal .g { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--sea1); border: 1.5px solid var(--amber); color: var(--amber); font: 600 14px var(--f-display); }
+.medal.locked .g { border-color: var(--line); color: var(--muted); opacity: .6; }
+.medal b { display: block; font-size: 13px; font-weight: 600; }
+.medal.locked b { color: var(--muted); font-weight: 500; }
+.medal .d { color: var(--muted); }
+.medal .pr { color: var(--amber); font-family: var(--f-mono); }
+.unlocks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.unlocks label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px; }
+.small[aria-pressed="true"] { border-color: var(--phos); color: var(--phos); }
+.overlay .medal-earned { font-size: 13px; color: var(--amber); display: flex; flex-direction: column; gap: 4px; }
+.overlay .medal-earned b { color: var(--fg); }
 details.help summary { cursor: pointer; font-family: var(--f-display); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; color: var(--muted); }
 details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 
@@ -269,6 +296,18 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
         <ul class="log" id="log"></ul>
       </div>
 
+      <div class="card" id="record">
+        <h2>Service record</h2>
+        <div class="rank"><span class="rank-name" id="rank-name">Ensign</span><span class="rank-sub" id="rank-sub"></span></div>
+        <div class="rank-bar" aria-hidden="true"><i id="rank-bar"></i></div>
+        <details class="medals"><summary id="medal-sum">Medals</summary><div class="medal-grid" id="medal-grid"></div></details>
+        <div class="unlocks">
+          <label>Table lighting <select id="theme" aria-label="Table lighting"></select></label>
+          <button class="small" id="jonesy-btn" hidden aria-pressed="false">Jonesy on watch</button>
+        </div>
+        <div class="row"><button class="small" id="record-reset">Reset service record</button></div>
+      </div>
+
       <div class="card">
         <details class="help">
           <summary>How to play</summary>
@@ -289,6 +328,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
             <li>Every action takes one turn. After each turn the sub moves.</li>
             <li><b>Debrief</b>: each hunt is scored for sinking the sub, ships saved, speed and gear left over, with bonuses for using few active buoys and for not wasting charges on decoys. Up to 3 stars, and your best score for each target is saved.</li>
             <li><b>Campaign</b>: five missions drawing from one supply pool. Gear you don't use goes back in the pool, and each win adds a small resupply. You can retry a failed mission, but the gear you spent is gone. Run out of depth charges and the campaign is over.</li>
+            <li><b>Service record</b>: earn medals for how you win, how you protect the convoy and how well you know the sea. Medals promote you, and promotions unlock new lighting for the plotting table. Some medals are secret.</li>
             <li>When the hunt ends you can watch a replay of the sub's course, your buoys and every contact, turn by turn.</li>
           </ul>
         </details>
@@ -451,7 +491,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       layerCool: 0, crossed: false, burst: 0, known: [], leg: null, legUntil: 0,
       flank: (rand() < 0.5 ? -1 : 1) * (3 + Math.floor(rand() * 3)), critters: genCritters(rocks, label),
       trail: [[sx, sy]], alert: 0, noise: null, ivan: 0, ivanNow: false, ivanSaid: false, octSaid: false,
-      turn: 0, pings: 0, actives: 0, activeLeft: load.a, heard: [], buoys: [], buoysLeft: load.p, charges: load.c, load, camp: cfg.camp == null ? null : cfg.camp, decoyHits: 0, mission, marks: [], allMarks: [], hist: [], plot: [], log: [], over: null, contacts: 0, lastContact: null
+      medalsBefore: medalCount(), turn: 0, pings: 0, actives: 0, activeLeft: load.a, heard: [], buoys: [], buoysLeft: load.p, charges: load.c, load, camp: cfg.camp == null ? null : cfg.camp, decoyHits: 0, mission, marks: [], allMarks: [], hist: [], plot: [], log: [], over: null, contacts: 0, lastContact: null
     };
     stopReplay();
     wfSel = null; wfHover = null; drag = null;
@@ -696,6 +736,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     addMark({ k: 'boom', x: c.x, y: c.y });
     if (inBox) {
       // right place, wrong side of the layer: shaken, not sunk
+      S.shocked = true;
       log(`Charge at ${gridName(c)}, set ${c.deep ? 'deep' : 'shallow'}: heavy shock and hull noise right there, but the blast was on the wrong side of the layer. Contact is ${sub.deep ? 'below' : 'above'} it.`, 'red');
       spook(c.x, c.y, 4);
       if (rand() < 0.7) launchDecoy();
@@ -762,7 +803,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
 
   function launch(ship) {
     const sub = S.sub;
-    S.subTorps--; S.cool = 2; S.fired = true;
+    S.subTorps--; S.cool = 2; S.fired = true; S.lastLaunch = S.turn;
     const d = Math.hypot(ship.x - sub.x, ship.y - sub.y) || 1;
     const t = { x: sub.x + (ship.x - sub.x) / d * 1.5, y: sub.y + (ship.y - sub.y) / d * 1.5, ship, run: 1.5, fresh: true };
     t.trail = [[t.x, t.y]];
@@ -893,6 +934,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
         log(`${b.id}: contact bearing ${deg(ang)}°, ${pc > 0.6 ? 'strong' : pc > 0.3 ? 'moderate' : 'weak'}. ${cr.desc}${jonesy ? ' Jonesy: biologics. ' + cr.jonesy : ''}`, jonesy ? 'bio' : 'phos');
         contact();
         bioSound = bioSound || cr.k;
+        heardLife(cr.k);
       });
       if (bioSound) critterSound(bioSound);
       waterfall(b, L);
@@ -1102,9 +1144,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
         ? `Captain Ramius answers your hail at ${gridName(S.sub)}. Red October is defecting, and you found her first. Welcome to the New World.`
         : S.hidden ? `The unknown contact was a ${T.name} (${T.cls.toLowerCase()}). Sunk at ${gridName(S.sub)} on turn ${S.turn}.`
         : `${T.name} sunk at ${gridName(S.sub)} on turn ${S.turn}.`;
-      if (S.actives === 1) lines.push(oct ? '“Re-verify our range to target. One ping only.” You found her with a single active buoy.' : 'One ping only: you won with a single active buoy.');
-      if (S.actives === 0) lines.push('Silent hunter: you won without a single active buoy.');
-      if (nShips && safe === nShips) lines.push('Convoy intact: not a single ship lost.');
+      if (oct && S.actives === 1) lines.push('“Re-verify our range to target. One ping only.” You found her with a single active buoy.');
       log(oct ? 'Hail answered. Red October is ours.' : `Target destroyed. It was a ${T.name}.`, 'red');
       if (!oct && !unlocked) {
         unlocked = true; store('subhunt.october', '1'); buildMissions(true);
@@ -1131,6 +1171,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     const tv = document.createElement('span'); tv.className = 'tot v'; tv.textContent = sc.total.toLocaleString();
     tbl.append(tk, tv);
     box.append(st, tbl);
+    const medBox = document.createElement('div'); medBox.className = 'medal-earned';
     const bestKey = S.mission === 'random' ? 'random' : S.tid;
     const best = loadBest(), prevBest = best[bestKey] || 0;
     const bl = document.createElement('div'); bl.className = 'best';
@@ -1175,9 +1216,153 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       box.append(meta);
       row.append(mk('Hunt again', 'again', () => newGame()));
     }
+    // medals: evaluated after the campaign update so campaign medals can land
+    const campDone = !!(S.camp != null && camp && camp.done && camp.stage === CAMPAIGN.length && result === 'win' && S.camp === CAMPAIGN.length - 1);
+    awardHunt({ win: result === 'win', oct, nShips, safe, stars: sc.stars, campDone });
+    if (S.newMedals && S.newMedals.length) {
+      const l = document.createElement('span'); l.textContent = `Medal${S.newMedals.length > 1 ? 's' : ''} earned: `;
+      const names = document.createElement('b'); names.textContent = S.newMedals.map(m => m.name).join(' · ');
+      l.append(names); medBox.append(l);
+      if (S.promoted) {
+        const now = medalCount(), themes = THEMES.filter(x => x[2] > S.medalsBefore && x[2] <= now);
+        const pl = document.createElement('span'); const pb = document.createElement('b'); pb.textContent = `Promoted to ${S.promoted}!`; pl.append(pb);
+        if (themes.length) pl.append(` Unlocked: ${themes.map(t => t[1]).join(' and ')} lighting, in your service record.`);
+        medBox.append(pl);
+      }
+      tbl.after(medBox);
+    }
     row.append(mk('Watch replay', 'watch', startReplay));
     box.append(row);
     $('#overlay').hidden = false;
+  }
+
+  // ---------- service record ----------
+  const MEDALS = [
+    { id: 'first', g: '⚓', name: 'First Blood', desc: 'Sink your first submarine.' },
+    { id: 'convoy', g: '⚑', name: 'Convoy Intact', desc: 'Win without losing a single ship.' },
+    { id: 'lastship', g: '!', name: 'Last Ship Standing', desc: 'Win with only one ship left afloat.' },
+    { id: 'oneping', g: '◎', name: 'One Ping Only', desc: 'Win using exactly one active buoy.' },
+    { id: 'silent', g: '≈', name: 'Silent Hunter', desc: 'Win without dropping an active buoy.' },
+    { id: 'sharp', g: '⌖', name: 'Sharpshooter', desc: 'Win with your first depth charge.' },
+    { id: 'quick', g: '»', name: 'Quick Kill', desc: 'Win by turn 25.' },
+    { id: 'shoestring', g: '◆', name: 'Shoestring', desc: 'Win after dropping three buoys or fewer.' },
+    { id: 'notfooled', g: '◇', name: 'Not Fooled', desc: 'Win against a sub that used a decoy, without ever charging one.' },
+    { id: 'layer', g: '↓', name: 'Second Time Lucky', desc: 'Win after a charge went off at the wrong depth.' },
+    { id: 'payback', g: '✕', name: 'Payback', desc: 'Sink the sub within two turns of it firing a torpedo.' },
+    { id: 'sunk_leviathan', g: 'L', name: 'Leviathan Down', desc: 'Sink a Leviathan.' },
+    { id: 'sunk_whisper', g: 'W', name: 'Whisper Silenced', desc: 'Sink a Whisper.' },
+    { id: 'sunk_barracuda', g: 'B', name: 'Barracuda Caught', desc: 'Sink a Barracuda.' },
+    { id: 'sunk_minnow', g: 'M', name: 'Minnow Netted', desc: 'Sink a Minnow.' },
+    { id: 'ghost', g: '?', name: 'Ghost Buster', desc: 'Win an unknown-contact hunt.' },
+    { id: 'three', g: '★', name: 'Three Stars', desc: 'Earn three stars on a hunt.' },
+    { id: 'ace', g: '✪', name: 'Fleet Ace', desc: 'Earn three stars against all four sub types.', prog: () => `${Object.keys(career.three).length}/4` },
+    { id: 'whales', g: '♪', name: 'Whale Watcher', desc: 'Hear all four kinds of sea life. Unlocks the Jonesy switch.', prog: () => `${Object.keys(career.heard).length}/4` },
+    { id: 'camp', g: 'C', name: 'Campaign Complete', desc: 'Finish all five campaign missions.' },
+    { id: 'perfect', g: '★', name: 'Perfect Campaign', desc: 'Finish the campaign with all 15 stars.' },
+    { id: 'iron', g: 'I', name: 'Iron Captain', desc: 'Finish the campaign without failing a mission.' },
+    { id: 'ivan', g: '↻', name: 'Crazy Ivan', desc: 'Sink the sub in the middle of a Crazy Ivan.', secret: true },
+    { id: 'october', g: 'R', name: 'Welcome to the New World', desc: 'Find Red October.', secret: true }
+  ];
+  const RANKS = [[0, 'Ensign'], [2, 'Lieutenant (jg)'], [5, 'Lieutenant'], [9, 'Lieutenant Commander'], [13, 'Commander'], [18, 'Captain'], [23, 'Commodore']];
+  const THEMES = [['', 'Sonar green', 0], ['red', 'Rig for red', 5], ['amber', 'Amber CRT', 13]];
+  const SEA_LIFE = ['whale', 'sperm', 'dolphins', 'shrimp'];
+  function loadJSON(k, d) { try { return JSON.parse(store(k) || 'null') || d; } catch (e) { return d; } }
+  let medals = loadJSON('subhunt.medals', {});
+  let career = Object.assign({ sunk: {}, three: {}, heard: {} }, loadJSON('subhunt.career', {}));
+  const saveRecord = () => { store('subhunt.medals', JSON.stringify(medals)); store('subhunt.career', JSON.stringify(career)); };
+  const medalCount = () => MEDALS.filter(m => medals[m.id]).length;
+  const rankFor = n => RANKS.filter(([k]) => n >= k).pop();
+  // returns the medal if newly earned
+  function award(id) {
+    if (medals[id]) return null;
+    const m = MEDALS.find(x => x.id === id); if (!m) return null;
+    const before = rankFor(medalCount());
+    medals[id] = Date.now(); saveRecord();
+    const after = rankFor(medalCount());
+    if (S) { S.newMedals = S.newMedals || []; S.newMedals.push(m); if (after !== before) S.promoted = after[1]; }
+    flash(`Medal earned: ${m.name}${after !== before ? ` · Promoted to ${after[1]}` : ''}`);
+    renderRecord();
+    return m;
+  }
+  function heardLife(k) {
+    if (career.heard[k]) return;
+    career.heard[k] = true; saveRecord(); renderRecord();
+    if (SEA_LIFE.every(x => career.heard[x]) && award('whales')) log('Medal earned: Whale Watcher. Jonesy can now be put on watch from your service record.', 'quote');
+  }
+  function awardHunt(E) {
+    const T = S.T;
+    if (E.win && !E.oct) {
+      award('first');
+      career.sunk[S.tid] = true; award('sunk_' + S.tid);
+      if (E.nShips && E.safe === E.nShips) award('convoy');
+      if (E.nShips && E.safe === 1) award('lastship');
+      if (S.load.c - S.charges === 1) award('sharp');
+      if (S.decoysUsed > 0 && S.decoyHits === 0) award('notfooled');
+      if (S.shocked) award('layer');
+      if (S.lastLaunch != null && S.turn - S.lastLaunch <= 2) award('payback');
+      if (S.hidden) award('ghost');
+      if (S.ivanNow) award('ivan');
+      if (E.stars === 3) { career.three[S.tid] = true; award('three'); }
+      if (['leviathan', 'whisper', 'barracuda', 'minnow'].every(t => career.three[t])) award('ace');
+      saveRecord();
+    }
+    if (E.win) {
+      if (S.actives === 1) award('oneping');
+      if (S.actives === 0) award('silent');
+      if (S.turn <= 25) award('quick');
+      if (S.buoys.length <= 3) award('shoestring');
+    }
+    if (E.win && E.oct) award('october');
+    if (E.campDone) {
+      award('camp');
+      if (camp.stars.reduce((a, b) => a + (b || 0), 0) === CAMPAIGN.length * 3) award('perfect');
+      if (camp.fails === 0) award('iron');
+    }
+  }
+  function themeOK(t) { const th = THEMES.find(x => x[0] === t); return th && medalCount() >= th[2]; }
+  function setTheme(t, save = true) {
+    if (!themeOK(t)) t = '';
+    if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+    if (save) store('subhunt.theme', t);
+    readColors(); render(); drawWF();
+  }
+  function renderRecord() {
+    const n = medalCount(), rk = rankFor(n), next = RANKS.find(([k]) => k > n);
+    $('#rank-name').textContent = rk[1];
+    $('#rank-sub').textContent = `${n} of ${MEDALS.length} medals` + (next ? ` · ${next[0] - n} more for ${next[1]}` : ' · highest rank');
+    $('#rank-bar').style.width = (next ? (n - rk[0]) / (next[0] - rk[0]) * 100 : 100) + '%';
+    $('#medal-sum').textContent = `Medals (${n}/${MEDALS.length})`;
+    const g = $('#medal-grid'); g.innerHTML = '';
+    MEDALS.forEach(m => {
+      const got = !!medals[m.id], hide = m.secret && !got;
+      const d = document.createElement('div'); d.className = 'medal' + (got ? '' : ' locked');
+      const gl = document.createElement('span'); gl.className = 'g'; gl.textContent = hide ? '?' : m.g; gl.setAttribute('aria-hidden', 'true');
+      const t = document.createElement('div');
+      const b = document.createElement('b'); b.textContent = hide ? 'Secret medal' : m.name;
+      const ds = document.createElement('span'); ds.className = 'd'; ds.textContent = hide ? 'Keep hunting.' : m.desc;
+      t.append(b, ds);
+      if (!got && m.prog) { const pr = document.createElement('span'); pr.className = 'pr'; pr.textContent = ' ' + m.prog(); t.append(pr); }
+      d.setAttribute('aria-label', `${hide ? 'Secret medal' : m.name}, ${got ? 'earned' : 'not yet earned'}`);
+      d.append(gl, t); g.append(d);
+    });
+    const sel = $('#theme'), cur = document.documentElement.dataset.theme || '';
+    sel.innerHTML = '';
+    THEMES.forEach(([id, label, need]) => {
+      const o = document.createElement('option'); o.value = id;
+      const ok = n >= need; o.disabled = !ok;
+      o.textContent = ok ? label : `${label} (${RANKS.find(([k]) => k === need)[1]})`;
+      sel.append(o);
+    });
+    sel.value = cur;
+    const jb = $('#jonesy-btn');
+    jb.hidden = !medals.whales;
+    jb.setAttribute('aria-pressed', String(jonesy));
+    jb.textContent = jonesy ? 'Jonesy on watch' : 'Put Jonesy on watch';
+  }
+  function setJonesy(on) {
+    jonesy = on;
+    if (S) { log(jonesy ? 'Jonesy is on the headphones. Passive bearings are sharper.' : 'Jonesy went off watch.', 'quote'); updateUI(); }
+    renderRecord();
   }
 
   // ---------- scoring ----------
@@ -1658,6 +1843,19 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
   $('#m-charge').addEventListener('click', () => setMode('charge'));
   $('#wait').addEventListener('click', () => act('wait'));
   $('#new').addEventListener('click', () => newGame());
+  $('#theme').addEventListener('change', e => setTheme(e.target.value));
+  $('#jonesy-btn').addEventListener('click', () => setJonesy(!jonesy));
+  let recArm = 0;
+  $('#record-reset').addEventListener('click', () => {
+    const b = $('#record-reset');
+    if (Date.now() - recArm > 3000) { recArm = Date.now(); b.textContent = 'Click again to wipe medals and bests'; setTimeout(() => { b.textContent = 'Reset service record'; }, 3000); return; }
+    recArm = 0; b.textContent = 'Reset service record';
+    medals = {}; career = { sunk: {}, three: {}, heard: {} }; saveRecord();
+    store('subhunt.best', '{}'); store('subhunt.campbest', '0');
+    if (jonesy) setJonesy(false);
+    setTheme('');
+    renderRecord(); flash('Service record wiped. Back to Ensign.');
+  });
   $('#mode-quick').addEventListener('click', () => { if (playMode === 'quick') return; setPlayMode('quick'); newGame(); });
   $('#mode-camp').addEventListener('click', () => setPlayMode('camp'));
   $('#camp-go').addEventListener('click', startCampMission);
@@ -1688,11 +1886,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       flash('Classified mission unlocked: Red October.');
       return;
     }
-    if (keybuf.endsWith('jonesy')) {
-      jonesy = !jonesy;
-      log(jonesy ? 'Jonesy is on the headphones. Passive bearings are sharper.' : 'Jonesy went off watch.', 'quote');
-      updateUI(); return;
-    }
+    if (keybuf.endsWith('jonesy')) { setJonesy(!jonesy); return; }
     if (e.key === '1') setMode('ping');
     else if (e.key === '2') setMode('buoy');
     else if (e.key === '3') setMode('charge');
@@ -1701,7 +1895,9 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     else if (e.key === 'w' || e.key === 'W' || e.key === ' ') { if (e.key === ' ') e.preventDefault(); act('wait'); }
   });
 
+  setTheme(store('subhunt.theme') || '', false);
   readColors();
+  renderRecord();
   buildMissions();
   $('#mission').value = 'leviathan';
   newGame();

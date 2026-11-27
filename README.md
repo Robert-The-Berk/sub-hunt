@@ -60,6 +60,32 @@ A win earns 1 star, 2 stars from 2,000 points and 3 stars from 2,600 (1,250 and 
 ## Campaign
 Five missions in a row (**Shakedown**, **Quiet Water**, **Fast Mover**, **Needle** and **Ghost**) drawing from one supply pool: 18 active buoys, 26 passive buoys and 18 depth charges. Each mission takes up to the normal loadout from the pool. Unused gear goes back afterwards, and each win adds +2 active, +3 passive and +2 charges. You can retry a failed mission, but what you spent is gone. If the pool runs out of charges, the campaign is over. Progress, the campaign score and your best campaign are saved in the browser. Starting a mission takes its gear from the pool straight away, so leaving mid-mission forfeits it.
 
+## Service record
+Medals are saved in your browser and shown in the **Service record** card. The end-of-hunt debrief lists any you earned.
+
+| Medal | How |
+| --- | --- |
+| First Blood | Sink your first submarine |
+| Convoy Intact | Win without losing a ship |
+| Last Ship Standing | Win with only one ship left |
+| One Ping Only | Win using exactly one active buoy |
+| Silent Hunter | Win without an active buoy |
+| Sharpshooter | Win with your first depth charge |
+| Quick Kill | Win by turn 25 |
+| Shoestring | Win after dropping three buoys or fewer |
+| Not Fooled | Beat a sub that used a decoy without charging one |
+| Second Time Lucky | Win after a charge went off at the wrong depth |
+| Payback | Sink the sub within two turns of it firing a torpedo |
+| Leviathan Down, Whisper Silenced, Barracuda Caught, Minnow Netted | Sink each type |
+| Ghost Buster | Win an unknown-contact hunt |
+| Three Stars | Earn three stars on a hunt |
+| Fleet Ace | Three stars against all four types |
+| Whale Watcher | Hear all four kinds of sea life (unlocks a Jonesy switch) |
+| Campaign Complete, Perfect Campaign, Iron Captain | Finish the campaign; with all 15 stars; with no failed missions |
+| Two secret medals | Keep hunting |
+
+Medals promote you: Ensign, Lieutenant (jg) at 2, Lieutenant at 5, Lieutenant Commander at 9, Commander at 13, Captain at 18 and Commodore at 23. **Lieutenant** unlocks the *Rig for red* lighting for the plotting table, and **Commander** unlocks *Amber CRT*. **Reset service record** (two clicks) wipes medals, best scores and the theme.
+
 ## Subs
 | Sub | Size | Speed | Active | Passive | Torpedoes | Decoys | Prefers | When spooked |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
