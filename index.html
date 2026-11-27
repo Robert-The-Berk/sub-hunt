@@ -537,9 +537,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       sub: { cls: 'Yasen-class', short: 'Yasen', tab: 'SSN', nuclear: true, quiet: { spd: 0.8, noise: 0.11 }, flank: { spd: 1.7, noise: 0.52 }, torps: 4,
         note: 'A large, modern nuclear attack boat.' } },
     cn: { code: 'CN', name: 'People’s Liberation Army Navy',
-      ship: { cls: 'Type 054A frigate', short: '054A', hull: 0.9, ta: 1.3, vds: true, torps: 6, torpName: 'Yu-7', standoff: 4, standoffName: 'Yu-8', rockets: 8, rocketName: 'Type 87', noise: { quiet: 0.3, flank: 0.8 },
+      ship: { cls: 'Jiangkai II-class frigate', short: 'Jiangkai II', hull: 0.9, ta: 1.3, vds: true, torps: 6, torpName: 'Yu-7', standoff: 4, standoffName: 'Yu-8', rockets: 8, rocketName: 'Type 87', noise: { quiet: 0.3, flank: 0.8 },
         note: 'The fleet’s workhorse frigate: later ships carry a towed array and variable-depth sonar. Yu-7 torpedoes, Yu-8 rocket-torpedoes and Type 87 rocket launchers.' },
-      sub: { cls: 'Type 093 (Shang-class)', short: 'Type 093', tab: 'SSN', nuclear: true, quiet: { spd: 0.8, noise: 0.14 }, flank: { spd: 1.6, noise: 0.56 }, torps: 4,
+      sub: { cls: 'Shang-class', short: 'Shang', tab: 'SSN', nuclear: true, quiet: { spd: 0.8, noise: 0.14 }, flank: { spd: 1.6, noise: 0.56 }, torps: 4,
         note: 'A nuclear attack boat; louder than the newest Western and Russian boats.' } }
   };
   // What each opponent actually operates, by archetype: boomer (ballistic-missile), diesel, attack (nuclear).
@@ -555,10 +555,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     au: { diesel: ['Collins-class', 3400] },
     ca: { diesel: ['Victoria-class', 2500] },
     ru: { boomer: ['Borei-class', 24000], diesel: ['Kilo-class (Project 636.3)', 3950], attack: ['Yasen-class', 13800] },
-    cn: { boomer: ['Type 094 (Jin-class)', 11000], diesel: ['Type 039A (Yuan-class)', 3600], attack: ['Type 093 (Shang-class)', 7000] }
+    cn: { boomer: ['Jin-class', 11000], diesel: ['Yuan-class', 3600], attack: ['Shang-class', 7000] }
   };
   // lighter hunters for navies that have a dedicated ASW corvette or escort; otherwise a second frigate/destroyer
-  const ENEMY_CORVETTE = { ru: 'Steregushchiy-class corvette', cn: 'Type 056A corvette', jp: 'Abukuma-class destroyer escort' };
+  const ENEMY_CORVETTE = { ru: 'Steregushchiy-class corvette', cn: 'Jiangdao-class corvette', jp: 'Abukuma-class destroyer escort' };
   let enemyId = (store('subhunt.enemy') === 'fictional' || NAVIES[store('subhunt.enemy')]) ? store('subhunt.enemy') : null;
   const realEnemy = () => enemyId && enemyId !== 'fictional' && ENEMY_SUBS[enemyId] ? enemyId : null;
   // which archetypes the current opponent can field

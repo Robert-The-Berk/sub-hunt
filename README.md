@@ -16,7 +16,7 @@ The first time you play, pick a **navy** and a **platform** (change them any tim
 | Royal Australian Navy | Anzac-class frigate: hull sonar only, MU90 torpedoes | Collins-class (diesel-electric) |
 | Royal Canadian Navy | Halifax-class frigate: hull sonar and CANTASS towed array, Mk 46 torpedoes | Victoria-class (diesel-electric) |
 | Russian Navy | Udaloy-class destroyer: bow sonar and towed array, heavy torpedoes, Rastrub, RBU-6000 rockets | Yasen-class (nuclear) |
-| People's Liberation Army Navy | Type 054A frigate: towed array and variable-depth sonar, Yu-7 torpedoes, Yu-8, Type 87 rockets | Type 093 (nuclear) |
+| People's Liberation Army Navy | Jiangkai II-class frigate: towed array and variable-depth sonar, Yu-7 torpedoes, Yu-8, Type 87 rockets | Shang-class (nuclear) |
 
 ### Your opponent
 After your navy, choose who you are fighting: any other navy, or the **fictional opposing force** (Leviathan, Whisper, Mako and Minnow, the original boats). A real opponent fields only the kinds of submarine it actually operates, and enemy warships in submarine missions use its real classes.
@@ -30,9 +30,9 @@ After your navy, choose who you are fighting: any other navy, or the **fictional
 | Australia | none | Collins-class | none | Anzac-class frigates |
 | Canada | none | Victoria-class | none | Halifax-class frigates |
 | Russia | Borei-class | Kilo-class (Project 636.3) | Yasen-class | Udaloy-class destroyer, Steregushchiy-class corvette |
-| China | Type 094 (Jin-class) | Type 039A (Yuan-class) | Type 093 (Shang-class) | Type 054A frigate, Type 056A corvette |
+| China | Jin-class | Yuan-class | Shang-class | Jiangkai II-class frigate, Jiangdao-class corvette |
 
-Each real boat behaves like its kind of submarine (a boomer like Leviathan, a diesel boat like Whisper, an attack boat like Mako) but carries its real name and approximate submerged displacement, which sets its size and how strongly it echoes. Midget subs exist only in the fictional force. A campaign mission that calls for a kind of boat your opponent doesn't have uses the nearest kind it does. Silent Dawn, the secret defector, is always fictional.
+Chinese units go by their NATO reporting names (Jiangkai II is the Type 054A, Jiangdao the Type 056A, and Jin, Yuan and Shang the Type 094, 039A and 093). Each real boat behaves like its kind of submarine (a boomer like Leviathan, a diesel boat like Whisper, an attack boat like Mako) but carries its real name and approximate submerged displacement, which sets its size and how strongly it echoes. Midget subs exist only in the fictional force. A campaign mission that calls for a kind of boat your opponent doesn't have uses the nearest kind it does. Silent Dawn, the secret defector, is always fictional.
 
 Platforms:
 - **Task force (classic)**: the original all-seeing ASW commander with sonobuoys and depth-charge attack runs. Its campaign is Fleet ASW.
