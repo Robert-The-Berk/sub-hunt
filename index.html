@@ -401,7 +401,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             <li><b>Thermal layer</b>: the ocean has a layer that bends sound. Each buoy is set shallow or deep (key D). Across the layer, passive buoys hear only about a third as well, and active pings reach only 6 nmi with a weaker echo. Every active return reports whether the contact is above or below the layer. The sub picks a side and may slip across the layer when it is pinged, and a nearby buoy may hear its hull pop as it changes depth. Shallow buoys hear the convoy loudly; deep ones much less.</li>
             <li><b>Listen</b>: the log doesn't tell you what a passive contact is. Press ▶ on a contact, or <b>Listen</b> under the waterfall, and use your ears. A submarine's screws thump in a steady rhythm with a machinery hum (faster boat, faster beat); a merchant ship churns slower and deeper; a decoy is a flat hiss with no rhythm; whales moan and sweep; a sperm whale clicks slowly; dolphins whistle and buzz; shrimp crackle. Weak contacts sit low in the sea noise. If you play without sound, switch on <i>Describe sounds in text</i>.</li>
             <li><b>Mission types</b>: <i>Convoy escort</i> protects the convoy while the sub runs west. <i>Barrier patrol</i> has no convoy: the sub starts in the west and tries to cross the barrier line on the east edge. <i>Time strike</i> has no convoy and a turn limit: sink the sub before the clock runs out (turns left show in the Watch panel and count toward your score).</li>
-            <li><b>Hunter-killer</b>: you are dived in SSN Trident (teal), so there is no surface picture: neutral ships, sea life, the enemy sub and <b>two enemy warships hunting you</b> are all just sounds until the hunt ends. Plot bearings as you move to work out where things are. <i>Ping</i> (key 1, 4 uses) gives range and depth, but everyone hears it. The hunters (H1, a frigate escorting the sub: fast bright screws and a turbine whine; H2, a corvette sweeping between you: a buzzing diesel beat) listen for Trident on passive sonar every turn and ping every few turns. They are unknown contacts until one goes active: then Trident designates it, labels its contacts and draws its bearings in red. If one hears or pings you it speeds up and comes for you, pinging every turn, and depth-charges Trident if it gets over her. Stay deep and quiet; Flank speed, pings and torpedo launches give you away. Torpedoes home on whatever they find first: the sub wins the mission, a hunter is a bonus, a neutral is a diplomatic incident. Set them deep to ignore surface ships. <i>Vector sub</i> (key 3) sets a waypoint at the chosen depth and Quiet or Flank speed; orders are free and she moves each turn. Her towed sonar is the "SSN" tab on the waterfall, and it goes half-deaf at Flank. <i>Fire torpedo</i> (key 5) aims at a point within 28 nmi: the torpedo runs out, switches on there and homes on anything within 5 nmi ahead, best at the depth you set; decoys can seduce it. The enemy can hear Trident (much more at Flank), evades when it does, and may shoot back if you are close: noisemakers and Flank speed help you dodge. You lose if Trident is sunk or you run out of torpedoes.</li>
+            <li><b>Hunter-killer</b>: you are dived in SSN Trident (teal), so there is no surface picture: neutral ships, sea life, the enemy sub and <b>two enemy warships hunting you</b> are all just sounds until the hunt ends. Plot bearings as you move to work out where things are. <i>Ping</i> (key 1, as often as you like) gives range and depth, but everyone hears it, and the hunters come for you. The hunters (H1, a frigate escorting the sub: fast bright screws and a turbine whine; H2, a corvette sweeping between you: a buzzing diesel beat) listen for Trident on passive sonar every turn and ping every few turns. They are unknown contacts until one goes active: then Trident designates it, labels its contacts and draws its bearings in red. If one hears or pings you it speeds up and comes for you, pinging every turn, and depth-charges Trident if it gets over her. Stay deep and quiet; Flank speed, pings and torpedo launches give you away. Torpedoes home on whatever they find first: the sub wins the mission, a hunter is a bonus, a neutral is a diplomatic incident. Set them deep to ignore surface ships. <i>Vector sub</i> (key 3) sets a waypoint at the chosen depth and Quiet or Flank speed; orders are free and she moves each turn. Her towed sonar is the "SSN" tab on the waterfall, and it goes half-deaf at Flank. <i>Fire torpedo</i> (key 5) aims at a point within 28 nmi: the torpedo runs out, switches on there and homes on anything within 5 nmi ahead, best at the depth you set; decoys can seduce it. The enemy can hear Trident (much more at Flank), evades when it does, and may shoot back if you are close: noisemakers and Flank speed help you dodge. You lose if Trident is sunk or you run out of torpedoes.</li>
             <li><b>Neutral ships</b> (grey outlined hulls): fishing trawlers wander and stop to fish, and neutral freighters cross the area. They are loud, so buoys log them as contacts, and a trawler's diesel beats close to a slow sub's screws: listen for its rattle, wandering tempo and winch clanks. The sub hides under them, where their noise masks it. A charge that catches a neutral is a diplomatic incident (−600 points); a second gets you relieved of command. The aiming box turns amber when a neutral is inside it.</li>
             <li><b>Sea life</b>: whales, dolphins and snapping shrimp make noise too. Each sounds different in the log and looks different on the waterfall: whale song comes and goes in broad bands, dolphins flicker and move fast, shrimp crackle steadily near rocks, and a sperm whale clicks in a broken line. Whales can even return an echo. With Ears on watch, they name them.</li>
             <li><b>Decoys</b>: when a ping catches it or a charge lands close, the sub may drop a noisemaker and creep away deep and slow. A decoy echoes like a hull, but passive buoys hear broadband noise with no blade rate, its waterfall trace is broad and smeared, and it barely moves. A short mechanical transient on a buoy can mean one was just launched.</li>
@@ -412,7 +412,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             <li><b>Plot pencil</b> (key 4): mark where you think the sub is and draw its likely course. It's free and doesn't use a turn. Guess marks show the turn you made them, so a row of them traces a course.</li>
             <li>Every action takes one turn. After each turn the sub moves.</li>
             <li><b>Debrief</b>: each hunt is scored for sinking the sub, ships saved, speed and gear left over, with bonuses for using few active buoys and for not wasting charges on decoys. Up to 3 stars, and your best score for each target is saved.</li>
-            <li><b>Campaigns</b>: <i>Fleet ASW</i> and <i>Silent Service</i> (pick one in the Campaign panel). Fleet ASW is five missions drawing from one supply pool. Gear you don't use goes back in the pool, and each win adds a small resupply. You can retry a failed mission, but the gear you spent is gone. Run out of depth charges and the campaign is over. Silent Service is four hunter-killer missions in SSN Trident against a growing screen of hunters (one corvette, then a frigate, then both, then a frigate and two corvettes), drawing torpedoes and pings from a pool of 12 each; run out of torpedoes and it is over.</li>
+            <li><b>Campaigns</b>: <i>Fleet ASW</i> and <i>Silent Service</i> (pick one in the Campaign panel). Fleet ASW is five missions drawing from one supply pool. Gear you don't use goes back in the pool, and each win adds a small resupply. You can retry a failed mission, but the gear you spent is gone. Run out of depth charges and the campaign is over. Silent Service is four hunter-killer missions in SSN Trident against a growing screen of hunters (one corvette, then a frigate, then both, then a frigate and two corvettes), drawing torpedoes from a pool of 12; run out of torpedoes and it is over.</li>
             <li><b>Service record</b>: earn medals for how you win, how you protect the convoy and how well you know the sea. Medals promote you, and promotions unlock new lighting for the plotting table. Some medals are secret.</li>
             <li>When the hunt ends you can watch a replay of the sub's course, your buoys and every contact, turn by turn.</li>
           </ul>
@@ -468,7 +468,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     corvette: { cls: 'corvette', role: 'sweep', tons: 1200, spd: 1.1, dash: 1.6, pingEvery: 5, sig: 'corvette', desc: 'Busy, buzzing diesel beat, faster than a trawler.' }
   };
   const DEFAULT_HUNTERS = ['frigate', 'corvette'];
-  const HUNT = { hearR: 18, detR: 6, passR: 9, prosecute: 5, passK: 1.0 }, OWN_PINGS = 4;
+  const HUNT = { hearR: 18, detR: 6, passR: 9, prosecute: 5, passK: 1.0 };
   const FT_SPD = 3, FT_RANGE = 14, FT_ACQ = 2.5, FT_RUN = 20, FT_HIT = 0.85, HEAR_OWN_R = 10;
   // attack run: lethal radius and ratings are in squares (1 square = 2 nmi)
   const KILL_R = 0.9, ATK_TIME = 8000, ATK_SEEN = 0.6, ATK_SPAN = 3;
@@ -491,8 +491,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   const CAMPS = {
     fleet: { name: 'Fleet ASW', missions: CAMPAIGN, pool: { a: 18, p: 26, c: 18 }, resupply: { a: 2, p: 3, c: 2 }, max: { a: 6, p: 8, c: 6 },
       labels: { a: 'active', p: 'passive', c: 'charges' }, vital: 'c', save: 'subhunt.campaign', best: 'subhunt.campbest' },
-    silent: { name: 'Silent Service', missions: SILENT, pool: { t: 12, g: 12 }, resupply: { t: 2, g: 1 }, max: { t: 4, g: 4 },
-      labels: { t: 'torpedoes', g: 'pings' }, vital: 't', save: 'subhunt.campaign.silent', best: 'subhunt.campbest.silent' }
+    silent: { name: 'Silent Service', missions: SILENT, pool: { t: 12 }, resupply: { t: 2 }, max: { t: 4 },
+      labels: { t: 'torpedoes' }, vital: 't', save: 'subhunt.campaign.silent', best: 'subhunt.campbest.silent' }
   };
   const poolText = (C2, o) => Object.keys(C2.labels).map(k => `${o[k]} ${C2.labels[k]}`).join(', ');
   const MISSIONS = [
@@ -745,7 +745,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       let ox, oy;
       do { ox = 8 + rand() * 7; oy = 3 + rand() * (ROWS - 6); } while (rocks.has(key(Math.round(ox), Math.round(oy))));
       S.own = { name: OWN.name, x: ox, y: oy, deep: false, wp: null, speed: 'quiet', st: 'ok', own: true, heading: Math.PI, grt: 0 };
-      S.hk = true; S.ownTorps = hkLoad ? hkLoad.t : OWN.torps; S.ownCM = OWN.cm; S.ftorps = []; S.ftFired = 0; S.ownHeard = false; S.opings = hkLoad ? hkLoad.g : OWN_PINGS;
+      S.hk = true; S.ownTorps = hkLoad ? hkLoad.t : OWN.torps; S.ownCM = OWN.cm; S.ftorps = []; S.ftFired = 0; S.ownHeard = false;
       S.hunters = (cfg.hunters || DEFAULT_HUNTERS).map((k, i) => Object.assign({ id: 'H' + (i + 1) }, HUNTER_CLASSES[k])).map(H => {
         let x, y;
         do {
@@ -836,10 +836,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       log(`${OWN.name}: new course for ${gridName(c)}, ${buoyDeep ? 'deep' : 'shallow'}, ${ownSpeed} speed.`, 'phos');
       updateUI(); render(); return;
     }
-    if (kind === 'oping') {
-      if (!S.own || S.own.st !== 'ok') return;
-      if (S.opings <= 0) return flash('No pings left. Listen instead.');
-    }
+    if (kind === 'oping' && (!S.own || S.own.st !== 'ok')) return;
     if (kind === 'torp') {
       if (!S.own || S.own.st !== 'ok') return;
       if (S.ownTorps <= 0) return flash('No torpedoes left.');
@@ -873,7 +870,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     } else if (kind === 'torp') {
       fireTorp(c);
     } else if (kind === 'oping') {
-      S.opings--; S.pendingOPing = true;
+      S.pendingOPing = true;
       log(`${OWN.name}: one ping, active sonar transmitting.`, 'amber');
     } else if (kind === 'charge') {
       S.charges--;
@@ -1265,7 +1262,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           log(`${b.id}: contact bearing ${deg(ang)}°, ${strength}.${describe ? ' ' + screws(sub.spd) : ''}`, 'phos', sd);
           heard.push(sd);
           contact();
-          if (S.ivanNow && !S.ivanSaid) { S.ivanSaid = true; log('Ears: Conn, sonar! Contact is turning hard, clearing its baffles!', 'quote'); }
+          if (S.ivanNow && !S.ivanSaid) { S.ivanSaid = true; log('Ears: Conn, sonar! Crazy Ivan! Contact is turning hard to clear its baffles.', 'quote'); }
           if (S.tid === 'october' && !S.octSaid) { S.octSaid = true; log('Ears: The computer calls it background noise. I don’t buy it. That’s a machine, running very quiet.', 'quote'); }
         }
       }
@@ -1889,7 +1886,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const C2 = CM();
     if (S.camp != null && S.campId === campId && camp && camp.stage === S.camp && !camp.done) {
       // return unused gear to the pool, resupply on a win
-      const left = S.hk ? { t: S.ownTorps, g: S.opings } : { a: S.activeLeft, p: S.buoysLeft, c: S.charges };
+      const left = S.hk ? { t: S.ownTorps } : { a: S.activeLeft, p: S.buoysLeft, c: S.charges };
       Object.keys(left).forEach(k => { if (k in camp.pool) camp.pool[k] += left[k]; });
       const cp = document.createElement('p'); cp.className = 'ach';
       if (result === 'win') {
@@ -1968,7 +1965,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { id: 'firstfish', g: '➶', name: 'First Fish', desc: 'In a hunter-killer mission, sink the sub with your first torpedo.' },
     { id: 'escort', g: '⚔', name: 'Escort Killer', desc: 'In a hunter-killer mission, sink one of the enemy warships hunting you.' },
     { id: 'bullseye', g: '◉', name: 'Bullseye', desc: 'Sink the sub with a Bullseye-rated attack.' },
-    { id: 'ivan', g: '↻', name: 'Caught Turning', desc: 'Sink the sub in the middle of a baffle-clearing turn.', secret: true },
+    { id: 'ivan', g: '↻', name: 'Crazy Ivan', desc: 'Sink the sub in the middle of a Crazy Ivan.', secret: true },
     { id: 'october', g: 'D', name: 'Safe Harbour', desc: 'Find Silent Dawn.', secret: true }
   ];
   const RANKS = [[0, 'Ensign'], [2, 'Lieutenant (jg)'], [5, 'Lieutenant'], [9, 'Lieutenant Commander'], [13, 'Commander'], [18, 'Captain'], [23, 'Commodore']];
@@ -2209,7 +2206,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     $('#s-convoy').textContent = S.ships.length ? S.ships.filter(s => s.st !== 'sunk').length + '/' + S.ships.length : '–';
     $('#s-last').textContent = S.lastContact == null ? '–' : 'T' + S.lastContact;
     $('#n-buoy').textContent = S.buoysLeft;
-    $('#n-ping').textContent = S.hk ? S.opings : S.activeLeft;
+    $('#n-ping').textContent = S.hk ? '' : S.activeLeft;
     $('#n-charge').textContent = S.charges;
     if (S.hk) $('#n-torp').textContent = S.ownTorps;
     renderLog();
