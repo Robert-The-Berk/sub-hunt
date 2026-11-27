@@ -245,7 +245,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <div class="overlay" id="overlay" hidden><div class="box" id="overlayBox"></div></div>
       </div>
       <div class="tools">
-        <button class="tool ping" id="m-ping" aria-pressed="true" title="Give me a ping, Vasili."><span class="k">1</span>Active buoy <span class="n" id="n-ping">6</span></button>
+        <button class="tool ping" id="m-ping" aria-pressed="true" title="Give me a ping, Vasili."><span class="k">1</span><span id="ping-label">Active buoy</span> <span class="n" id="n-ping">6</span></button>
         <button class="tool buoy" id="m-buoy" aria-pressed="false"><span class="k">2</span>Passive buoy <span class="n" id="n-buoy">8</span></button>
         <button class="tool charge" id="m-charge" aria-pressed="false"><span class="k">3</span><span id="charge-label">Depth charge</span> <span class="n" id="n-charge">6</span></button>
         <button class="tool vector" id="m-vector" aria-pressed="false" hidden><span class="k">3</span>Vector</button>
@@ -383,7 +383,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             <li><b>Thermal layer</b>: the ocean has a layer that bends sound. Each buoy is set shallow or deep (key D). Across the layer, passive buoys hear only about a third as well, and active pings reach only 6 nmi with a weaker echo. Every active return reports whether the contact is above or below the layer. The sub picks a side and may slip across the layer when it is pinged, and a nearby buoy may hear its hull pop as it changes depth. Shallow buoys hear the convoy loudly; deep ones much less.</li>
             <li><b>Listen</b>: the log doesn't tell you what a passive contact is. Press ▶ on a contact, or <b>Listen</b> under the waterfall, and use your ears. A submarine's screws thump in a steady rhythm with a machinery hum (faster boat, faster beat); a merchant ship churns slower and deeper; a decoy is a flat hiss with no rhythm; whales moan and sweep; a sperm whale clicks slowly; dolphins whistle and buzz; shrimp crackle. Weak contacts sit low in the sea noise. If you play without sound, switch on <i>Describe sounds in text</i>.</li>
             <li><b>Mission types</b>: <i>Convoy escort</i> protects the convoy while the sub runs west. <i>Barrier patrol</i> has no convoy: the sub starts in the west and tries to cross the barrier line on the east edge. <i>Time strike</i> has no convoy and a turn limit: sink the sub before the clock runs out (turns left show in the Watch panel and count toward your score).</li>
-            <li><b>Hunter-killer</b>: no depth charges. You command SSN Trident (teal). <i>Vector sub</i> (key 3) sets a waypoint at the chosen depth and Quiet or Flank speed; orders are free and she moves each turn. Her towed sonar is the "SSN" tab on the waterfall, and it goes half-deaf at Flank. <i>Fire torpedo</i> (key 5) aims at a point within 28 nmi: the torpedo runs out, switches on there and homes on anything within 5 nmi ahead, best at the depth you set; decoys can seduce it. The enemy can hear Trident (much more at Flank), evades when it does, and may shoot back if you are close: noisemakers and Flank speed help you dodge. You lose if Trident is sunk or you run out of torpedoes.</li>
+            <li><b>Hunter-killer</b>: you are dived in SSN Trident (teal), so there is no surface picture: neutral ships, sea life, the enemy sub and its <b>frigate escort</b> are all just sounds until the hunt ends. Plot bearings as you move to work out where things are. <i>Ping</i> (key 1, 4 uses) gives range and depth, but everyone hears it. The frigate sounds like fast, bright twin screws with a turbine whine, transmits on active sonar every few turns (you hear it), and runs in to depth-charge Trident if it finds her; stay deep and quiet. Torpedoes home on whatever they find first: the sub wins the mission, the frigate is a bonus, a neutral is a diplomatic incident. Set them deep to ignore surface ships. <i>Vector sub</i> (key 3) sets a waypoint at the chosen depth and Quiet or Flank speed; orders are free and she moves each turn. Her towed sonar is the "SSN" tab on the waterfall, and it goes half-deaf at Flank. <i>Fire torpedo</i> (key 5) aims at a point within 28 nmi: the torpedo runs out, switches on there and homes on anything within 5 nmi ahead, best at the depth you set; decoys can seduce it. The enemy can hear Trident (much more at Flank), evades when it does, and may shoot back if you are close: noisemakers and Flank speed help you dodge. You lose if Trident is sunk or you run out of torpedoes.</li>
             <li><b>Neutral ships</b> (grey outlined hulls): fishing trawlers wander and stop to fish, and neutral freighters cross the area. They are loud, so buoys log them as contacts, and a trawler's diesel beats close to a slow sub's screws: listen for its rattle, wandering tempo and winch clanks. The sub hides under them, where their noise masks it. A charge that catches a neutral is a diplomatic incident (−600 points); a second gets you relieved of command. The aiming box turns amber when a neutral is inside it.</li>
             <li><b>Sea life</b>: whales, dolphins and snapping shrimp make noise too. Each sounds different in the log and looks different on the waterfall: whale song comes and goes in broad bands, dolphins flicker and move fast, shrimp crackle steadily near rocks, and a sperm whale clicks in a broken line. Whales can even return an echo. With Jonesy on watch, he names them.</li>
             <li><b>Decoys</b>: when a ping catches it or a charge lands close, the sub may drop a noisemaker and creep away deep and slow. A decoy echoes like a hull, but passive buoys hear broadband noise with no blade rate, its waterfall trace is broad and smeared, and it barely moves. A short mechanical transient on a buoy can mean one was just launched.</li>
@@ -444,6 +444,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   const NEUTRAL_HIT = 600, CLEAR_R = 3;
   // hunter-killer: your submarine. Speeds in squares a turn; noise is how loud it is to the enemy.
   const OWN = { name: 'SSN Trident', quiet: { spd: 0.8, noise: 0.12 }, flank: { spd: 1.6, noise: 0.55 }, torps: 4, cm: 2 };
+  const FRIGATE = { name: 'Enemy frigate', tons: 3500, spd: 1.0, dash: 1.5, pingEvery: 3, hearR: 18, detR: 6 }, OWN_PINGS = 4;
   const FT_SPD = 3, FT_RANGE = 14, FT_ACQ = 2.5, FT_RUN = 20, FT_HIT = 0.85, HEAR_OWN_R = 10;
   // attack run: lethal radius and ratings are in squares (1 square = 2 nmi)
   const KILL_R = 0.9, ATK_TIME = 8000, ATK_SEEN = 0.6, ATK_SPAN = 3;
@@ -587,6 +588,20 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       for (let t = t0; t < t0 + dur; t += 1 / br) { g.gain.setValueAtTime(v * 0.2, t); g.gain.linearRampToValueAtTime(v * 2.4, t + 0.2 / br); g.gain.exponentialRampToValueAtTime(v * 0.2, t + 0.85 / br); }
       osc(ac, gainNode(ac, out, v * 0.12), t0, dur, 'sine', 50);
     },
+    // warship: fast, bright twin screws and a turbine whine
+    frigate(ac, out, t0, dur, v) {
+      const g = gainNode(ac, out, 0), br = 12;
+      noise(ac, g, t0, dur, 'bandpass', 1400, 0.9);
+      for (let t = t0; t < t0 + dur; t += 1 / br) { g.gain.setValueAtTime(v * 0.25, t); g.gain.linearRampToValueAtTime(v * 1.5, t + 0.15 / br); g.gain.exponentialRampToValueAtTime(v * 0.25, t + 0.7 / br); }
+      osc(ac, gainNode(ac, out, v * 0.09), t0, dur, 'sine', 1320);
+      osc(ac, gainNode(ac, out, v * 0.05), t0, dur, 'sine', 2640);
+    },
+    // someone else's active sonar: a hard ping and its reverberation
+    xping(ac, out, t0, dur, v) {
+      const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v * 0.5, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.1); g.connect(out);
+      osc(ac, g, t0, 1.1, 'sine', 3500);
+      noise(ac, gainNode(ac, out, v * 0.05), t0 + 0.1, 1.2, 'bandpass', 3500, 3);
+    },
     // fishing trawler: a diesel beat close to a slow sub's, but brighter and rattly, the tempo wanders, and the winch clanks
     trawler(ac, out, t0, dur, v) {
       const g = gainNode(ac, out, 0);
@@ -659,7 +674,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (!cfg || cfg instanceof Event) cfg = { mission: $('#mission').value, mtype: $('#mtype').value };
     const mission = cfg.mission;
     let load = cfg.loadout || { a: ACTIVE_BUOYS, p: BUOYS, c: CHARGES };
-    if (cfg.mtype === 'hk' && !cfg.loadout) load = { a: 3, p: 4, c: 0 };
+    if (cfg.mtype === 'hk' && !cfg.loadout) load = { a: 0, p: 0, c: 0 };
     let mtype = cfg.mtype || 'convoy', MT = MTYPES[mtype];
     let tid = mission, hidden = false;
     if (mission === 'october' && !unlocked) tid = 'leviathan';
@@ -684,7 +699,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       let ox, oy;
       do { ox = 8 + rand() * 7; oy = 3 + rand() * (ROWS - 6); } while (rocks.has(key(Math.round(ox), Math.round(oy))));
       S.own = { name: OWN.name, x: ox, y: oy, deep: false, wp: null, speed: 'quiet', st: 'ok', own: true, heading: Math.PI, grt: 0 };
-      S.hk = true; S.ownTorps = OWN.torps; S.ownCM = OWN.cm; S.ftorps = []; S.ftFired = 0; S.ownHeard = false;
+      S.hk = true; S.ownTorps = OWN.torps; S.ownCM = OWN.cm; S.ftorps = []; S.ftFired = 0; S.ownHeard = false; S.opings = OWN_PINGS;
+      let fx, fy;
+      do { fx = Math.max(1, Math.min(COLS - 2, sx - 2 - rand() * 3)); fy = Math.max(1, Math.min(ROWS - 2, sy + (rand() < 0.5 ? -3 : 3))); } while (rocks.has(key(Math.round(fx), Math.round(fy))));
+      S.frigate = { name: FRIGATE.name, x: fx, y: fy, dx: -1, dy: 0, st: 'ok', deep: false, pingCool: 1 + Math.floor(rand() * FRIGATE.pingEvery), hunt: null, cool: 0 };
       S.buoys.push({ x: ox, y: oy, id: 'SSN', kind: 'passive', born: 0, wf: [], deep: false, own: true });
     }
     stopReplay();
@@ -699,6 +717,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       hk: 'Command a friendly attack submarine: vector her into position, get a firing solution and put a torpedo into the enemy.'
     }[S.mtype] || '';
     $('#m-charge').hidden = !!S.hk; $('#m-vector').hidden = !S.hk; $('#m-torp').hidden = !S.hk;
+    $('#m-buoy').hidden = !!S.hk;
+    $('#ping-label').textContent = S.hk ? 'Ping' : 'Active buoy';
+    if (S.hk) setMode('vector');
     if (S.camp != null) {
       const m = CAMPAIGN[S.camp];
       log(`Campaign mission ${S.camp + 1} of ${CAMPAIGN.length}: ${m.name}. Loadout: ${load.a} active, ${load.p} passive, ${load.c} charges.`, 'quote');
@@ -712,11 +733,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       log(`Intel: a ${T.cls.toLowerCase()} is heading ${S.dir < 0 ? 'west' : 'east'} for the line. Sink it before it gets there.`, 'dim');
     }
     if (mtype === 'barrier') log('Barrier patrol: no convoy today. The sub is coming from the west and trying to cross the barrier line on the east edge. Stop it.', 'quote');
-    if (S.hk) log(`Hunter-killer: you have ${OWN.name} at ${gridName(S.own)}, ${OWN.torps} torpedoes and a patrol aircraft's buoys. Vector her into position and sink the sub before it gets west.`, 'quote');
+    if (S.hk) log(`Hunter-killer: you have ${OWN.name} at ${gridName(S.own)} with ${OWN.torps} torpedoes. You are dived: no surface picture, only what her sonar hears. The enemy sub has a frigate escort. Sink the sub before it gets west.`, 'quote');
     if (mtype === 'strike') log(`Time strike: the sub is moving to a launch position. You have ${S.limit} turns to sink it.`, 'quote');
     log('Bathy: strong thermal layer today. Set each buoy shallow or deep; a sub on the far side of the layer is much harder to hear or ping.', 'dim');
     if (ships.length) log(`Convoy of ${ships.length} ships sailing east along row ${lane + 1}. The sub will go after them. Keep them afloat.`, 'dim');
-    setMode('ping');
+    setMode(S.hk ? 'vector' : 'ping');
     snapshot();
     updateUI(); render();
   }
@@ -762,6 +783,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       log(`${OWN.name}: new course for ${gridName(c)}, ${buoyDeep ? 'deep' : 'shallow'}, ${ownSpeed} speed.`, 'phos');
       updateUI(); render(); return;
     }
+    if (kind === 'oping') {
+      if (!S.own || S.own.st !== 'ok') return;
+      if (S.opings <= 0) return flash('No pings left. Listen instead.');
+    }
     if (kind === 'torp') {
       if (!S.own || S.own.st !== 'ok') return;
       if (S.ownTorps <= 0) return flash('No torpedoes left.');
@@ -794,18 +819,21 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       tone(520, 0.25, 0.08);
     } else if (kind === 'torp') {
       fireTorp(c);
+    } else if (kind === 'oping') {
+      S.opings--; S.pendingOPing = true;
+      log(`${OWN.name}: one ping, active sonar transmitting.`, 'amber');
     } else if (kind === 'charge') {
       S.charges--;
       if (S.tid === 'october') S.pendingCharge = { x: c.x, y: c.y, deep: buoyDeep };
       else S.attackCell = { x: c.x, y: c.y, sub0: { x: S.sub.x, y: S.sub.y }, trail0: S.trail.length };
       tone(420, 0.2, 0.05, 0, 'triangle');
     } else {
-      log('Holding position. All buoys listening.', 'dim');
+      log(S.hk ? 'Holding course. Sonar listening.' : 'Holding position. All buoys listening.', 'dim');
     }
 
     moveConvoy();
     moveSub();
-    if (S.hk) moveOwn();
+    if (S.hk) { moveOwn(); moveFrigate(); }
     moveDecoys();
     moveCritters();
     moveNeutrals();
@@ -823,6 +851,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (S.hk && !S.over) { runFTorps(); if (!S.over) hearOwn(); }
     if (!S.over) runTorps();
     if (!S.over) { listen(); pingAll(); }
+    if (!S.over && S.pendingOPing) { S.pendingOPing = false; ownPing(); }
     if (S.alert > 0) S.alert--;
     if (!S.over && S.limit && S.turn >= S.limit) end('lose', `Time is up. The ${S.hidden ? 'unknown contact' : S.T.name} reached its launch position on turn ${S.turn}.`, 'time');
     finish();
@@ -835,6 +864,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       sub: [S.sub.x, S.sub.y],
       ships: S.ships.map(s => ({ name: s.name, x: s.x, y: s.y, st: s.st, grt: s.grt })),
       torps: S.torps.map(t => ({ x: t.x, y: t.y, trail: t.trail.slice() })),
+      frigate: S.frigate ? { x: S.frigate.x, y: S.frigate.y, dx: S.frigate.dx, dy: S.frigate.dy, st: S.frigate.st } : null,
       own: S.own ? { name: S.own.name, x: S.own.x, y: S.own.y, deep: S.own.deep, st: S.own.st, heading: S.own.heading, speed: S.own.speed, wp: null } : null,
       ftorps: (S.ftorps || []).map(t => ({ id: t.id, x: t.x, y: t.y, trail: t.trail.slice(), searching: t.searching, aim: t.aim })),
       decoys: S.decoys.map(d => ({ x: d.x, y: d.y })),
@@ -1220,6 +1250,20 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         heard.push(sd);
         contact();
       });
+      const fr = S.frigate;
+      if (fr && fr.st === 'ok') {
+        const dn = Math.hypot(fr.x - b.x, fr.y - b.y), R = PASSIVE_R + 4;
+        const pn = dn > R ? 0 : 0.85 * (b.deep ? DEEP_SHIP + 0.2 : 1) * (1 - dn / R) * (b.own && S.own.speed === 'flank' ? 0.5 : 1);
+        b.nLast = b.nLast || {};
+        if (pn > 0 && S.turn - (b.nLast.fr ?? -99) >= 3 && rand() < pn * 0.6) {
+          b.nLast.fr = S.turn;
+          const errDeg = 5 + 10 * (1 - Math.min(1, pn)), ang = brgTo(b, fr.x, fr.y) + gauss() * errDeg * Math.PI / 180;
+          addMark({ k: 'brg', x: b.x, y: b.y, ang, err: errDeg * 1.6 * Math.PI / 180 });
+          const sd = { k: 'frigate', lvl: Math.min(1, pn) };
+          log(`${b.id}: contact bearing ${deg(ang)}°, ${pn > 0.6 ? 'strong' : pn > 0.3 ? 'moderate' : 'weak'}.${describe ? ' Fast, bright twin screws and a turbine whine.' : ''}`, 'phos', sd);
+          heard.push(sd); contact();
+        }
+      }
       S.critters.forEach(cr => {
         if (!cr.vocal) return;
         const dc = Math.hypot(cr.x - b.x, cr.y - b.y);
@@ -1293,6 +1337,69 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     spook(o.x, o.y, 3);
     if (d <= 6 && S.subTorps > 0 && S.cool <= 0 && rand() < S.T.aggr + 0.25) launch(o);
   }
+  // Trident's own active sonar: range and depth like a buoy, but everyone hears it
+  function ownPing() {
+    const o = S.own, sub = S.sub, b = { x: o.x, y: o.y, deep: o.deep, id: 'SSN' };
+    S.pings++;
+    anims.push({ k: 'ping', x: o.x, y: o.y, t0: performance.now() }); tone(1450, 1.1, 0.22);
+    const ret = (x, y, deep, txt, surface) => {
+      const d = Math.hypot(x - o.x, y - o.y), sl = surface ? !o.deep : same(b, deep);
+      if (d > (sl ? ACTIVE_R : ACTIVE_X)) return false;
+      const r = Math.round(d);
+      addMark({ k: 'ret', x: o.x, y: o.y, r, deep: surface ? null : deep, surface });
+      log(`SSN: return at range ${r * NM} nmi, ${txt}, ${surface ? 'at the surface' : 'contact ' + (deep ? 'below' : 'above') + ' the layer'}.`, 'amber');
+      contact(); return true;
+    };
+    let any = false;
+    if (rand() < S.T.activeP) any = ret(sub.x, sub.y, sub.deep, ['', 'very faint echo', 'small echo', 'solid echo', 'big, hard echo'][S.T.sizeN]) || any;
+    S.decoys.forEach(q => { if (rand() < DECOY_ECHO) any = ret(q.x, q.y, q.deep, ['', 'very faint echo', 'small echo', 'solid echo', 'big, hard echo'][S.T.sizeN]) || any; });
+    S.critters.forEach(cr => { if (cr.echo && rand() < cr.echo) any = ret(cr.x, cr.y, cr.deep, cr.echoTxt) || any; });
+    S.neutrals.forEach(n => { if (n.st !== 'gone' && rand() < 0.8) any = ret(n.x, n.y, false, 'hull echo', true) || any; });
+    if (S.frigate && S.frigate.st === 'ok' && rand() < 0.85) any = ret(S.frigate.x, S.frigate.y, false, 'hull echo', true) || any;
+    if (!any) log('SSN: ping, no return.', 'dim');
+    // everyone hears a ping
+    S.ownHeard = true;
+    if (Math.hypot(sub.x - o.x, sub.y - o.y) <= COUNTER_R + 4) spook(o.x, o.y, 3);
+    const f = S.frigate;
+    if (f && f.st === 'ok' && Math.hypot(f.x - o.x, f.y - o.y) <= FRIGATE.hearR) { f.hunt = { x: o.x, y: o.y, until: S.turn + 5 }; log('SSN: the frigate will have heard that.', 'quote'); }
+  }
+  // the escort keeps near the sub, pings every few turns, and runs in on Trident if it finds her
+  function moveFrigate() {
+    const f = S.frigate, o = S.own, sub = S.sub;
+    if (!f || f.st !== 'ok') return;
+    if (f.hunt && S.turn > f.hunt.until) f.hunt = null;
+    const tgt = f.hunt ? f.hunt : { x: Math.max(0, Math.min(COLS - 1, sub.x + S.dir * 3)), y: Math.max(0, Math.min(ROWS - 1, sub.y + (f.y > sub.y ? 2.5 : -2.5))) };
+    const dx = tgt.x - f.x, dy = tgt.y - f.y, d = Math.hypot(dx, dy), sp = Math.min(d, f.hunt ? FRIGATE.dash : FRIGATE.spd);
+    if (d > 0.05) {
+      const a0 = Math.atan2(dy, dx), a = [0, 0.5, -0.5, 1, -1].map(k => a0 + k).find(a => !S.rocks.has(key(Math.round(f.x + Math.cos(a) * sp), Math.round(f.y + Math.sin(a) * sp))));
+      if (a != null) { f.x += Math.cos(a) * sp; f.y += Math.sin(a) * sp; f.dx = Math.cos(a); f.dy = Math.sin(a); }
+    }
+    if (f.cool > 0) f.cool--;
+    // depth charge attack when it has run in over Trident
+    if (f.hunt && o.st === 'ok' && Math.hypot(o.x - f.x, o.y - f.y) <= 1.6 && f.cool <= 0) {
+      f.cool = 3;
+      anims.push({ k: 'boom', x: o.x, y: o.y, t0: performance.now() }); tone(55, 1.2, 0.5); tone(90, 0.6, 0.25, 0.05, 'triangle');
+      const p = (o.speed === 'flank' ? 0.2 : 0.3) * (o.deep ? 0.75 : 1);
+      if (rand() < p) { o.st = 'sunk'; log('Depth charges close aboard! Trident is badly holed.', 'red'); end('lose', `${OWN.name} was depth-charged by the enemy frigate at ${gridName(o)}.`, 'ownsunk'); return; }
+      log('Depth charges! Explosions all around, but Trident holds together. Get clear.', 'red');
+      f.hunt = { x: o.x, y: o.y, until: S.turn + 2 };
+    }
+    // active sonar every few turns: Trident hears it; a close, shallow Trident may be found
+    if (--f.pingCool <= 0) {
+      f.pingCool = FRIGATE.pingEvery;
+      const df = Math.hypot(f.x - o.x, f.y - o.y);
+      if (o.st === 'ok' && df <= FRIGATE.hearR) {
+        const ang = Math.atan2(f.x - o.x, -(f.y - o.y)) + gauss() * 4 * Math.PI / 180;
+        addMark({ k: 'brg', x: o.x, y: o.y, ang, err: 4 * Math.PI / 180, torp: true });
+        log(`SSN: active sonar transmission, bearing ${deg(ang)}°.`, 'red', { k: 'xping', lvl: Math.min(1, 1.2 - df / FRIGATE.hearR) });
+        if (autoplay) playSounds([{ k: 'xping', lvl: Math.min(1, 1.2 - df / FRIGATE.hearR) }], 1.6);
+        if (df <= FRIGATE.detR && rand() < (o.deep ? 0.35 : 0.7) * (1 - df / (FRIGATE.detR + 1)) * (o.speed === 'flank' ? 1.2 : 1)) {
+          f.hunt = { x: o.x, y: o.y, until: S.turn + 4 };
+          log('SSN: that ping found us. The frigate is turning toward, high speed.', 'quote');
+        }
+      }
+    }
+  }
   function fireTorp(c) {
     const o = S.own, n = ++S.ftFired;
     S.ownTorps--;
@@ -1322,6 +1429,22 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         // seduced by a decoy?
         const q = S.decoys.find(q => Math.hypot(q.x - t.x, q.y - t.y) <= FT_ACQ);
         const dsub = Math.hypot(sub.x - t.x, sub.y - t.y);
+        // surface ships: a shallow-set torpedo takes them readily, a deep one rarely; nearest first
+        const surf = [S.frigate, ...S.neutrals].filter(x => x && x.st === 'ok' && Math.hypot(x.x - t.x, x.y - t.y) <= FT_ACQ)
+          .sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
+        if (surf && (dsub > FT_ACQ || Math.hypot(surf.x - t.x, surf.y - t.y) < dsub) && rand() < (t.deep ? 0.25 : 0.9)) {
+          t.dead = true;
+          anims.push({ k: 'boom', x: surf.x, y: surf.y, t0: performance.now() }); tone(70, 1.4, 0.45);
+          if (surf === S.frigate) {
+            surf.st = 'sunk'; S.frigateSunk = true;
+            log(`${t.id} hit a surface ship… the frigate's screws have stopped. She is going down.`, 'red');
+          } else {
+            surf.st = 'hit'; S.neutralHits++;
+            log(`${t.id} hit a surface ship. It was the neutral ${surf.name}. Diplomatic incident.`, 'red');
+            if (S.neutralHits >= 2) end('lose', `${OWN.name} has torpedoed a second neutral ship, ${surf.name}. You have been relieved of command.`, 'roe');
+          }
+          return;
+        }
         const acq = dsub <= FT_ACQ && rand() < (t.deep === sub.deep ? 0.9 : 0.45);
         if (q && (!acq || rand() < 0.5)) {
           t.dead = true; S.decoys = S.decoys.filter(x => x !== q);
@@ -1461,6 +1584,14 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       src.push({ a: brgTo(b, n.x, n.y), amp, w: n.kind === 'trawler' ? 1 : 1.2, steady: n.kind === 'trawler' ? 0.8 : 0.95, jit: n.kind === 'trawler' ? 2 : 1 });
       mix.push({ k: n.kind === 'trawler' ? 'trawler' : 'ship', lvl: amp * 0.75 });
     });
+    if (S.frigate && S.frigate.st === 'ok') {
+      const f = S.frigate, d = Math.hypot(f.x - b.x, f.y - b.y);
+      if (d <= WF_SHIP_R) {
+        const amp = (0.14 + 0.55 * (1 - d / WF_SHIP_R)) * (b.deep ? DEEP_SHIP + 0.2 : 1);
+        src.push({ a: brgTo(b, f.x, f.y), amp, w: 0.9, steady: 0.95, jit: 1 });
+        mix.push({ k: 'frigate', lvl: amp * 0.8 });
+      }
+    }
     S.decoys.forEach(q => {
       const d = Math.hypot(q.x - b.x, q.y - b.y);
       if (d <= PASSIVE_R) {
@@ -1550,8 +1681,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           wctx.fillText('T' + t, w - 2, y + 1);
         }
       }
-      // neutral bearing ticks (grey), then friendly (white)
-      (V.neutrals || []).forEach(n => {
+      // neutral bearing ticks (grey), then friendly (white); none when dived
+      if (!(V.hk && !V.over)) (V.neutrals || []).forEach(n => {
         if (n.st !== 'ok' || n.x < 0 || n.x > COLS || n.y < 0 || n.y > ROWS) return;
         const x = brgTo(b, n.x, n.y) / (Math.PI * 2) * w;
         wctx.fillStyle = rgba(C.muted, 0.9); wctx.beginPath(); wctx.moveTo(x, WF_TOP); wctx.lineTo(x - 3, 1); wctx.lineTo(x + 3, 1); wctx.closePath(); wctx.fill();
@@ -1651,7 +1782,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const tv = document.createElement('span'); tv.className = 'tot v'; tv.textContent = sc.total.toLocaleString();
     tbl.append(tk, tv);
     box.append(st, tbl);
-    const sunkT = result === 'win' && !oct ? T.tons : 0, lostT = S.ships.filter(x => x.st === 'sunk').reduce((a, x) => a + x.grt, 0);
+    const sunkT = (result === 'win' && !oct ? T.tons : 0) + (S.frigateSunk ? FRIGATE.tons : 0), lostT = S.ships.filter(x => x.st === 'sunk').reduce((a, x) => a + x.grt, 0);
     const prevT = career.tons;
     career.tons += sunkT; career.lost += lostT; if (sunkT) career.kills++;
     saveRecord(); renderRecord();
@@ -1750,6 +1881,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { id: 'iron', g: 'I', name: 'Iron Captain', desc: 'Finish the campaign without failing a mission.' },
     { id: 'clean', g: '⚖', name: 'Clean Hands', desc: 'Win after the sub hid under a neutral ship, without ever hitting one.' },
     { id: 'firstfish', g: '➶', name: 'First Fish', desc: 'In a hunter-killer mission, sink the sub with your first torpedo.' },
+    { id: 'escort', g: '⚔', name: 'Escort Killer', desc: 'In a hunter-killer mission, sink the enemy frigate.' },
     { id: 'bullseye', g: '◉', name: 'Bullseye', desc: 'Sink the sub with a Bullseye-rated attack.' },
     { id: 'ivan', g: '↻', name: 'Crazy Ivan', desc: 'Sink the sub in the middle of a Crazy Ivan.', secret: true },
     { id: 'october', g: 'R', name: 'Welcome to the New World', desc: 'Find Red October.', secret: true }
@@ -1808,6 +1940,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (S.sheltered && !S.neutralHits) award('clean');
       if (S.killRating && S.killRating[1] === 'Bullseye') award('bullseye');
       if (S.hk && S.ftKill === 'T1') award('firstfish');
+      if (S.frigateSunk) award('escort');
       if (S.ivanNow) award('ivan');
       if (E.stars === 3) { career.three[S.tid] = true; award('three'); }
       if (['leviathan', 'whisper', 'barracuda', 'minnow'].every(t => career.three[t])) award('ace');
@@ -1900,6 +2033,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (S.limit) rows.push([`Time left: ${S.limit - S.turn} turns`, (S.limit - S.turn) * 25]);
       rows.push([`Gear left: ${S.hk ? S.ownTorps + ' torp' : S.charges + ' ch'}, ${S.activeLeft} act, ${S.buoysLeft} pas`, (S.hk ? S.ownTorps * 100 : S.charges * 60) + S.activeLeft * 25 + S.buoysLeft * 15]);
       if (S.hk) rows.push([`${OWN.name} undamaged`, 300]);
+      if (S.frigateSunk) rows.push(['Escort frigate sunk', 400]);
       if (S.actives === 0) rows.push(['Silent hunter', 200]); else if (S.actives === 1) rows.push(['One ping only', 150]);
       if (S.decoysUsed > 0 && S.decoyHits === 0) rows.push(['Not fooled by decoys', 150]);
     }
@@ -1983,7 +2117,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     $('#s-convoy').textContent = S.ships.length ? S.ships.filter(s => s.st !== 'sunk').length + '/' + S.ships.length : '–';
     $('#s-last').textContent = S.lastContact == null ? '–' : 'T' + S.lastContact;
     $('#n-buoy').textContent = S.buoysLeft;
-    $('#n-ping').textContent = S.activeLeft;
+    $('#n-ping').textContent = S.hk ? S.opings : S.activeLeft;
     $('#n-charge').textContent = S.charges;
     if (S.hk) $('#n-torp').textContent = S.ownTorps;
     renderLog();
@@ -2204,7 +2338,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function replayView(t) {
     const h = S.hist[t] || S.hist[S.hist.length - 1];
     return Object.assign({}, S, {
-      turn: t, replaying: t < S.turn, sub: { x: h.sub[0], y: h.sub[1], deep: h.deep }, ships: h.ships, torps: h.torps, decoys: h.decoys || [], critters: h.critters || [], neutrals: h.neutrals || [], own: h.own || S.own, ftorps: h.ftorps || [],
+      turn: t, replaying: t < S.turn, sub: { x: h.sub[0], y: h.sub[1], deep: h.deep }, ships: h.ships, torps: h.torps, decoys: h.decoys || [], critters: h.critters || [], neutrals: h.neutrals || [], own: h.own || S.own, ftorps: h.ftorps || [], frigate: h.frigate !== undefined ? h.frigate : S.frigate,
       buoys: S.buoys.filter(b => b.born <= t),
       marks: S.allMarks.filter(m => m.born <= t && t - m.born <= MAX_AGE).map(m => Object.assign({}, m, { age: t - m.born })),
       trail: S.hist.slice(0, t + 1).filter(Boolean).map(x => x.sub),
@@ -2216,7 +2350,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     RP.t = t;
     $('#rp-slider').value = t;
     $('#rp-turn').textContent = `T${String(t).padStart(2, '0')} / T${String(S.turn).padStart(2, '0')}`;
-    $('#rp-events').textContent = S.log.filter(e => e.t === t && !e.text.startsWith('Holding position')).reverse().map(e => e.text).join('  ·  ') || 'No contacts.';
+    $('#rp-events').textContent = S.log.filter(e => e.t === t && !/^Holding (position|course)/.test(e.text)).reverse().map(e => e.text).join('  ·  ') || 'No contacts.';
     S.buoys.forEach(b => { if (pinging(b, t)) anims.push({ k: 'ping', x: b.x, y: b.y, t0: performance.now() }); });
     S.allMarks.forEach(m => { if (m.k === 'boom' && m.born === t) anims.push({ k: 'boom', x: m.x, y: m.y, t0: performance.now() }); });
     render(); drawWF();
@@ -2319,10 +2453,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           ctx.beginPath(); ctx.arc(cx, cy, m.r * cs, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.fillStyle = rgba(C.amber, fade); ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
-        if (m.deep != null) {
+        if (m.deep != null || m.surface) {
           // sit the tag on top of its own ring so several returns from one buoy stay readable
           ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = `600 ${Math.max(9, cs * 0.38)}px 'IBM Plex Mono', monospace`;
-          ctx.fillText(m.deep ? 'deep ↓' : 'shallow', cx, cy - Math.max(m.r * cs + cs * 0.55, cs * 0.9));
+          ctx.fillText(m.surface ? 'surface' : m.deep ? 'deep ↓' : 'shallow', cx, cy - Math.max(m.r * cs + cs * 0.55, cs * 0.9));
         }
       } else if (m.k === 'brg' && m.manual) {
         const R = PASSIVE_R * cs, a = m.ang - Math.PI / 2, bf = fade * fade;
@@ -2373,8 +2507,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       ctx.fillText(tag(b), cx + cs * 0.3, cy + cs * 0.15);
     });
 
+    // dived in hunter-killer: no surface picture until the hunt is over
+    const blind = S.hk && !S.over;
     // neutral traffic: outlined hulls, pointing along their course
-    S.neutrals.forEach(n => {
+    if (!blind) S.neutrals.forEach(n => {
       if (n.st === 'gone' || n.x < -0.5 || n.x > COLS - 0.5 || n.y < -0.5 || n.y > ROWS - 0.5) return;
       const X = cxp(n.x), Y = cyp(n.y), L = cs * (n.kind === 'trawler' ? 0.5 : 0.75), W = cs * (n.kind === 'trawler' ? 0.2 : 0.24);
       const a = Math.atan2(n.dy, n.dx);
@@ -2540,6 +2676,15 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         ctx.fillStyle = rgba(C.bio, 0.9); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.font = `500 ${Math.max(8, cs * 0.34)}px 'IBM Plex Mono', monospace`; ctx.fillText('decoy', X + rr + 3, Y);
       });
+      if (S.frigate) {
+        const f = S.frigate, X = cxp(f.x), Y = cyp(f.y);
+        ctx.save(); ctx.translate(X, Y); ctx.rotate(Math.atan2(f.dy || 0, f.dx || -1));
+        ctx.strokeStyle = rgba(C.red, 0.9); ctx.lineWidth = 1.75; ctx.beginPath();
+        ctx.moveTo(cs * 0.7, 0); ctx.lineTo(cs * 0.3, -cs * 0.2); ctx.lineTo(-cs * 0.6, -cs * 0.2); ctx.lineTo(-cs * 0.6, cs * 0.2); ctx.lineTo(cs * 0.3, cs * 0.2); ctx.closePath(); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = rgba(C.red, 0.9); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = `600 ${Math.max(8, cs * 0.33)}px 'IBM Plex Mono', monospace`;
+        ctx.fillText('frigate' + (f.st === 'sunk' ? ' (sunk)' : ''), X, Y + cs * 0.3);
+      }
       S.critters.forEach(c => {
         const X = cxp(c.x), Y = cyp(c.y);
         ctx.fillStyle = rgba(C.bio, c.vocal ? 0.85 : 0.4);
@@ -2607,7 +2752,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   $('#dep-deep').addEventListener('click', () => setDepth(true));
   $('#plot-undo').addEventListener('click', () => { if (canPlot() && S.plot.length) { S.plot.pop(); render(); } });
   $('#plot-clear').addEventListener('click', () => { if (canPlot() && S.plot.length) { S.plot = []; render(); } });
-  $('#m-ping').addEventListener('click', () => setMode('ping'));
+  $('#m-ping').addEventListener('click', () => { if (S && S.hk) act('oping'); else setMode('ping'); });
   $('#m-buoy').addEventListener('click', () => setMode('buoy'));
   $('#m-charge').addEventListener('click', () => setMode('charge'));
   $('#wait').addEventListener('click', () => act('wait'));
@@ -2668,7 +2813,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       return;
     }
     if (keybuf.endsWith('jonesy')) { setJonesy(!jonesy); return; }
-    if (e.key === '1') setMode('ping');
+    if (e.key === '1') { if (S && S.hk) act('oping'); else setMode('ping'); }
     else if (e.key === '2') setMode('buoy');
     else if (e.key === '3') setMode(S && S.hk ? 'vector' : 'charge');
     else if (e.key === '5' && S && S.hk) setMode('torp');

@@ -21,9 +21,11 @@ Open `index.html` in a browser to play. No build step.
 The campaign mixes them: *Quiet Water* is a barrier patrol and *Ghost* a time strike. Best scores are kept per target and mission type.
 
 ## Hunter-killer
-You command **SSN Trident** (teal) with 4 torpedoes, 2 noisemakers and a patrol aircraft's buoys (3 active, 4 passive).
+You command **SSN Trident** (teal) with 4 torpedoes, 2 noisemakers and 4 active-sonar pings. You are dived, so there is **no surface picture**: neutral ships, sea life, the enemy sub and its frigate escort don't appear on the table until the hunt ends (the replay shows everything). Trident's towed sonar is your only ear, so you work out where things are by plotting bearings as you move, and identify them by sound.
+- **Ping** (key 1, 4 uses) gives range and depth to anything within 10 nmi (surface ships return as "at the surface"), but everyone hears it, including the frigate.
+- **The frigate escort** stays near the enemy sub. It sounds like fast, bright twin screws with a turbine whine, and transmits on active sonar every few turns; you hear each transmission and its bearing. If one of its pings finds Trident close by (much more likely when she is shallow), it runs in at speed and drops depth charges. Stay deep and quiet, and get clear if it comes for you.
 - **Vector** (key 3) sets a waypoint at the chosen depth and **Quiet** (0.8 squares a turn, hard to hear) or **Flank** speed (1.6 squares a turn, loud). Orders are free; she moves every turn. Her towed sonar is the **SSN** tab on the waterfall, and it goes half-deaf at Flank.
-- **Torpedo** (key 5) takes a turn: click an aim point within 28 nmi. The torpedo runs out at 6 nmi a turn, switches on at the aim point, then carries on searching and homes on anything within 5 nmi, acquiring best at the depth you set. A decoy nearby can seduce it. Each shot's firing solution is rated by how far the sub was from the aim point when the torpedo switched on.
+- **Torpedo** (key 5) takes a turn: click an aim point within 28 nmi. Torpedoes home on whatever they find first: the enemy sub wins the mission, the frigate scores a bonus (+400 and 3,500 t), and a neutral is a diplomatic incident (a second one gets you relieved of command). Set a torpedo **deep** and it will rarely take a surface ship. The torpedo runs out at 6 nmi a turn, switches on at the aim point, then carries on searching and homes on anything within 5 nmi, acquiring best at the depth you set. A decoy nearby can seduce it. Each shot's firing solution is rated by how far the sub was from the aim point when the torpedo switched on.
 - **The enemy fights back.** It can hear Trident (much more at Flank and on the same side of the layer) and hears every launch. When it does it evades, and if you are within 12 nmi it may fire at you. Trident fires a noisemaker automatically, and being at Flank also helps you dodge.
 - You lose if the sub escapes west, if Trident is sunk, or if you run out of torpedoes. Torpedoes left score 100 each and an undamaged Trident 300. The **First Fish** medal is for a kill with your first torpedo.
 
@@ -139,6 +141,7 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | Clean Hands | Win after the sub hid under a neutral, without hitting one |
 | Bullseye | Sink the sub with a Bullseye-rated attack |
 | First Fish | In a hunter-killer mission, sink the sub with your first torpedo |
+| Escort Killer | In a hunter-killer mission, sink the enemy frigate |
 | Three Stars | Earn three stars on a hunt |
 | Fleet Ace | Three stars against all four types |
 | Whale Watcher | Hear all four kinds of sea life (unlocks a Jonesy switch) |
