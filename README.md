@@ -16,7 +16,16 @@ Open `index.html` in a browser to play. No build step.
 - **Barrier patrol**: no convoy. The sub starts in the west and tries to cross the barrier line on the east edge.
 - **Time strike**: no convoy, and a 30-turn limit. Sink the sub before it reaches its launch position; turns left show in the Watch panel and score 25 points each.
 
+- **Hunter-killer**: no depth charges. You command the attack submarine **SSN Trident** (see below).
+
 The campaign mixes them: *Quiet Water* is a barrier patrol and *Ghost* a time strike. Best scores are kept per target and mission type.
+
+## Hunter-killer
+You command **SSN Trident** (teal) with 4 torpedoes, 2 noisemakers and a patrol aircraft's buoys (3 active, 4 passive).
+- **Vector** (key 3) sets a waypoint at the chosen depth and **Quiet** (0.8 squares a turn, hard to hear) or **Flank** speed (1.6 squares a turn, loud). Orders are free; she moves every turn. Her towed sonar is the **SSN** tab on the waterfall, and it goes half-deaf at Flank.
+- **Torpedo** (key 5) takes a turn: click an aim point within 28 nmi. The torpedo runs out at 6 nmi a turn, switches on at the aim point, then carries on searching and homes on anything within 5 nmi, acquiring best at the depth you set. A decoy nearby can seduce it. Each shot's firing solution is rated by how far the sub was from the aim point when the torpedo switched on.
+- **The enemy fights back.** It can hear Trident (much more at Flank and on the same side of the layer) and hears every launch. When it does it evades, and if you are within 12 nmi it may fire at you. Trident fires a noisemaker automatically, and being at Flank also helps you dodge.
+- You lose if the sub escapes west, if Trident is sunk, or if you run out of torpedoes. Torpedoes left score 100 each and an undamaged Trident 300. The **First Fish** medal is for a kill with your first torpedo.
 
 ## Attack runs
 Clicking a square with **Depth charge** selected commits a charge and opens the **attack run**: a zoomed 7×7 view around that square with your attack sonar sweeping it in real time. If it picks the sub up, its blip moves along the track the sub is really taking this turn, but only the first part of it, because the charge has to go in before the sub finishes its move. Lead the target: click where the sub **will be**. Echoes from one contact are joined into a dotted track with an arrow showing its heading, and the header says whether the sonar has an echo yet. Set shallow or deep in the window (or press D); arrow keys and Enter work too, and when the timer runs out the charge drops at your aim. **Stand down** (or Esc) closes the window and keeps the charge, but the turn still passes and the sub may hear your attack sonar. Decoys and whales can show as blips, and surface ships are marked (a neutral inside the pattern is flagged).
@@ -129,6 +138,7 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | Ghost Buster | Win an unknown-contact hunt |
 | Clean Hands | Win after the sub hid under a neutral, without hitting one |
 | Bullseye | Sink the sub with a Bullseye-rated attack |
+| First Fish | In a hunter-killer mission, sink the sub with your first torpedo |
 | Three Stars | Earn three stars on a hunt |
 | Fleet Ace | Three stars against all four types |
 | Whale Watcher | Hear all four kinds of sea life (unlocks a Jonesy switch) |
