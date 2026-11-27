@@ -8,8 +8,20 @@ Open `index.html` in a browser to play. No build step.
 - **Active buoys** (6): drop one and it takes a turn to deploy, then pings every turn for 5 turns. A ping returns a range ring only if the sub is within 10 nmi, and only as often as the sub's size allows.
 - **Counter-detection**: the sub hears pings out to 24 nmi, much further than you can hear its echo. When it does, it sprints and steers to stay out of that buoy's range, so lay active buoys where it has to go.
 - **Depth readout**: every active return says whether the contact is above or below the thermal layer, and the map tags the ring. Passive buoys give bearings only.
-- **Depth charges** (6): a charge sinks while the sub makes its move, then goes off over a 3×3 area. Set it shallow or deep with the same toggle as the buoys (key D). Only a charge on the sub's side of the layer can sink it. One in the right place at the wrong depth reports a heavy shock and says whether the contact is above or below. Red October hails ignore depth.
+- **Depth charges** (6): aimed in an attack run (below). A charge sinks while the sub makes its move, then goes off. Set it shallow or deep (key D). Only a charge on the sub's side of the layer can sink it. One in the right place at the wrong depth reports a heavy shock and says whether the contact is above or below. Red October hails ignore depth.
 - **Passive buoys** (8): silent, report a bearing up to 16 nmi. Fast subs are loud; slow subs are quiet.
+
+## Mission types
+- **Convoy escort**: protect the convoy while the sub runs west for the escape line.
+- **Barrier patrol**: no convoy. The sub starts in the west and tries to cross the barrier line on the east edge.
+- **Time strike**: no convoy, and a 30-turn limit. Sink the sub before it reaches its launch position; turns left show in the Watch panel and score 25 points each.
+
+The campaign mixes them: *Quiet Water* is a barrier patrol and *Ghost* a time strike. Best scores are kept per target and mission type.
+
+## Attack runs
+Clicking a square with **Depth charge** selected commits a charge and opens the **attack run**: a zoomed 7×7 view around that square with your attack sonar sweeping it in real time. If it picks the sub up, its blip moves along the track the sub is really taking this turn, but only the first part of it, because the charge has to go in before the sub finishes its move. Lead the target: click where the sub **will be**. Set shallow or deep in the window (or press D); arrow keys and Enter work too, and when the timer runs out the charge drops at your aim. Decoys and whales can show as blips, and surface ships are marked (a neutral inside the pattern is flagged).
+
+The charge kills within about 2 nmi of the aim (0.9 squares) at the right depth. Every attack is rated by how far it landed from the sub: **Bullseye** (under 0.6 nmi), **Excellent** (1.2), **Good** (1.8), **Close** (3.2) or **Wide**. The killing shot earns +300, +200 or +100 for Bullseye, Excellent or Good, the debrief shows your average miss and best attack, and a **Bullseye** medal goes to sinking the sub with a bullseye. Red October hails skip the attack run.
 
 ## Neutral shipping
 Every hunt has two fishing trawlers that wander and stop to fish, and neutral freighters that cross the area (new ones keep arriving). They show on the table as grey outlined hulls, and as grey ticks on the waterfall.
@@ -116,6 +128,7 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | Leviathan Down, Whisper Silenced, Barracuda Caught, Minnow Netted | Sink each type |
 | Ghost Buster | Win an unknown-contact hunt |
 | Clean Hands | Win after the sub hid under a neutral, without hitting one |
+| Bullseye | Sink the sub with a Bullseye-rated attack |
 | Three Stars | Earn three stars on a hunt |
 | Fleet Ace | Three stars against all four types |
 | Whale Watcher | Hear all four kinds of sea life (unlocks a Jonesy switch) |

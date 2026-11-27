@@ -167,6 +167,17 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
 .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; pointer-events: none; }
 .overlay .box { pointer-events: auto; background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; max-width: 420px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
 .overlay .box { max-height: calc(100% - 8px); overflow-y: auto; }
+.attack { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: color-mix(in srgb, var(--bg) 55%, transparent); z-index: 2; }
+.atk-box { background: var(--panel); border: 1px solid var(--red); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; width: min(380px, 100%); box-shadow: 0 12px 40px rgba(0,0,0,.55); }
+.atk-head { display: flex; justify-content: space-between; align-items: baseline; font: 600 15px var(--f-display); letter-spacing: .04em; color: var(--red); }
+.atk-head span { font: 500 12px var(--f-mono); color: var(--muted); }
+canvas#atk { display: block; width: 100%; aspect-ratio: 1; border-radius: 4px; background: var(--sea2); cursor: crosshair; touch-action: none; }
+canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.atk-bar { height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.atk-bar i { display: block; height: 100%; width: 100%; background: var(--red); }
+.atk-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.atk-foot .seg { min-width: 160px; }
+.atk-foot .hint { flex: 1; min-width: 180px; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
 .seg button { flex: 1; font: 600 13px var(--f-display); letter-spacing: .04em; padding: 7px 8px; background: var(--sea2); color: var(--muted); border: 0; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--line); }
@@ -210,6 +221,17 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     <section class="board" aria-label="Plotting table">
       <div class="mapbox" id="mapbox">
         <div class="mapscroll" id="mapscroll"><canvas id="map" aria-label="Ocean grid. Click a square to use the selected sensor or weapon."></canvas></div>
+        <div class="attack" id="attack" hidden role="dialog" aria-modal="true" aria-labelledby="atk-title">
+          <div class="atk-box">
+            <div class="atk-head"><b id="atk-title">Attack run</b><span id="atk-time"></span></div>
+            <canvas id="atk" tabindex="0" aria-label="Attack sonar. Click where the sub will be when the charge goes off. Arrow keys move the aim, Enter drops."></canvas>
+            <div class="atk-bar" aria-hidden="true"><i id="atk-bar"></i></div>
+            <div class="atk-foot">
+              <div class="seg" role="group" aria-label="Charge depth"><button id="atk-shallow" aria-pressed="true">Shallow</button><button id="atk-deep" aria-pressed="false">Deep ↓</button></div>
+              <span class="hint">Your attack sonar shows what it sees this turn. Lead the target: click where the sub <b>will be</b> when the charge goes off.</span>
+            </div>
+          </div>
+        </div>
         <div class="overlay" id="overlay" hidden><div class="box" id="overlayBox"></div></div>
       </div>
       <div class="tools">
@@ -348,7 +370,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
             <li><b>Sea life</b>: whales, dolphins and snapping shrimp make noise too. Each sounds different in the log and looks different on the waterfall: whale song comes and goes in broad bands, dolphins flicker and move fast, shrimp crackle steadily near rocks, and a sperm whale clicks in a broken line. Whales can even return an echo. With Jonesy on watch, he names them.</li>
             <li><b>Decoys</b>: when a ping catches it or a charge lands close, the sub may drop a noisemaker and creep away deep and slow. A decoy echoes like a hull, but passive buoys hear broadband noise with no blade rate, its waterfall trace is broad and smeared, and it barely moves. A short mechanical transient on a buoy can mean one was just launched.</li>
             <li><b>Sonar waterfall</b>: shows what one passive buoy hears, bearing across and time going down. A steady line is something making noise. It shows the sub even when it is too faint for a logged contact, so look for a weak line that keeps the same bearing turn after turn. Small marks at the top show where the friendly ships are. Click a line to plot that bearing on the map.</li>
-            <li><b>Depth charges</b> (red) hit a 3×3 area, but they sink while the sub makes its move and only then go off, so aim where it is going. Each is set shallow or deep (key D): only a charge on the sub's side of the layer can sink it. Active returns report which side the contact is on; a charge in the right place at the wrong depth tells you. You can't drop one on top of a friendly ship.</li>
+            <li><b>Depth charges</b> (red): click a square to start an <b>attack run</b>. A close-up window opens with your attack sonar sweeping the area in real time; if it picks the sub up, its blip moves along the track it is really taking. Click exactly where the sub <i>will be</i> when the charge goes off (it sinks while the sub finishes its move). The charge kills within about 2 nmi of your aim, and every attack is rated: Bullseye, Excellent, Good, Close or Wide. The killing shot's rating earns bonus points. Decoys and whales can show as blips too. Opening the window commits the charge. Each is set shallow or deep (key D): only a charge on the sub's side of the layer can sink it. Active returns report which side the contact is on; a charge in the right place at the wrong depth tells you. You can't drop one on top of a friendly ship.</li>
             <li><b>The convoy</b> (white hulls) sails east along the dashed route. The sub will close to within 8 nmi and fire torpedoes. A launch is loud: the targeted ship reports a red bearing and you can see the torpedo run, so you get one turn to answer. A sub that has just been pinged or charged is more cautious about firing.</li>
             <li>You lose if every ship is sunk, if you run out of charges, or if the sub reaches the escape line on the west edge.</li>
             <li><b>Plot pencil</b> (key 4): mark where you think the sub is and draw its likely course. It's free and doesn't use a turn. Guess marks show the turn you made them, so a row of them traces a course.</li>
@@ -401,6 +423,10 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
   const NEUTRAL_NAMES = { trawler: ['FV Maria Elena', 'FV Kittiwake', 'FV Sankt Anna', 'FV Aurora Borealis', 'FV Ocean Pearl', 'FV Brendan'],
     freighter: ['MV Nordkap', 'MV Santa Lucia', 'MV Kristina Dahl', 'MV Rio Verde', 'MV Hanne Sofie', 'MV Ostrava'] };
   const NEUTRAL_HIT = 600;
+  // attack run: lethal radius and ratings are in squares (1 square = 2 nmi)
+  const KILL_R = 0.9, ATK_TIME = 8000, ATK_SEEN = 0.6, ATK_SPAN = 3;
+  const RATINGS = [[0.3, 'Bullseye', 300], [0.6, 'Excellent', 200], [0.9, 'Good', 100], [1.6, 'Close', 0], [Infinity, 'Wide', 0]];
+  const rateMiss = d => RATINGS.find(([m]) => d < m);
   const CAMPAIGN = [
     { tid: 'leviathan', name: 'Shakedown', brief: 'A missile boat is shadowing the convoy. It is big and it is not subtle. Learn your gear and put it down.' },
     { tid: 'whisper', name: 'Quiet Water', mtype: 'barrier', brief: 'Barrier patrol. A diesel boat is trying to slip east past you on batteries. You will hear very little. Do not let it reach the line.' },
@@ -627,9 +653,10 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       layerCool: 0, crossed: false, burst: 0, known: [], leg: null, legUntil: 0,
       flank: (rand() < 0.5 ? -1 : 1) * (3 + Math.floor(rand() * 3)), critters: genCritters(rocks, label), neutrals: genNeutrals(rocks, lane), neutralHits: 0, sheltered: false, shelter: null, roeArm: null,
       trail: [[sx, sy]], alert: 0, noise: null, ivan: 0, ivanNow: false, ivanSaid: false, octSaid: false,
-      mtype, dir: MT.dir, limit: MT.limit || 0, medalsBefore: medalCount(), turn: 0, pings: 0, actives: 0, activeLeft: load.a, heard: [], buoys: [], buoysLeft: load.p, charges: load.c, load, camp: cfg.camp == null ? null : cfg.camp, decoyHits: 0, mission, marks: [], allMarks: [], hist: [], plot: [], log: [], over: null, contacts: 0, lastContact: null
+      mtype, dir: MT.dir, limit: MT.limit || 0, medalsBefore: medalCount(), attacks: [], killRating: null, turn: 0, pings: 0, actives: 0, activeLeft: load.a, heard: [], buoys: [], buoysLeft: load.p, charges: load.c, load, camp: cfg.camp == null ? null : cfg.camp, decoyHits: 0, mission, marks: [], allMarks: [], hist: [], plot: [], log: [], over: null, contacts: 0, lastContact: null
     };
     stopReplay();
+    if (ATK) { ATK.done = true; ATK = null; $('#attack').hidden = true; }
     wfSel = null; wfHover = null; drag = null;
     $('#overlay').hidden = true;
     $('#charge-label').textContent = tid === 'october' ? 'Hail' : 'Depth charge';
@@ -683,7 +710,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
 
   // ---------- turn ----------
   function act(kind, c) {
-    if (!S || S.over) return;
+    if (!S || S.over || ATK) return;
     if (kind === 'ping' && S.activeLeft <= 0) return flash('No active buoys left.');
     if (kind === 'buoy' && S.buoysLeft <= 0) return flash('No passive buoys left.');
     if (kind === 'buoy' || kind === 'ping') {
@@ -716,7 +743,8 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       tone(520, 0.25, 0.08);
     } else if (kind === 'charge') {
       S.charges--;
-      S.pendingCharge = { x: c.x, y: c.y, deep: buoyDeep };
+      if (S.tid === 'october') S.pendingCharge = { x: c.x, y: c.y, deep: buoyDeep };
+      else S.attackCell = { x: c.x, y: c.y, sub0: { x: S.sub.x, y: S.sub.y }, trail0: S.trail.length };
       tone(420, 0.2, 0.05, 0, 'triangle');
     } else {
       log('Holding position. All buoys listening.', 'dim');
@@ -727,6 +755,16 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     moveDecoys();
     moveCritters();
     moveNeutrals();
+    if (S.attackCell) {
+      // everything has moved; the attack run shows the sub's real track and the charge waits for the player's aim
+      const ac = S.attackCell; S.attackCell = null;
+      if (!S.over) { openAttack(ac); return; }
+    }
+    endTurn(null);
+  }
+  // second half of a turn; drop = { x, y, deep, precise } from the attack run, or null
+  function endTurn(drop) {
+    if (drop && !S.over) doCharge(drop);
     if (S.pendingCharge) { const pc = S.pendingCharge; S.pendingCharge = null; if (!S.over) doCharge(pc); }
     if (!S.over) runTorps();
     if (!S.over) { listen(); pingAll(); }
@@ -892,16 +930,23 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     const sub = S.sub, oct = S.tid === 'october';
     anims.push({ k: 'boom', x: c.x, y: c.y, t0: performance.now() });
     if (oct) tone(880, 0.5, 0.12, 0, 'triangle'); else { tone(55, 1.2, 0.5, 0, 'sine'); tone(90, 0.6, 0.25, 0.05, 'triangle'); }
-    if (!oct) neutralsInBox(c).forEach(n => {
+    const hitsN = c.precise ? S.neutrals.filter(n => n.st === 'ok' && Math.hypot(n.x - c.x, n.y - c.y) <= 1.2) : neutralsInBox(c);
+    if (!oct) hitsN.forEach(n => {
       n.st = 'hit'; S.neutralHits++;
       log(`Diplomatic incident: the charge at ${gridName(c)} has crippled the neutral ${n.name}. She is dead in the water.`, 'red');
       if (S.neutralHits >= 2) end('lose', `A second neutral ship, ${n.name}, was hit by your charges. You have been relieved of command.`, 'roe');
     });
     if (S.over) return false;
-    const dx = Math.abs(sub.x - c.x), dy = Math.abs(sub.y - c.y);
-    const inBox = dx <= 1 && dy <= 1;
+    const dx = Math.abs(sub.x - c.x), dy = Math.abs(sub.y - c.y), miss = Math.hypot(sub.x - c.x, sub.y - c.y);
+    const inBox = c.precise ? miss <= KILL_R : dx <= 1 && dy <= 1;
+    if (c.precise) {
+      const rt = rateMiss(miss);
+      S.attacks.push({ d: miss, r: rt[1] });
+      if (inBox && !!c.deep === !!sub.deep) S.killRating = rt;
+      log(`Attack rating: ${rt[1]}, ${(miss * NM).toFixed(1)} nmi from the sub.`, rt[2] ? 'amber' : 'dim');
+    }
     if (inBox && (oct || !!c.deep === !!sub.deep)) { end('win'); return true; }
-    addMark({ k: 'boom', x: c.x, y: c.y });
+    addMark({ k: 'boom', x: c.x, y: c.y, precise: !!c.precise });
     if (inBox) {
       // right place, wrong side of the layer: shaken, not sunk
       S.shocked = true;
@@ -912,8 +957,8 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       if (S.charges === 0) end('lose', 'You are out of depth charges. The sub will reach the escape line unopposed.');
       return false;
     }
-    const near = Math.max(dx, dy) <= 2;
-    const hitDecoy = S.decoys.find(q => Math.abs(Math.round(q.x) - c.x) <= 1 && Math.abs(Math.round(q.y) - c.y) <= 1);
+    const near = c.precise ? miss <= 2.2 : Math.max(dx, dy) <= 2;
+    const hitDecoy = S.decoys.find(q => c.precise ? Math.hypot(q.x - c.x, q.y - c.y) <= KILL_R : Math.abs(Math.round(q.x) - c.x) <= 1 && Math.abs(Math.round(q.y) - c.y) <= 1);
     if (hitDecoy && !oct) {
       S.decoys = S.decoys.filter(q => q !== hitDecoy); S.decoyHits++;
       log(`Charge at ${gridName(c)}: the noise source cut out, but no breaking-up sounds. A decoy.`, 'red');
@@ -1421,6 +1466,11 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       p.textContent = reason || `${S.hidden ? 'The unknown contact, a ' + T.name + ',' : 'The ' + T.name} crossed the ${S.mtype === 'barrier' ? 'barrier' : 'escape'} line on turn ${S.turn}.`;
       if (!why) log(oct ? 'Red October crossed the line. Ramius is gone.' : `The ${T.name} reached the escape line.`, 'red');
     }
+    if (S.attacks.length) {
+      const avg = S.attacks.reduce((a, x) => a + x.d, 0) / S.attacks.length;
+      const best = S.attacks.reduce((a, x) => x.d < a.d ? x : a);
+      lines.push(`Attacks: ${S.attacks.length} · average miss ${(avg * NM).toFixed(1)} nmi · best ${best.r} (${(best.d * NM).toFixed(1)} nmi)`);
+    }
     const meta = document.createElement('div'); meta.className = 'meta';
     meta.textContent = `Turns ${S.turn} · Pings ${S.pings} · Buoys ${S.buoys.length - S.actives}P/${S.actives}A · Contacts ${S.contacts} · Decoys ${S.decoysUsed}${nShips ? ` · Ships saved ${safe}/${nShips}` : ''}`;
     box.append(h, p);
@@ -1533,6 +1583,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     { id: 'perfect', g: '★', name: 'Perfect Campaign', desc: 'Finish the campaign with all 15 stars.' },
     { id: 'iron', g: 'I', name: 'Iron Captain', desc: 'Finish the campaign without failing a mission.' },
     { id: 'clean', g: '⚖', name: 'Clean Hands', desc: 'Win after the sub hid under a neutral ship, without ever hitting one.' },
+    { id: 'bullseye', g: '◉', name: 'Bullseye', desc: 'Sink the sub with a Bullseye-rated attack.' },
     { id: 'ivan', g: '↻', name: 'Crazy Ivan', desc: 'Sink the sub in the middle of a Crazy Ivan.', secret: true },
     { id: 'october', g: 'R', name: 'Welcome to the New World', desc: 'Find Red October.', secret: true }
   ];
@@ -1588,6 +1639,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       if (S.lastLaunch != null && S.turn - S.lastLaunch <= 2) award('payback');
       if (S.hidden) award('ghost');
       if (S.sheltered && !S.neutralHits) award('clean');
+      if (S.killRating && S.killRating[1] === 'Bullseye') award('bullseye');
       if (S.ivanNow) award('ivan');
       if (E.stars === 3) { career.three[S.tid] = true; award('three'); }
       if (['leviathan', 'whisper', 'barracuda', 'minnow'].every(t => career.three[t])) award('ace');
@@ -1682,6 +1734,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
       if (S.actives === 0) rows.push(['Silent hunter', 200]); else if (S.actives === 1) rows.push(['One ping only', 150]);
       if (S.decoysUsed > 0 && S.decoyHits === 0) rows.push(['Not fooled by decoys', 150]);
     }
+    if (win && S.killRating && S.killRating[2]) rows.push([`Killing shot: ${S.killRating[1]}`, S.killRating[2]]);
     if (S.neutralHits) rows.push([`Neutral ships hit: ${S.neutralHits}`, -NEUTRAL_HIT * S.neutralHits]);
     const total = Math.max(0, rows.reduce((a, r) => a + r[1], 0));
     const [two, three] = nShips ? [2000, 2600] : [1250, 1500];
@@ -1808,6 +1861,135 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     render(); drawWF();
   }
+
+  // ---------- attack run ----------
+  // A zoomed 7×7 view around the chosen square. The attack sonar sweeps it in real time; contacts it detects
+  // show as blips, the sub's moving along the track it really took this turn (only the first part of it:
+  // the charge has to go in before the sub finishes its move). Click to drop; the timer drops at the aim.
+  let ATK = null;
+  const atkCv = $('#atk'), actx2 = atkCv.getContext('2d');
+  function openAttack(ac) {
+    const c = { x: ac.x, y: ac.y }, sub = S.sub, path = [[ac.sub0.x, ac.sub0.y], ...S.trail.slice(ac.trail0)];
+    const inView = (x, y) => Math.abs(x - c.x) <= ATK_SPAN + 0.5 && Math.abs(y - c.y) <= ATK_SPAN + 0.5;
+    const contacts = [];
+    if (path.some(([x, y]) => inView(x, y)) && rand() < (0.45 + 0.5 * S.T.activeP) * (sub.deep ? 0.8 : 1)) contacts.push({ k: 'sub', path });
+    S.decoys.forEach(q => { if (inView(q.x, q.y) && rand() < 0.8) contacts.push({ k: 'decoy', path: [[q.x, q.y]] }); });
+    S.critters.forEach(cr => { if (cr.echo && inView(cr.x, cr.y) && rand() < 0.5) contacts.push({ k: 'bio', path: [[cr.x, cr.y]] }); });
+    ATK = { c, contacts, t0: performance.now(), aim: { x: c.x, y: c.y }, hover: null, blips: [], lastSweep: 0, done: false };
+    $('#atk-title').textContent = `Attack run · ${gridName(c)}`;
+    setAtkDepth(buoyDeep);
+    $('#attack').hidden = false;
+    sizeAtk();
+    atkCv.focus({ preventScroll: true });
+    tone(1100, 0.25, 0.05);
+    requestAnimationFrame(atkFrame);
+  }
+  function setAtkDepth(deep) {
+    setDepth(deep);
+    $('#atk-shallow').setAttribute('aria-pressed', String(!deep));
+    $('#atk-deep').setAttribute('aria-pressed', String(deep));
+  }
+  function sizeAtk() {
+    const w = atkCv.clientWidth || 300, dpr = window.devicePixelRatio || 1;
+    atkCv.width = Math.round(w * dpr); atkCv.height = Math.round(w * dpr);
+    actx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  const atkCell = () => (atkCv.clientWidth || 300) / (ATK_SPAN * 2 + 1);
+  // view coordinates: cell (ATK.c.x - 3) .. (ATK.c.x + 3); cell centres are integers
+  const atkToPx = (x, y) => { const k = atkCell(); return [(x - ATK.c.x + ATK_SPAN + 0.5) * k, (y - ATK.c.y + ATK_SPAN + 0.5) * k]; };
+  const atkFromPx = (X, Y) => { const k = atkCell(); return { x: X / k - ATK_SPAN - 0.5 + ATK.c.x, y: Y / k - ATK_SPAN - 0.5 + ATK.c.y }; };
+  function pathAt(path, f) {
+    if (path.length === 1) return path[0];
+    const seg = f * (path.length - 1), i = Math.min(path.length - 2, Math.floor(seg)), u = seg - i;
+    return [path[i][0] + (path[i + 1][0] - path[i][0]) * u, path[i][1] + (path[i + 1][1] - path[i][1]) * u];
+  }
+  function atkFrame(now) {
+    if (!ATK || ATK.done) return;
+    const el = now - ATK.t0, f = Math.min(1, el / ATK_TIME), w = atkCv.clientWidth || 300, k = atkCell(), g = actx2;
+    $('#atk-bar').style.width = ((1 - f) * 100) + '%';
+    $('#atk-time').textContent = `${Math.ceil((ATK_TIME - el) / 1000)} s`;
+    // a sweep every 0.8 s refreshes the blips, with sensor jitter
+    if (el - ATK.lastSweep >= 800 || !ATK.lastSweep) {
+      ATK.lastSweep = el || 1;
+      ATK.contacts.forEach(ct => {
+        const [x, y] = pathAt(ct.path, Math.min(1, f / 1) * ATK_SEEN);
+        ATK.blips.push({ x: x + gauss() * 0.18, y: y + gauss() * 0.18, t: el, k: ct.k });
+      });
+      if (rand() < 0.35) ATK.blips.push({ x: ATK.c.x + (rand() - 0.5) * 7, y: ATK.c.y + (rand() - 0.5) * 7, t: el, k: 'clutter' });
+      ATK.blips = ATK.blips.filter(b => el - b.t < 3200);
+    }
+    g.clearRect(0, 0, w, w);
+    g.fillStyle = C.sea2; g.fillRect(0, 0, w, w);
+    // grid and labels
+    g.strokeStyle = C.grid; g.lineWidth = 1;
+    for (let i = 0; i <= ATK_SPAN * 2 + 1; i++) { g.beginPath(); g.moveTo(i * k + .5, 0); g.lineTo(i * k + .5, w); g.moveTo(0, i * k + .5); g.lineTo(w, i * k + .5); g.stroke(); }
+    g.fillStyle = rgba(C.muted, 0.7); g.font = `500 10px 'IBM Plex Mono', monospace`; g.textAlign = 'left'; g.textBaseline = 'top';
+    for (let i = -ATK_SPAN; i <= ATK_SPAN; i++) {
+      const cx = ATK.c.x + i, cy = ATK.c.y + i;
+      if (cx >= 0 && cx < COLS) g.fillText(colName(cx), (i + ATK_SPAN) * k + 3, 2);
+      if (cy >= 0 && cy < ROWS) g.fillText(String(cy + 1), 2, (i + ATK_SPAN) * k + k - 12);
+    }
+    // off the plotting table
+    for (let i = -ATK_SPAN; i <= ATK_SPAN; i++) for (let j = -ATK_SPAN; j <= ATK_SPAN; j++) {
+      const x = ATK.c.x + i, y = ATK.c.y + j;
+      if (x < 0 || x >= COLS || y < 0 || y >= ROWS) { g.fillStyle = rgba(C.bg, 0.85); g.fillRect((i + ATK_SPAN) * k, (j + ATK_SPAN) * k, k, k); }
+    }
+    // the square you chose
+    g.strokeStyle = rgba(C.red, 0.35); g.setLineDash([4, 4]); g.strokeRect(ATK_SPAN * k, ATK_SPAN * k, k, k); g.setLineDash([]);
+    // rocks, convoy and neutrals (surface ships are on radar)
+    S.rocks.forEach(key2 => { const [x, y] = key2.split(',').map(Number); if (Math.abs(x - ATK.c.x) <= ATK_SPAN && Math.abs(y - ATK.c.y) <= ATK_SPAN) { const [X, Y] = atkToPx(x, y); g.fillStyle = C.rock; g.fillRect(X - k / 2 + 1, Y - k / 2 + 1, k - 2, k - 2); } });
+    const hull = (x, y, col, outline) => { const [X, Y] = atkToPx(x, y); g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.ellipse(X, Y, k * 0.4, k * 0.15, 0, 0, Math.PI * 2); outline ? g.stroke() : g.fill(); };
+    S.ships.forEach(s => { if (s.st === 'ok') hull(s.x, s.y, C.fg, false); });
+    S.neutrals.forEach(n => { if (n.st !== 'gone') { hull(n.x, n.y, n.st === 'hit' ? C.amber : C.muted, true); if (Math.hypot(n.x - (ATK.hover || ATK.aim).x, n.y - (ATK.hover || ATK.aim).y) <= 1.2) { const [X, Y] = atkToPx(n.x, n.y); g.fillStyle = C.amber; g.font = `700 10px 'IBM Plex Mono', monospace`; g.textAlign = 'center'; g.fillText('NEUTRAL', X, Y - k * 0.55); } } });
+    // sweep line from the centre
+    const ang = (el / 800) * Math.PI * 2, [cx0, cy0] = atkToPx(ATK.c.x, ATK.c.y), R = w * 0.75;
+    const grad = g.createLinearGradient(cx0, cy0, cx0 + Math.cos(ang) * R, cy0 + Math.sin(ang) * R);
+    grad.addColorStop(0, rgba(C.red, 0.5)); grad.addColorStop(1, rgba(C.red, 0));
+    g.strokeStyle = grad; g.lineWidth = 2; g.beginPath(); g.moveTo(cx0, cy0); g.lineTo(cx0 + Math.cos(ang) * R, cy0 + Math.sin(ang) * R); g.stroke();
+    // blips fade over three seconds
+    ATK.blips.forEach(b => {
+      const a = Math.max(0, 1 - (el - b.t) / 3200), [X, Y] = atkToPx(b.x, b.y);
+      g.fillStyle = rgba(b.k === 'clutter' ? C.muted : C.amber, (b.k === 'clutter' ? 0.5 : 0.95) * a);
+      g.beginPath(); g.arc(X, Y, b.k === 'clutter' ? 2 : Math.max(3, k * 0.11), 0, Math.PI * 2); g.fill();
+    });
+    // aim: lethal radius
+    const aim = ATK.hover || ATK.aim, [AX, AY] = atkToPx(aim.x, aim.y);
+    g.strokeStyle = rgba(C.red, 0.9); g.lineWidth = 1.5; g.beginPath(); g.arc(AX, AY, KILL_R * k, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(AX - 6, AY); g.lineTo(AX + 6, AY); g.moveTo(AX, AY - 6); g.lineTo(AX, AY + 6); g.stroke();
+    g.fillStyle = rgba(C.red, 0.95); g.font = `600 10px 'IBM Plex Mono', monospace`; g.textAlign = 'left'; g.textBaseline = 'top';
+    g.fillText(buoyDeep ? 'deep ↓' : 'shallow', AX + KILL_R * k * 0.75, AY + KILL_R * k * 0.75);
+    if (f >= 1) { dropAt(ATK.aim, true); return; }
+    requestAnimationFrame(atkFrame);
+  }
+  function dropAt(pt, timeout) {
+    if (!ATK || ATK.done) return;
+    const friendly = S.ships.find(sh => sh.st === 'ok' && Math.hypot(sh.x - pt.x, sh.y - pt.y) <= 1.0);
+    if (friendly && !timeout) { flash(`Check fire: ${friendly.name} is right there.`); return; }
+    ATK.done = true;
+    if (friendly) { // the clock ran out with the aim on a friendly ship: the charge is withheld and wasted
+      ATK = null; $('#attack').hidden = true;
+      log(`Charge withheld: ${friendly.name} was inside the pattern.`, 'dim');
+      if (S.charges === 0) end('lose', 'You are out of depth charges. The sub will reach the line unopposed.');
+      endTurn(null); return;
+    }
+    const drop = { x: Math.max(-0.5, Math.min(COLS - 0.5, pt.x)), y: Math.max(-0.5, Math.min(ROWS - 0.5, pt.y)), deep: buoyDeep, precise: true };
+    ATK = null;
+    $('#attack').hidden = true;
+    endTurn(drop);
+  }
+  atkCv.addEventListener('pointermove', e => { if (!ATK) return; const r = atkCv.getBoundingClientRect(); ATK.hover = atkFromPx(e.clientX - r.left, e.clientY - r.top); });
+  atkCv.addEventListener('pointerleave', () => { if (ATK) ATK.hover = null; });
+  atkCv.addEventListener('click', e => { if (!ATK) return; const r = atkCv.getBoundingClientRect(); dropAt(atkFromPx(e.clientX - r.left, e.clientY - r.top)); });
+  atkCv.addEventListener('keydown', e => {
+    if (!ATK) return;
+    const st = 0.25, m = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+    if (m) { ATK.aim = { x: ATK.aim.x + m[0], y: ATK.aim.y + m[1] }; ATK.hover = null; e.preventDefault(); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dropAt(ATK.aim); }
+    else if (e.key === 'd' || e.key === 'D') setAtkDepth(!buoyDeep);
+    e.stopPropagation();
+  });
+  $('#atk-shallow').addEventListener('click', () => setAtkDepth(false));
+  $('#atk-deep').addEventListener('click', () => setAtkDepth(true));
 
   // ---------- replay ----------
   function replayView(t) {
@@ -1948,7 +2130,8 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
         ctx.setLineDash([]);
       } else if (m.k === 'boom') {
         ctx.strokeStyle = rgba(C.red, 0.7 * fade); ctx.lineWidth = 1.5;
-        ctx.strokeRect(px(m.x - 1) + 1, py(m.y - 1) + 1, cs * 3 - 2, cs * 3 - 2);
+        if (m.precise) { ctx.beginPath(); ctx.arc(cx, cy, KILL_R * cs, 0, Math.PI * 2); ctx.stroke(); }
+        else ctx.strokeRect(px(m.x - 1) + 1, py(m.y - 1) + 1, cs * 3 - 2, cs * 3 - 2);
         const r = cs * 0.3;
         ctx.beginPath(); ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r); ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r); ctx.stroke();
       }
@@ -2217,6 +2400,7 @@ details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direc
     $('#mute').setAttribute('aria-pressed', String(muted));
   });
   document.addEventListener('keydown', e => {
+    if (ATK) return;
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'SELECT' || tag === 'INPUT') return;
     if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
