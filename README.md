@@ -7,16 +7,16 @@ Open `index.html` in a browser to play. No build step, no dependencies beyond tw
 ## Choose your command
 The first time you play, pick a **navy** and a **platform** (change them any time with **Change navy or platform**). Platforms are real types in service with each navy; in the game their numbers are rounded traits based on public descriptions, not real performance figures. The enemy is always a fictional opposing force.
 
-| Navy | Surface ship | Submarine |
-| --- | --- | --- |
-| United States Navy | Arleigh Burke-class destroyer: hull sonar, towed array, Mk 54 torpedoes, VL-ASROC | Virginia-class (nuclear) |
-| Royal Navy | Type 23 frigate: Sonar 2087 towed array and variable-depth active sonar, Sting Ray torpedoes | Astute-class (nuclear) |
-| French Navy | FREMM (Aquitaine-class) frigate: CAPTAS-4 towed active/passive sonar, MU90 torpedoes | Suffren-class (nuclear) |
-| Japan Maritime Self-Defense Force | Mogami-class frigate: OQQ-25 variable-depth and towed sonar, Type 12 torpedoes, Type 07 VLA | Taigei-class (diesel-electric) |
-| Royal Australian Navy | Anzac-class frigate: hull sonar only, MU90 torpedoes | Collins-class (diesel-electric) |
-| Royal Canadian Navy | Halifax-class frigate: hull sonar and CANTASS towed array, Mk 46 torpedoes | Victoria-class (diesel-electric) |
-| Russian Navy | Udaloy-class destroyer: bow sonar and towed array, heavy torpedoes, Rastrub, RBU-6000 rockets | Yasen-class (nuclear) |
-| People's Liberation Army Navy | Jiangkai II-class frigate: towed array and variable-depth sonar, Yu-7 torpedoes, Yu-8, Type 87 rockets | Shang-class (nuclear) |
+| Navy | Surface ship | Submarine | Helicopter |
+| --- | --- | --- | --- |
+| United States Navy | Arleigh Burke-class destroyer: hull sonar, towed array, Mk 54 torpedoes, VL-ASROC | Virginia-class (nuclear) | MH-60R Seahawk: ALFS dipping sonar, Mk 54 torpedoes |
+| Royal Navy | Type 23 frigate: Sonar 2087 towed array and variable-depth active sonar, Sting Ray torpedoes | Astute-class (nuclear) | Merlin HM2: FLASH dipping sonar, Sting Ray torpedoes |
+| French Navy | FREMM (Aquitaine-class) frigate: CAPTAS-4 towed active/passive sonar, MU90 torpedoes | Suffren-class (nuclear) | NH90 Caïman (NFH): FLASH dipping sonar, MU90 torpedoes |
+| Japan Maritime Self-Defense Force | Mogami-class frigate: OQQ-25 variable-depth and towed sonar, Type 12 torpedoes, Type 07 VLA | Taigei-class (diesel-electric) | SH-60K: HQS-104 dipping sonar, lightweight torpedoes |
+| Royal Australian Navy | Anzac-class frigate: hull sonar only, MU90 torpedoes | Collins-class (diesel-electric) | MH-60R Seahawk: ALFS dipping sonar, Mk 54 torpedoes |
+| Royal Canadian Navy | Halifax-class frigate: hull sonar and CANTASS towed array, Mk 46 torpedoes | Victoria-class (diesel-electric) | CH-148 Cyclone: HELRAS dipping sonar, Mk 46 torpedoes |
+| Russian Navy | Udaloy-class destroyer: bow sonar and towed array, heavy torpedoes, Rastrub, RBU-6000 rockets | Yasen-class (nuclear) | Ka-27PL Helix: dipping sonar, lightweight torpedoes |
+| People's Liberation Army Navy | Jiangkai II-class frigate: towed array and variable-depth sonar, Yu-7 torpedoes, Yu-8, Type 87 rockets | Shang-class (nuclear) | Z-20F: dipping sonar, MAD, Yu-7 torpedoes |
 
 ### Your opponent
 After your navy, choose who you are fighting: any other navy, or the **fictional opposing force** (Leviathan, Whisper, Mako and Minnow, the original boats). A real opponent fields only the kinds of submarine it actually operates, and enemy warships in submarine missions use its real classes.
@@ -38,7 +38,8 @@ Platforms:
 - **Task force (classic)**: the original all-seeing ASW commander with sonobuoys and depth-charge attack runs. Its campaign is Fleet ASW.
 - **Surface ship**: command your navy's frigate or destroyer (below). Convoy escort, barrier patrol and time strike.
 - **Submarine**: your navy's attack submarine in the hunter-killer mission (below). Its campaign is Silent Service. Diesel-electric boats are the quietest but slower at speed.
-- **Helicopter** and **patrol aircraft**: coming soon.
+- **Helicopter**: fly your navy's ASW helicopter from a ship (below). Convoy escort, barrier patrol and time strike.
+- **Patrol aircraft**: coming soon.
 
 ## Surface ship
 You command your navy's frigate or destroyer (teal; a dotted line astern is its towed array). You see the surface picture, but the sub can hear you and may torpedo you.
@@ -47,6 +48,14 @@ You command your navy's frigate or destroyer (teal; a dotted line astern is its 
 - **Ping** (key 1, unlimited) uses the hull sonar; ships with a variable-depth sonar ping deep, and further, when you set Deep. Everyone hears it.
 - **Torpedo** (key 5): an aim point within 8 nmi of the ship; it runs there, switches on and searches 3 nmi around. **Stand-off** (key 6; VL-ASROC, Type 07 VLA, Rastrub or Yu-8): a rocket drops a torpedo, already searching, at any point within 20 nmi. **ASW rockets** (key 2; RBU-6000 or Type 87): close-in attack runs within 5 nmi. Set every weapon to the sub's depth. Lightweight torpedoes ignore surface ships.
 - The sub hears the ship (especially at Fast), evades, and may fire at you inside 12 nmi; the ship streams a torpedo decoy twice. You lose if the ship is sunk or out of weapons, as well as by the mission's own conditions.
+
+## Helicopter
+You fly your navy's ASW helicopter (teal rotor) from a **home ship** marked **H** — it sails with the convoy, or holds station on the other missions. You see the surface picture; the submarine cannot hear or shoot a helicopter, but it hears your dipping sonar and your torpedoes going in. Each navy flies a real type (below), carrying a few torpedoes a sortie out of a larger magazine aboard the ship.
+- **Fly** (key 3): click to fly there, 6 nmi a turn, straight over islands. Flying a leg costs a turn and a turn of **fuel**. Flying also raises the dipping sonar.
+- **Dipping sonar** (key 1): flying, it **lowers the dome** and listens where you hover (a turn); dipped, key 1 **pings** out to 14 nmi — the best way to pin the sub down, but it hears the ping. Set it above or below the layer (Shallow/Deep) to match the sub. Fly to move and the dome comes back up.
+- **Passive sonobuoys** (key 2): drop one within 6 nmi of the helicopter; it listens from where it lands. Set each above or below the layer.
+- **Torpedo** (key 5): drop a lightweight torpedo within 6 nmi; it lands already searching 3.6 nmi around it. Set it to the sub's depth. Dip first to get a good datum, then lead the sub.
+- **Fuel and rearming**: a sortie lasts 10–15 turns depending on the aircraft. At **bingo fuel** you get a warning; fly onto the home ship to land — it refuels and rearms you from the magazine (a status line shows fuel, torpedoes aboard and the magazine). **Run the tank dry while airborne and you ditch and lose.** You also lose if you spend every torpedo in the ship, or by the mission's own conditions.
 
 ## Play online
 Once GitHub Pages is switched on for this repository, the game is at **https://robert-the-berk.github.io/sub-hunt/**. To switch it on: on GitHub open the repository's **Settings → Pages**, set *Source* to **Deploy from a branch**, pick **main** and **/ (root)**, and save. The site updates on every push to `main`. (On a free GitHub account the repository has to be public for Pages.)
