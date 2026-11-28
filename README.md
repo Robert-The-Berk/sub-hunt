@@ -177,7 +177,18 @@ Every hunt ends with a scored debrief:
 A win earns 1 star, 2 stars from 2,000 points and 3 stars from 2,600 (1,250 and 1,500 on missions with no convoy). Your best quick-hunt score for each target is saved.
 
 ## Campaigns
-Pick a campaign in the Campaign panel; each keeps its own progress.
+Pick a campaign in the Campaign panel; each keeps its own progress, saved in the browser and resumed when you come back. Every platform has one, and the classic task-force commander also runs the cross-platform **Grand Campaign**.
+
+### Grand Campaign
+Five missions, a **different platform each time** — the whole game in one arc. Select the **Task force (classic)** platform, then choose *Grand Campaign* in the panel. There is no shared supply pool: each mission gives a full standard loadout for whichever platform it hands you, and a lost mission just retries. Score and stars carry across the arc, and your best run is saved.
+
+| Mission | You command | Target | Type |
+| --- | --- | --- | --- |
+| Opening Sweep | Patrol aircraft | Leviathan | convoy escort |
+| Close Escort | Surface ship | Mako | convoy escort |
+| Pouncer | Helicopter | Whisper | barrier patrol |
+| The Net | Task force (classic) | Minnow | time strike |
+| Counterstrike | Submarine | unknown | hunter-killer |
 
 ### Fleet ASW
 Five missions in a row (**Shakedown**, **Quiet Water**, **Fast Mover**, **Needle** and **Ghost**) drawing from one supply pool: 18 active buoys, 26 passive buoys and 18 depth charges. Each mission takes up to the normal loadout from the pool. Unused gear goes back afterwards, and each win adds +2 active, +3 passive and +2 charges. You can retry a failed mission, but what you spent is gone. If the pool runs out of charges, the campaign is over. Progress, the campaign score and your best campaign are saved in the browser. Starting a mission takes its gear from the pool straight away, so leaving mid-mission forfeits it.

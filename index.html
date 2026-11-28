@@ -353,6 +353,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <div id="camp-panel" hidden style="display:flex;flex-direction:column;gap:8px">
           <select id="camp-which" aria-label="Choose a campaign">
             <option value="fleet">Fleet ASW: five missions with buoys and charges</option>
+            <option value="grand">Grand Campaign: five missions, a different platform each time</option>
             <option value="silent">Silent Service: four missions in your own submarine</option>
             <option value="escort">Escort Group: five missions in your navy's warship</option>
             <option value="flight">Flight Quarters: five sorties in your navy's ASW helicopter</option>
@@ -684,6 +685,14 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { tid: 'random', name: 'Prosecute', mtype: 'strike', brief: 'Time strike: an unknown boat is moving to a launch position. Thirty turns to localise and sink it. Spend your torpedoes well.' },
     { tid: 'minnow', name: 'Deep Field', brief: 'A midget sub is close to the convoy, almost invisible on active. Fly it down with the boom and finish the campaign.' }
   ];
+  // the grand campaign hands you a different platform each mission; each carries its own 'plat'
+  const GRAND = [
+    { tid: 'leviathan', plat: 'air', name: 'Opening Sweep', brief: 'Intelligence puts an enemy missile boat on the convoy routes. Open the search from a maritime patrol aircraft: range wide, seed sonobuoys, and put the first torpedo in the water.' },
+    { tid: 'barracuda', plat: 'ship', name: 'Close Escort', brief: 'A fast attack boat is working in toward the convoy. Take your navy’s warship into the screen, run your sonars, and drive it off — or down. It can shoot back.' },
+    { tid: 'whisper', plat: 'heli', mtype: 'barrier', name: 'Pouncer', brief: 'A diesel boat is trying to slip through the barrier ahead of the convoy route. Launch the helicopter, dip the gaps, and catch it in the open when it snorkels.' },
+    { tid: 'minnow', plat: 'classic', mtype: 'strike', name: 'The Net', brief: 'A midget sub is creeping toward a launch position. Take the whole task force — sonobuoys, the thermal layer and depth-charge attack runs — and sink it inside thirty turns.' },
+    { tid: 'random', plat: 'sub', name: 'Counterstrike', brief: 'Go on the offensive. Take your own attack submarine into the enemy’s water, slip past the warships hunting for you, and sink the boat they sent to finish the job.' }
+  ];
   const SILENT = [
     { tid: 'leviathan', name: 'First Patrol', mtype: 'hk', hunters: ['corvette'], brief: 'A missile boat is heading west with a single corvette sweeping for submarines. Learn to listen, stay quiet, and put a torpedo into the big one.' },
     { tid: 'barracuda', name: 'Wolf at the Door', mtype: 'hk', hunters: ['frigate'], brief: 'A fast attack boat with a frigate riding shotgun. It will hear you if you are careless, and it shoots back.' },
@@ -701,7 +710,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     flight: { name: 'Flight Quarters', missions: FLIGHT, pool: { t: 20 }, resupply: { t: 4 }, max: { t: 6 },
       labels: { t: 'torpedoes' }, vital: 't', save: 'subhunt.campaign.flight', best: 'subhunt.campbest.flight' },
     patrol: { name: 'Maritime Patrol', missions: PATROL, pool: { t: 22 }, resupply: { t: 3 }, max: { t: 6 },
-      labels: { t: 'torpedoes' }, vital: 't', save: 'subhunt.campaign.patrol', best: 'subhunt.campbest.patrol' }
+      labels: { t: 'torpedoes' }, vital: 't', save: 'subhunt.campaign.patrol', best: 'subhunt.campbest.patrol' },
+    grand: { name: 'Grand Campaign', missions: GRAND, grand: true, pool: {}, resupply: {}, max: {}, labels: {}, vital: null, save: 'subhunt.campaign.grand', best: 'subhunt.campbest.grand' }
   };
   const poolText = (C2, o) => Object.keys(C2.labels).map(k => `${o[k]} ${C2.labels[k]}`).join(', ');
   const MISSIONS = [
@@ -720,11 +730,12 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   let unlocked = store('subhunt.october') === '1';
   let wfSel = null, wfHover = null, drag = null, buoyDeep = false, ownSpeed = 'quiet';
-  let playMode = 'quick', campId = CAMPS[store('subhunt.campid')] ? store('subhunt.campid') : 'fleet', camp = loadCamp(), resetArm = 0;
+  let playMode = 'quick', campId = CAMPS[store('subhunt.campid')] ? store('subhunt.campid') : 'fleet', camp = null, resetArm = 0;
   const CM = () => CAMPS[campId];
   function loadCamp() { try { const c = JSON.parse(store(CM().save) || 'null'); if (c && c.pool) return c; } catch (e) { /* bad save */ } return null; }
   function saveCamp() { store(CM().save, camp ? JSON.stringify(camp) : ''); }
   function freshCamp() { return { stage: 0, pool: Object.assign({}, CM().pool), score: 0, stars: [], fails: 0, done: false }; }
+  camp = loadCamp(); // restore saved campaign progress now that CM() is defined
   function loadBest() { try { return JSON.parse(store('subhunt.best') || '{}') || {}; } catch (e) { return {}; } }
   let jonesy = false, muted = false, mode = 'ping', hover = null, cs = 20, S = null, anims = [], keybuf = '', RP = null;
 
@@ -926,8 +937,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   // cfg: { mission, loadout: {a, p, c}, camp: stage index } — quick hunts read the select
   function newGame(cfg) {
     if (!cfg || cfg instanceof Event) cfg = { mission: $('#mission').value, mtype: $('#mtype').value };
-    if (platform === 'sub' && cfg.camp == null) cfg.mtype = 'hk';
-    if (platform !== 'sub' && cfg.mtype === 'hk') cfg.mtype = 'convoy';
+    // a campaign mission may command a different platform than the one selected (the grand campaign)
+    const plat = cfg.plat || platform;
+    if (plat === 'sub') cfg.mtype = 'hk';
+    if (plat !== 'sub' && cfg.mtype === 'hk') cfg.mtype = 'convoy';
     const mission = cfg.mission;
     const campTorp = cfg.loadout && (cfg.campId === 'escort' || cfg.campId === 'flight' || cfg.campId === 'patrol') ? cfg.loadout.t : null;
     let load = (cfg.loadout && campTorp == null) ? cfg.loadout : { a: ACTIVE_BUOYS, p: BUOYS, c: CHARGES };
@@ -954,7 +967,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       trail: [[sx, sy]], alert: 0, noise: null, ivan: 0, ivanNow: false, ivanSaid: false, octSaid: false,
       mtype, dir: MT.dir, limit: MT.limit || 0, medalsBefore: medalCount(), attacks: [], killRating: null, turn: 0, pings: 0, actives: 0, activeLeft: load.a, heard: [], buoys: [], buoysLeft: load.p, charges: load.c, load, camp: cfg.camp == null ? null : cfg.camp, decoyHits: 0, mission, marks: [], allMarks: [], hist: [], plot: [], log: [], over: null, contacts: 0, lastContact: null
     };
-    if (platform === 'ship' && !MT.hk && tid !== 'october') {
+    if (plat === 'ship' && !MT.hk && tid !== 'october') {
       const SH = navy().ship;
       let ox, oy;
       do {
@@ -970,7 +983,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       S.buoys.push({ x: ox, y: oy, id: 'HULL', kind: 'passive', born: 0, wf: [], deep: false, own: true, rk: 0.75 * SH.hull, self: { quiet: 0.8, flank: 0.3 } });
       if (SH.ta) S.buoys.push({ x: ox, y: oy, id: 'TA', kind: 'passive', born: 0, wf: [], deep: true, own: true, towed: true, rk: SH.ta, self: { quiet: 1, flank: 0.15 } });
     }
-    if (platform === 'heli' && !MT.hk && tid !== 'october') {
+    if (plat === 'heli' && !MT.hk && tid !== 'october') {
       const HE = heli(), SH = navy().ship;
       // the home ship is a non-targetable base: it sails with the convoy, otherwise holds station
       let bx, by;
@@ -986,7 +999,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       S.buoysLeft = HELI_W.buoys; S.load = { a: 0, p: HELI_W.buoys, c: 0 };
       S.activeLeft = 0; S.charges = 0; S.standoff = 0; S.ownCM = 0; S.ftorps = []; S.ftFired = 0; S.ownHeard = false;
     }
-    if (platform === 'air' && !MT.hk && tid !== 'october') {
+    if (plat === 'air' && !MT.hk && tid !== 'october') {
       const AC = airplane();
       // land-based: the aircraft is airborne over the area from the first turn, no ship, no rearm
       let ox, oy;
@@ -1039,7 +1052,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (S.camp != null) {
       const C2 = CAMPS[cfg.campId || 'fleet'], m = C2.missions[S.camp];
       S.campId = cfg.campId || 'fleet';
-      log(`${C2.name}, mission ${S.camp + 1} of ${C2.missions.length}: ${m.name}. Loadout: ${poolText(C2, cfg.loadout)}.`, 'quote');
+      log(`${C2.name}, mission ${S.camp + 1} of ${C2.missions.length}: ${m.name}${C2.grand ? ` — you command the ${PLATFORMS[plat].name.toLowerCase()}` : `. Loadout: ${poolText(C2, cfg.loadout)}`}.`, 'quote');
     }
     if (tid === 'october') {
       log(`Intel: Silent Dawn left port and is running ${S.dir < 0 ? 'west' : 'east'} for the line. Hail her before she crosses.`, 'dim');
@@ -2320,12 +2333,15 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         box.append(cp, meta);
         row.append(mk('New campaign', 'again', () => { camp = freshCamp(); saveCamp(); renderCamp(); startCampMission(); }));
       } else if (result === 'win') {
-        cp.textContent = `Mission ${S.camp + 1} complete. Campaign score ${camp.score.toLocaleString()}. Resupply: ${Object.keys(C2.resupply).map(k => `+${C2.resupply[k]} ${C2.labels[k]}`).join(', ')}. ${poolTxt}`;
+        cp.textContent = C2.grand
+          ? `Mission ${S.camp + 1} complete. Campaign score ${camp.score.toLocaleString()}. Next you take the ${PLATFORMS[C2.missions[camp.stage].plat].name.toLowerCase()}.`
+          : `Mission ${S.camp + 1} complete. Campaign score ${camp.score.toLocaleString()}. Resupply: ${Object.keys(C2.resupply).map(k => `+${C2.resupply[k]} ${C2.labels[k]}`).join(', ')}. ${poolTxt}`;
         box.append(cp, meta);
         row.append(mk(`Next: ${C2.missions[camp.stage].name}`, 'again', startCampMission));
       } else {
-        const can = camp.pool[C2.vital] > 0;
-        cp.textContent = can ? `Mission failed. The gear you used is gone. ${poolTxt}` : `Mission failed, and there are no ${C2.labels[C2.vital]} left in the pool. The campaign is over.`;
+        const can = C2.grand ? true : camp.pool[C2.vital] > 0;
+        cp.textContent = C2.grand ? 'Mission failed. Regroup and try it again.'
+          : can ? `Mission failed. The gear you used is gone. ${poolTxt}` : `Mission failed, and there are no ${C2.labels[C2.vital]} left in the pool. The campaign is over.`;
         box.append(cp, meta);
         row.append(can ? mk('Retry mission', 'again', startCampMission) : mk('New campaign', 'again', () => { camp = freshCamp(); saveCamp(); renderCamp(); startCampMission(); }));
       }
@@ -2420,9 +2436,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     sel.innerHTML = '';
     opts.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); });
     if (opts.some(o => o[0] === prev)) sel.value = prev;
-    const wantCamp = platform === 'sub' ? 'silent' : platform === 'ship' ? 'escort' : platform === 'heli' ? 'flight' : platform === 'air' ? 'patrol' : 'fleet';
-    if (campId !== wantCamp) switchCamp(wantCamp);
-    [...$('#camp-which').options].forEach(o => { o.hidden = o.value !== wantCamp; });
+    // the classic task-force commander also runs the cross-platform grand campaign
+    const campsFor = platform === 'classic' ? ['fleet', 'grand']
+      : [platform === 'sub' ? 'silent' : platform === 'ship' ? 'escort' : platform === 'heli' ? 'flight' : platform === 'air' ? 'patrol' : 'fleet'];
+    if (!campsFor.includes(campId)) switchCamp(campsFor[0]);
+    [...$('#camp-which').options].forEach(o => { o.hidden = !campsFor.includes(o.value); });
     $('#mode-camp').disabled = false;
     $('#mode-camp').title = '';
     renderCmd();
@@ -2659,23 +2677,37 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       $('#camp-brief').textContent = `Final score ${camp.score.toLocaleString()}. Restart to try for a better run.`;
       go.disabled = true; go.textContent = 'Start mission';
     } else {
-      const m = MS[camp.stage], L = campLoadout(), underway = S && S.camp === camp.stage && S.campId === campId && !S.over;
+      const m = MS[camp.stage], underway = S && S.camp === camp.stage && S.campId === campId && !S.over;
       $('#camp-name').textContent = `Mission ${camp.stage + 1} of ${MS.length}: ${m.name}`;
       $('#camp-brief').textContent = m.brief;
-      go.disabled = camp.pool[vital] <= 0 || underway;
-      go.textContent = camp.pool[vital] <= 0 ? `Out of ${C2.labels[vital]}` : underway ? 'Mission underway' : 'Start mission';
-      $('#camp-pool').innerHTML = `Supplies ${Object.keys(C2.labels).map(k => `<b>${camp.pool[k]}</b> ${C2.labels[k]}`).join(' · ')}<br>Next loadout ${Object.keys(C2.labels).map(k => L[k]).join(' / ')} · Score <b>${camp.score.toLocaleString()}</b>`;
+      if (C2.grand) {
+        go.disabled = underway;
+        go.textContent = underway ? 'Mission underway' : 'Start mission';
+        $('#camp-pool').innerHTML = `You command: <b>${PLATFORMS[m.plat].name}</b> · Score <b>${camp.score.toLocaleString()}</b>`;
+      } else {
+        const L = campLoadout();
+        go.disabled = camp.pool[vital] <= 0 || underway;
+        go.textContent = camp.pool[vital] <= 0 ? `Out of ${C2.labels[vital]}` : underway ? 'Mission underway' : 'Start mission';
+        $('#camp-pool').innerHTML = `Supplies ${Object.keys(C2.labels).map(k => `<b>${camp.pool[k]}</b> ${C2.labels[k]}`).join(' · ')}<br>Next loadout ${Object.keys(C2.labels).map(k => L[k]).join(' / ')} · Score <b>${camp.score.toLocaleString()}</b>`;
+      }
       return;
     }
     $('#camp-pool').innerHTML = `Score <b>${camp.score.toLocaleString()}</b> · Best <b>${(+(store(C2.best) || 0)).toLocaleString()}</b>`;
   }
   function startCampMission() {
-    if (!camp || camp.done || camp.pool[CM().vital] <= 0) return;
+    const C2 = CM();
+    if (!camp || camp.done || (C2.vital && camp.pool[C2.vital] <= 0)) return;
     setPlayMode('camp');
-    const L = campLoadout(), m = CM().missions[camp.stage];
-    Object.keys(L).forEach(k => camp.pool[k] -= L[k]);
+    const m = C2.missions[camp.stage];
+    if (C2.grand) {
+      newGame({ mission: m.tid, mtype: m.mtype, camp: camp.stage, campId, plat: m.plat, hunters: m.hunters,
+        loadout: m.plat === 'classic' ? { a: ACTIVE_BUOYS, p: BUOYS, c: CHARGES } : undefined });
+    } else {
+      const L = campLoadout();
+      Object.keys(L).forEach(k => camp.pool[k] -= L[k]);
+      newGame({ mission: m.tid, mtype: m.mtype || 'convoy', loadout: L, camp: camp.stage, campId, hunters: m.hunters });
+    }
     saveCamp();
-    newGame({ mission: m.tid, mtype: m.mtype || 'convoy', loadout: L, camp: camp.stage, campId, hunters: m.hunters });
     renderCamp();
   }
 
