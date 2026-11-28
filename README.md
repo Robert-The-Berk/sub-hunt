@@ -36,7 +36,7 @@ Chinese units go by their NATO reporting names (Jiangkai II is the Type 054A, Ji
 
 Platforms:
 - **Task force (classic)**: the original all-seeing ASW commander with sonobuoys and depth-charge attack runs. Its campaign is Fleet ASW.
-- **Surface ship**: command your navy's frigate or destroyer (below). Convoy escort, barrier patrol and time strike.
+- **Surface ship**: command your navy's frigate or destroyer (below). Convoy escort, barrier patrol and time strike. Its campaign is Escort Group.
 - **Submarine**: your navy's attack submarine in the hunter-killer mission (below). Its campaign is Silent Service. Diesel-electric boats are the quietest but slower at speed.
 - **Helicopter**: fly your navy's ASW helicopter from a ship (below). Convoy escort, barrier patrol and time strike.
 - **Patrol aircraft**: fly your navy's land-based maritime patrol aircraft (below). Convoy escort, barrier patrol and time strike.
@@ -238,6 +238,17 @@ Four hunter-killer missions in SSN Trident against a growing screen of hunters, 
 | Wolf at the Door | Mako | a frigate |
 | Two Hounds | Whisper | a frigate and a corvette |
 | The Gauntlet | unknown | a frigate and two corvettes |
+
+### Escort Group
+Five missions in your navy's warship, drawing torpedoes from one pool (20 to start, up to 6 per mission, +3 per win). Each mission you also get your ship's full stand-off and rocket loadout — those don't come from the pool. Unused torpedoes go back afterwards; run the pool dry and the campaign is over.
+
+| Mission | Target | Type |
+| --- | --- | --- |
+| Work Up | Leviathan | convoy escort |
+| Datum | Mako | convoy escort |
+| Choke Point | Whisper | barrier patrol |
+| Hold the Line | unknown | time strike |
+| Needle in the Screen | Minnow | convoy escort |
 
 ## Subs
 | Sub | Size | Speed | Active | Passive | Torpedoes | Decoys | Prefers | When spooked |
