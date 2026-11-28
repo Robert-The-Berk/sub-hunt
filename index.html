@@ -1408,7 +1408,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (inBox && !!c.deep === !!sub.deep) S.killRating = rt;
       log(`Attack rating: ${rt[1]}, ${(miss * NM).toFixed(1)} nmi from the sub.`, rt[2] ? 'amber' : 'dim');
     }
-    if (inBox && (oct || !!c.deep === !!sub.deep)) { end('win'); return true; }
+    if (inBox && (oct || !!c.deep === !!sub.deep)) { S.killSnork = !oct && sub.snork > 0; end('win'); return true; }
     addMark({ k: 'boom', x: c.x, y: c.y, precise: !!c.precise });
     if (inBox) {
       // right place, wrong side of the layer: shaken, not sunk
@@ -1911,6 +1911,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (!R || o.st !== 'ok') return;
     if (Math.hypot(o.x - sub.x, o.y - sub.y) > R) return;
     addMark({ k: 'mad', x: sub.x, y: sub.y });
+    S.madContact = true;
     contact();
     log(`MAD: MADMAN — magnetic contact dead below, ${gridName(sub)}, ${sub.deep ? 'below' : 'above'} the layer.`, 'red', { k: 'xping', lvl: 0.4 });
     tone(240, 0.5, 0.08, 0, 'square');
@@ -1965,6 +1966,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             anims.push({ k: 'boom', x: sub.x, y: sub.y, t0: performance.now() });
             log(`${t.id} has acquired… explosion! Breaking-up noises on the bearing.`, 'red');
             S.killRating = t.rating && t.rating[2] ? t.rating : S.killRating; S.ftKill = t.id;
+            S.killSnork = sub.snork > 0;
             end('win'); return;
           }
           log(`${t.id} acquired but missed: the sub turned inside it.`, 'amber');
@@ -2474,10 +2476,16 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { id: 'firstfish', g: '➶', name: 'First Fish', desc: 'In a hunter-killer mission, sink the sub with your first torpedo.' },
     { id: 'escort', g: '⚔', name: 'Escort Killer', desc: 'In a hunter-killer mission, sink one of the enemy warships hunting you.' },
     { id: 'bullseye', g: '◉', name: 'Bullseye', desc: 'Sink the sub with a Bullseye-rated attack.' },
+    { id: 'allplats', g: '✦', name: 'Combined Arms', desc: 'Win a hunt from all five platforms: task force, surface ship, submarine, helicopter and patrol aircraft.', prog: () => `${Object.keys(career.plats || {}).length}/5` },
+    { id: 'dipper', g: 'H', name: 'Dip and Drop', desc: 'Win a hunt flying your navy’s ASW helicopter.' },
+    { id: 'mad', g: 'A', name: 'Madman', desc: 'Flying a patrol aircraft, sink a sub you pinned on the MAD boom.' },
+    { id: 'battery', g: 'E', name: 'Running Silent', desc: 'Win a hunter-killer mission in a diesel-electric boat.' },
+    { id: 'snorkel', g: 'S', name: 'Caught Charging', desc: 'Sink a diesel boat while it was snorkelling.' },
+    { id: 'grand', g: 'G', name: 'Grand Slam', desc: 'Complete the Grand Campaign.' },
     { id: 'ivan', g: '↻', name: 'Crazy Ivan', desc: 'Sink the sub in the middle of a Crazy Ivan.', secret: true },
     { id: 'october', g: 'D', name: 'Safe Harbour', desc: 'Find Silent Dawn.', secret: true }
   ];
-  const RANKS = [[0, 'Ensign'], [2, 'Lieutenant (jg)'], [5, 'Lieutenant'], [9, 'Lieutenant Commander'], [13, 'Commander'], [18, 'Captain'], [23, 'Commodore']];
+  const RANKS = [[0, 'Ensign'], [2, 'Lieutenant (jg)'], [5, 'Lieutenant'], [9, 'Lieutenant Commander'], [13, 'Commander'], [18, 'Captain'], [23, 'Commodore'], [29, 'Rear Admiral']];
   const THEMES = [['', 'Sonar green', 0], ['red', 'Rig for red', 5], ['amber', 'Amber CRT', 13]];
   const SEA_LIFE = ['whale', 'sperm', 'dolphins', 'shrimp'];
   // Approximate historical figures; sources differ, and warship displacement and merchant GRT are not the same measure.
@@ -2495,7 +2503,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   ];
   function loadJSON(k, d) { try { return JSON.parse(store(k) || 'null') || d; } catch (e) { return d; } }
   let medals = loadJSON('subhunt.medals', {});
-  let career = Object.assign({ sunk: {}, three: {}, heard: {}, tons: 0, kills: 0, lost: 0 }, loadJSON('subhunt.career', {}));
+  let career = Object.assign({ sunk: {}, three: {}, heard: {}, plats: {}, tons: 0, kills: 0, lost: 0 }, loadJSON('subhunt.career', {}));
   const saveRecord = () => { store('subhunt.medals', JSON.stringify(medals)); store('subhunt.career', JSON.stringify(career)); };
   const medalCount = () => MEDALS.filter(m => medals[m.id]).length;
   const rankFor = n => RANKS.filter(([k]) => n >= k).pop();
@@ -2518,12 +2526,16 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   }
   function awardHunt(E) {
     const T = S.T;
+    const plat = S.hk ? 'sub' : S.ship ? 'ship' : S.heli ? 'heli' : S.air ? 'air' : 'classic';
+    const buoyPlat = !S.unit || S.air; // only the task force and the patrol aircraft lay sonobuoys
     if (E.win && !E.oct) {
       award('first');
       career.sunk[S.tid] = true; award('sunk_' + S.tid);
+      career.plats = career.plats || {}; career.plats[plat] = true;
+      if (Object.keys(career.plats).length >= 5) award('allplats');
       if (E.nShips && E.safe === E.nShips) award('convoy');
       if (E.nShips && E.safe === 1) award('lastship');
-      if (S.load.c - S.charges === 1) award('sharp');
+      if (!S.unit && S.load.c - S.charges === 1) award('sharp');
       if (S.decoysUsed > 0 && S.decoyHits === 0) award('notfooled');
       if (S.shocked) award('layer');
       if (S.lastLaunch != null && S.turn - S.lastLaunch <= 2) award('payback');
@@ -2533,19 +2545,24 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (S.hk && S.ftKill === 'T1') award('firstfish');
       if (S.huntersSunk) award('escort');
       if (S.ivanNow) award('ivan');
+      if (S.heli) award('dipper');
+      if (S.air && S.madContact) award('mad');
+      if (S.hk && S.ssk) award('battery');
+      if (S.killSnork) award('snorkel');
       if (E.stars === 3) { career.three[S.tid] = true; award('three'); }
       if (['leviathan', 'whisper', 'barracuda', 'minnow'].every(t => career.three[t])) award('ace');
       saveRecord();
     }
-    if (E.win) {
+    if (E.win && buoyPlat) {
       if (S.actives === 1) award('oneping');
       if (S.actives === 0) award('silent');
-      if (S.turn <= 25) award('quick');
-      if (S.buoys.length <= 3) award('shoestring');
+      if (S.buoys.filter(b => !b.own).length <= 3) award('shoestring');
     }
+    if (E.win && S.turn <= 25) award('quick');
     if (E.win && E.oct) award('october');
     if (E.campDone) {
       award('camp');
+      if (S.campId === 'grand') award('grand');
       if (camp.stars.reduce((a, b) => a + (b || 0), 0) === CM().missions.length * 3) award('perfect');
       if (camp.fails === 0) award('iron');
     }

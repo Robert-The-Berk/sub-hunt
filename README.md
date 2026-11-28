@@ -220,11 +220,11 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | First Blood | Sink your first submarine |
 | Convoy Intact | Win without losing a ship |
 | Last Ship Standing | Win with only one ship left |
-| Single Ping | Win using exactly one active buoy |
-| Silent Hunter | Win without an active buoy |
-| Sharpshooter | Win with your first depth charge |
+| Single Ping | Win using exactly one active buoy (task force or patrol aircraft) |
+| Silent Hunter | Win without an active buoy (task force or patrol aircraft) |
+| Sharpshooter | Win with your first depth charge (task force) |
 | Quick Kill | Win by turn 25 |
-| Shoestring | Win after dropping three buoys or fewer |
+| Shoestring | Win after dropping three sonobuoys or fewer (task force or patrol aircraft) |
 | Not Fooled | Beat a sub that used a decoy without charging one |
 | Second Time Lucky | Win after a charge went off at the wrong depth |
 | Payback | Sink the sub within two turns of it firing a torpedo |
@@ -238,9 +238,15 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | Fleet Ace | Three stars against all four types |
 | Whale Watcher | Hear all four kinds of sea life (unlocks a switch to put Ears, your sonar operator, on watch) |
 | Campaign Complete, Perfect Campaign, Iron Captain | Finish a campaign; with every star; with no failed missions |
+| Combined Arms | Win a hunt from all five platforms: task force, surface ship, submarine, helicopter and patrol aircraft |
+| Dip and Drop | Win a hunt flying your navy's ASW helicopter |
+| Madman | Flying a patrol aircraft, sink a sub you pinned on the MAD boom |
+| Running Silent | Win a hunter-killer mission in a diesel-electric (SSK) boat |
+| Caught Charging | Sink a diesel boat while it was snorkelling |
+| Grand Slam | Complete the Grand Campaign |
 | Two secret medals | Keep hunting |
 
-Medals promote you: Ensign, Lieutenant (jg) at 2, Lieutenant at 5, Lieutenant Commander at 9, Commander at 13, Captain at 18 and Commodore at 23. **Lieutenant** unlocks the *Rig for red* lighting for the plotting table, and **Commander** unlocks *Amber CRT*. **Reset service record** (two clicks) wipes medals, best scores and the theme.
+Medals promote you: Ensign, Lieutenant (jg) at 2, Lieutenant at 5, Lieutenant Commander at 9, Commander at 13, Captain at 18, Commodore at 23 and Rear Admiral at 29. **Lieutenant** unlocks the *Rig for red* lighting for the plotting table, and **Commander** unlocks *Amber CRT*. **Reset service record** (two clicks) wipes medals, best scores and the theme.
 
 ### Silent Service
 Four hunter-killer missions in SSN Trident against a growing screen of hunters, drawing torpedoes from one pool (12 to start, up to 4 per mission, +2 per win). Run out of torpedoes and the campaign is over.
