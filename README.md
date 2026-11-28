@@ -96,6 +96,9 @@ Once GitHub Pages is switched on for this repository, the game is at **https://r
 
 The campaign mixes them: *Quiet Water* is a barrier patrol and *Ghost* a time strike. Best scores are kept per target and mission type.
 
+## Difficulty
+Pick **Easy**, **Normal** or **Hard** under the mode toggle (it is remembered, and applies to quick hunts and campaigns alike). *Normal* is the original game. As the difficulty rises the submarine runs **quieter** (harder to hear), gives a **fainter echo** (harder to ping), is **bolder** (shoots more often and presses the convoy harder) and reaches the line **faster**; the enemy warships hunting your own boat get **deadlier**; time strikes give you **fewer turns**; and in the classic task force you carry **fewer buoys and charges**. In return, a win scores more: **Easy ×0.8, Hard ×1.3**, shown as a line in the debrief. Stars are judged on the raw score, so the thresholds don't move.
+
 ## Hunter-killer
 You command **SSN Trident** (teal) with 4 torpedoes, 2 noisemakers and an active sonar you can ping as often as you dare. You are dived, so there is **no surface picture**: neutral ships, sea life, the enemy sub and the warships hunting you don't appear on the table until the hunt ends (the replay shows everything). Trident's towed sonar is your only ear, so you work out where things are by plotting bearings as you move, and identify them by sound.
 - **Ping** (key 1, unlimited) gives range and depth to anything within 10 nmi (surface ships return as "at the surface"), but everyone hears it, including the enemy hunters.

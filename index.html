@@ -338,6 +338,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           <button id="mode-quick" aria-pressed="true">Quick hunt</button>
           <button id="mode-camp" aria-pressed="false">Campaign</button>
         </div>
+        <div class="seg" role="group" aria-label="Difficulty" id="diffseg" title="Harder settings make the sub quieter, bolder and faster to the line, and the hunters deadlier — and score more.">
+          <button id="diff-easy" aria-pressed="false">Easy</button>
+          <button id="diff-normal" aria-pressed="true">Normal</button>
+          <button id="diff-hard" aria-pressed="false">Hard</button>
+        </div>
         <div id="quick-panel" style="display:flex;flex-direction:column;gap:8px">
           <select id="mtype" aria-label="Mission type">
             <option value="convoy">Convoy escort: protect the ships</option>
@@ -650,6 +655,12 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   };
   const DEFAULT_HUNTERS = ['frigate', 'corvette'];
   const HUNT = { hearR: 18, detR: 6, passR: 9, prosecute: 5, passK: 1.0 };
+  // difficulty scales the enemy, the clock and your supplies, and the points. Normal is the original game.
+  const DIFFS = {
+    easy:   { label: 'Easy',   subNoise: 1.3,  subEcho: 1.2,  aggr: 0.6, hunter: 0.7,  res: 1.4,  time: 1.3, spd: 0.9,  score: 0.8 },
+    normal: { label: 'Normal', subNoise: 1.0,  subEcho: 1.0,  aggr: 1.0, hunter: 1.0,  res: 1.0,  time: 1.0, spd: 1.0,  score: 1.0 },
+    hard:   { label: 'Hard',   subNoise: 0.78, subEcho: 0.82, aggr: 1.3, hunter: 1.35, res: 0.7,  time: 0.8, spd: 1.12, score: 1.3 }
+  };
   // ship weapons: lightweight torpedoes from tubes, stand-off rocket-torpedoes, close-in ASW rockets
   const SHIP_W = { torpR: 4, lwt: { spd: 3, acq: 1.5, run: 7 }, standoffR: 10, standoffRun: 4, rocketR: 2.5, speeds: { quiet: 1.0, flank: 2.0 } };
   const FT_SPD = 3, FT_RANGE = 14, FT_ACQ = 2.5, FT_RUN = 20, FT_HIT = 0.85, HEAR_OWN_R = 10;
@@ -730,6 +741,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   let unlocked = store('subhunt.october') === '1';
   let wfSel = null, wfHover = null, drag = null, buoyDeep = false, ownSpeed = 'quiet';
+  let diffId = DIFFS[store('subhunt.diff')] ? store('subhunt.diff') : 'normal';
+  const diff = () => DIFFS[diffId];
   let playMode = 'quick', campId = CAMPS[store('subhunt.campid')] ? store('subhunt.campid') : 'fleet', camp = null, resetArm = 0;
   const CM = () => CAMPS[campId];
   function loadCamp() { try { const c = JSON.parse(store(CM().save) || 'null'); if (c && c.pool) return c; } catch (e) { /* bad save */ } return null; }
@@ -942,8 +955,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (plat === 'sub') cfg.mtype = 'hk';
     if (plat !== 'sub' && cfg.mtype === 'hk') cfg.mtype = 'convoy';
     const mission = cfg.mission;
+    const d = diff();
     const campTorp = cfg.loadout && (cfg.campId === 'escort' || cfg.campId === 'flight' || cfg.campId === 'patrol') ? cfg.loadout.t : null;
-    let load = (cfg.loadout && campTorp == null) ? cfg.loadout : { a: ACTIVE_BUOYS, p: BUOYS, c: CHARGES };
+    let load = (cfg.loadout && campTorp == null) ? cfg.loadout : { a: Math.round(ACTIVE_BUOYS * d.res), p: Math.round(BUOYS * d.res), c: Math.round(CHARGES * d.res) };
     const hkLoad = cfg.mtype === 'hk' && cfg.loadout ? cfg.loadout : null;
     if (cfg.mtype === 'hk') load = { a: 0, p: 0, c: 0 };
     let mtype = cfg.mtype || 'convoy', MT = MTYPES[mtype];
@@ -952,7 +966,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (tid === 'october' && MT.hk) { mtype = 'convoy'; MT = MTYPES.convoy; } // Silent Dawn is to be found, not sunk
     if (mission === 'random') { const pool = enemyArchs(); tid = pool[Math.floor(rand() * pool.length)]; hidden = true; }
     else if (tid !== 'october') tid = resolveArch(tid);
-    const T = enemyType(tid);
+    const T = Object.assign({}, enemyType(tid));
+    // difficulty: a quieter, bolder, faster sub (and tougher echo) as it rises
+    T.noise *= d.subNoise; T.activeP = Math.min(0.98, T.activeP * d.subEcho); T.aggr *= d.aggr;
+    T.cruise *= d.spd; T.sprint *= d.spd;
     const lane = 5 + Math.floor(rand() * (ROWS - 10));
     const { rocks, label } = genRocks(lane);
     const names = SHIP_NAMES.slice().sort(() => rand() - 0.5).slice(0, CONVOY_N);
@@ -965,7 +982,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       layerCool: 0, crossed: false, burst: 0, known: [], leg: null, legUntil: 0,
       flank: (rand() < 0.5 ? -1 : 1) * (3 + Math.floor(rand() * 3)), critters: genCritters(rocks, label), neutrals: genNeutrals(rocks, lane), neutralHits: 0, sheltered: false, shelter: null, roeArm: null,
       trail: [[sx, sy]], alert: 0, noise: null, ivan: 0, ivanNow: false, ivanSaid: false, octSaid: false,
-      mtype, dir: MT.dir, limit: MT.limit || 0, medalsBefore: medalCount(), attacks: [], killRating: null, turn: 0, pings: 0, actives: 0, activeLeft: load.a, heard: [], buoys: [], buoysLeft: load.p, charges: load.c, load, camp: cfg.camp == null ? null : cfg.camp, decoyHits: 0, mission, marks: [], allMarks: [], hist: [], plot: [], log: [], over: null, contacts: 0, lastContact: null
+      mtype, dir: MT.dir, limit: MT.limit ? Math.max(12, Math.round(MT.limit * d.time)) : 0, diff: diffId, huntK: HUNT.passK * d.hunter, medalsBefore: medalCount(), attacks: [], killRating: null, turn: 0, pings: 0, actives: 0, activeLeft: load.a, heard: [], buoys: [], buoysLeft: load.p, charges: load.c, load, camp: cfg.camp == null ? null : cfg.camp, decoyHits: 0, mission, marks: [], allMarks: [], hist: [], plot: [], log: [], over: null, contacts: 0, lastContact: null
     };
     if (plat === 'ship' && !MT.hk && tid !== 'october') {
       const SH = navy().ship;
@@ -1811,7 +1828,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       log(`${S.own.tab}: active sonar, bearing ${deg(ang)}°. That's a warship. Designating ${h.id}, hostile ${h.cls}.`, 'red', { k: 'xping', lvl });
     } else log(`${S.own.tab}: ${h.id} transmitting, bearing ${deg(ang)}°.`, 'red', { k: 'xping', lvl });
     if (autoplay) playSounds([{ k: 'xping', lvl }], 1.6);
-    if (df <= HUNT.detR && rand() < (o.deep ? 0.22 : 0.55) * (1 - df / (HUNT.detR + 1)) * (o.speed === 'flank' ? 1.2 : 1)) {
+    if (df <= HUNT.detR && rand() < (o.deep ? 0.22 : 0.55) * (1 - df / (HUNT.detR + 1)) * (o.speed === 'flank' ? 1.2 : 1) * S.huntK) {
       giveDatum(h, o.x, o.y, 0.4, HUNT.prosecute, true);
       log(`${S.own.tab}: that ping found us. ${h.ided ? h.id : 'The warship'} is turning toward, high speed.`, 'quote');
     }
@@ -1849,7 +1866,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (S.over) return;
       // passive: listen for your boat (deafer when dashing; a deep boat is across the layer from its hull sonar)
       if (dOwn <= HUNT.passR) {
-        const p = o.prof[o.speed].noise * (o.deep ? LAYER_X : 1) * (1 - dOwn / HUNT.passR) * HUNT.passK * (h.datum ? 0.5 : 1) * (S.charging ? 2.5 : 1);
+        const p = o.prof[o.speed].noise * (o.deep ? LAYER_X : 1) * (1 - dOwn / HUNT.passR) * S.huntK * (h.datum ? 0.5 : 1) * (S.charging ? 2.5 : 1);
         if (rand() < p) giveDatum(h, o.x, o.y, 1.6, HUNT.prosecute);
       }
       // active: every few turns on patrol, every turn while prosecuting
@@ -2645,14 +2662,17 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       else rows.push([`Gear left: ${S.hk ? S.ownTorps + ' torp' : S.charges + ' ch'}, ${S.activeLeft} act, ${S.buoysLeft} pas`, (S.hk ? S.ownTorps * 100 : S.charges * 60) + S.activeLeft * 25 + S.buoysLeft * 15]);
       if (S.unit && S.own.st === 'ok') rows.push([`${S.own.name} ${S.heli ? 'recovered' : S.air ? 'on task' : 'undamaged'}`, 300]);
       if (S.huntersSunk) rows.push([`Enemy warships sunk: ${S.huntersSunk}`, 400 * S.huntersSunk]);
-      if (S.actives === 0) rows.push(['Silent hunter', 200]); else if (S.actives === 1) rows.push(['Single ping', 150]);
+      if (!S.unit || S.air) { if (S.actives === 0) rows.push(['Silent hunter', 200]); else if (S.actives === 1) rows.push(['Single ping', 150]); }
       if (S.decoysUsed > 0 && S.decoyHits === 0) rows.push(['Not fooled by decoys', 150]);
     }
     if (win && S.killRating && S.killRating[2]) rows.push([`Killing shot: ${S.killRating[1]}`, S.killRating[2]]);
     if (S.neutralHits) rows.push([`Neutral ships hit: ${S.neutralHits}`, -NEUTRAL_HIT * S.neutralHits]);
+    const base = Math.max(0, rows.reduce((a, r) => a + r[1], 0));
+    const dm = (DIFFS[S.diff] || DIFFS.normal).score;
+    if (win && dm !== 1) rows.push([`${(DIFFS[S.diff] || DIFFS.normal).label} difficulty (×${dm})`, Math.round(base * dm) - base]);
     const total = Math.max(0, rows.reduce((a, r) => a + r[1], 0));
     const [two, three] = nShips ? [2000, 2600] : [1250, 1500];
-    return { rows, total, stars: !win ? 0 : total >= three ? 3 : total >= two ? 2 : 1 };
+    return { rows, total, stars: !win ? 0 : base >= three ? 3 : base >= two ? 2 : 1 };
   }
   const starStr = n => [1, 2, 3].map(i => i <= n ? '★' : '<span class="off">★</span>').join('');
 
@@ -2806,13 +2826,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   }
   function buildMissions(keep) {
     const sel = $('#mission'), prev = sel.value, ne = realEnemy();
-    const diff = { leviathan: 'easy', whisper: 'medium', barracuda: 'medium', minnow: 'hard' };
+    const tgtDiff = { leviathan: 'easy', whisper: 'medium', barracuda: 'medium', minnow: 'hard' };
     sel.innerHTML = '';
     MISSIONS.forEach(([id, label]) => {
       if (ne && ['leviathan', 'whisper', 'barracuda', 'minnow'].includes(id) && !enemyArchs().includes(id)) return;
       const o = document.createElement('option'); o.value = id;
       if (id === 'october' && !unlocked) { o.textContent = '██████ (classified)'; o.disabled = true; }
-      else if (ne && diff[id]) { const [c] = ENEMY_SUBS[ne][ARCH_OF[id]]; o.textContent = `${c}, ${ARCH_LABEL[ARCH_OF[id]].replace(' submarine', '')} (${diff[id]})`; }
+      else if (ne && tgtDiff[id]) { const [c] = ENEMY_SUBS[ne][ARCH_OF[id]]; o.textContent = `${c}, ${ARCH_LABEL[ARCH_OF[id]].replace(' submarine', '')} (${tgtDiff[id]})`; }
       else o.textContent = label;
       sel.append(o);
     });
@@ -3506,6 +3526,15 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   });
   $('#mode-quick').addEventListener('click', () => { if (playMode === 'quick') return; setPlayMode('quick'); newGame(); });
   $('#mode-camp').addEventListener('click', () => setPlayMode('camp'));
+  function setDiff(id) {
+    if (!DIFFS[id]) return;
+    diffId = id; store('subhunt.diff', id);
+    ['easy', 'normal', 'hard'].forEach(k => $('#diff-' + k).setAttribute('aria-pressed', String(k === id)));
+    // restart a quick hunt that has ended or not yet begun, so the new setting takes effect at once
+    if (playMode === 'quick' && S && (S.over || S.turn === 0)) newGame();
+  }
+  ['easy', 'normal', 'hard'].forEach(k => $('#diff-' + k).addEventListener('click', () => setDiff(k)));
+  setDiff(diffId);
   $('#camp-go').addEventListener('click', startCampMission);
   $('#camp-which').addEventListener('change', e => switchCamp(e.target.value));
   $('#camp-reset').addEventListener('click', () => {
