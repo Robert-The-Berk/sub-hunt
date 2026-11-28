@@ -480,6 +480,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   const SPLASH_R = 4, SPLASH_DEEP = 2.5, BURST = 2;
   // diesel boats run silent on batteries but must snorkel to recharge: shallow, slow and loud while they do
   const SNORK = { cap: 18, low: 5, dur: 4, recharge: 6, noise: 2.6 };
+  // WWII only: a day/night cycle. By day the U-boat submerges (ASDIC country); by night it surfaces to run
+  // fast and charge its battery, invisible to sonar but a contact on radar.
+  const DAYN = { cycle: 16, night: 8 };
+  const RADAR_R = 9, RADAR_R_TF = 13;
+  const isNight = () => ww2() && S && ((S.turn + (S.todOffset || 0)) % DAYN.cycle) < DAYN.night;
   const LAYER_X = 0.35, ACTIVE_X = 3, COUNTER_X = 7, DEEP_SHIP = 0.4;
   const DECOY_LIFE = 5, DECOY_NOISE = 0.7, DECOY_ECHO = 0.85, CREEP = 3;
   const WF_BINS = 90, WF_LINES = 4, WF_KEEP = 2400, WF_SHIP_R = 14;
@@ -1086,11 +1091,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     do { sx = MT.dir < 0 ? COLS - 2 - Math.floor(rand() * 4) : 1 + Math.floor(rand() * 4); sy = 1 + Math.floor(rand() * (ROWS - 2)); } while (rocks.has(key(sx, sy)));
     S = {
       T, tid, hidden, rocks, label, lane, ships, torps: [], subTorps: T.torps, decoys: [], subDecoys: T.decoys, decoysUsed: 0, decoyCool: 0, decoyNew: null, creep: 0, cool: 0, atk: null, fired: false,
-      sub: { x: sx, y: sy, ty: 2 + Math.floor(rand() * (ROWS - 4)), acc: 0, spd: T.cruise, deep: T.deep, batt: SNORK.cap, snork: 0 },
+      sub: { x: sx, y: sy, ty: 2 + Math.floor(rand() * (ROWS - 4)), acc: 0, spd: T.cruise, deep: T.deep, batt: SNORK.cap, snork: 0, surf: false, diveCool: 0 },
       layerCool: 0, crossed: false, burst: 0, known: [], leg: null, legUntil: 0,
       flank: (rand() < 0.5 ? -1 : 1) * (3 + Math.floor(rand() * 3)), critters: genCritters(rocks, label), neutrals: genNeutrals(rocks, lane), neutralHits: 0, sheltered: false, shelter: null, roeArm: null,
       trail: [[sx, sy]], alert: 0, noise: null, ivan: 0, ivanNow: false, ivanSaid: false, octSaid: false,
-      mtype, dir: MT.dir, limit: MT.limit ? Math.max(12, Math.round(MT.limit * d.time)) : 0, diff: diffId, huntK: HUNT.passK * d.hunter, medalsBefore: medalCount(), attacks: [], killRating: null, turn: 0, pings: 0, actives: 0, activeLeft: load.a, heard: [], buoys: [], buoysLeft: load.p, charges: load.c, load, camp: cfg.camp == null ? null : cfg.camp, decoyHits: 0, mission, marks: [], allMarks: [], hist: [], plot: [], log: [], over: null, contacts: 0, lastContact: null
+      mtype, dir: MT.dir, limit: MT.limit ? Math.max(12, Math.round(MT.limit * d.time)) : 0, diff: diffId, huntK: HUNT.passK * d.hunter, todOffset: Math.floor(rand() * DAYN.cycle), wasNight: null, medalsBefore: medalCount(), attacks: [], killRating: null, turn: 0, pings: 0, actives: 0, activeLeft: load.a, heard: [], buoys: [], buoysLeft: load.p, charges: load.c, load, camp: cfg.camp == null ? null : cfg.camp, decoyHits: 0, mission, marks: [], allMarks: [], hist: [], plot: [], log: [], over: null, contacts: 0, lastContact: null
     };
     if (plat === 'ship' && !MT.hk && tid !== 'october') {
       const SH = navy().ship;
@@ -1196,6 +1201,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (S.air) log(`You fly the ${S.own.name}, land-based and on station. Range the map (key 3, ${AIR_W.fly * NM} nmi a turn), seed active (key 1, ${S.activeLeft}) and passive (key 2, ${S.buoysLeft}) sonobuoys, ${S.own.prof.mad ? `and fly over a contact to confirm it on the MAD boom` : `and hunt with long-reaching multistatic active buoys`}. ${S.ownTorps} ${S.own.prof.torpName} torpedoes (key 5), no rearming. Spend them all and the hunt is over.`, 'quote');
     if (mtype === 'strike') log(`Time strike: the sub is moving to a launch position. You have ${S.limit} turns to sink it.`, 'quote');
     log('Bathy: strong thermal layer today. Set each buoy shallow or deep; a sub on the far side of the layer is much harder to hear or ping.', 'dim');
+    if (ww2()) log(`It is ${isNight() ? 'night' : 'day'}. By day the U-boat dives and you hunt it on ASDIC and depth charges; by night it surfaces to run and charge, out of reach of sonar but a clear contact on radar. The clock is in the top corner.`, 'dim');
     if (ships.length) log(`Convoy of ${ships.length} ships sailing east along row ${lane + 1}. The sub will go after them. Keep them afloat.`, 'dim');
     setMode(S.unit ? 'vector' : 'ping');
     snapshot();
@@ -1353,6 +1359,12 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (!S.over && S.pendingOPing) { S.pendingOPing = false; ownPing(); }
     if (!S.over && S.heli && S.own.st === 'ok') heliFuel();
     if (!S.over && S.air && S.own.st === 'ok') madCheck();
+    if (!S.over && ww2()) radarSweep();
+    if (!S.over && ww2()) {
+      const nite = isNight();
+      if (S.wasNight !== null && nite !== S.wasNight) log(nite ? 'Dusk. The U-boats surface to run and charge — watch the radar.' : 'Dawn. The boats are diving. Back to ASDIC and the depth charges.', 'quote');
+      S.wasNight = nite;
+    }
     if (S.alert > 0) S.alert--;
     if (!S.over && S.limit && S.turn >= S.limit) end('lose', `Time is up. The ${S.hidden ? 'unknown contact' : S.T.name} reached its launch position on turn ${S.turn}.`, 'time');
     finish();
@@ -1369,7 +1381,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       own: S.own ? { name: S.own.name, short: S.own.short, kind: S.own.kind, prof: S.own.prof, x: S.own.x, y: S.own.y, deep: S.own.deep, st: S.own.st, heading: S.own.heading, speed: S.own.speed, wp: null } : null,
       ftorps: (S.ftorps || []).map(t => ({ id: t.id, x: t.x, y: t.y, trail: t.trail.slice(), searching: t.searching, aim: t.aim, acq: t.acq })),
       decoys: S.decoys.map(d => ({ x: d.x, y: d.y })),
-      deep: S.sub.deep,
+      deep: S.sub.deep, surf: S.sub.surf,
       critters: S.critters.map(c => ({ k: c.k, name: c.name, x: c.x, y: c.y, vocal: c.vocal })),
       neutrals: S.neutrals.map(n => ({ kind: n.kind, name: n.name, x: n.x, y: n.y, st: n.st, dx: n.dx, dy: n.dy }))
     };
@@ -1389,6 +1401,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const fresh = S.burst <= 0 && S.creep <= 0 && S.alert <= 0;
     S.alert = Math.max(S.alert, turns); S.noise = { x, y };
     if (S.sub && S.sub.snork > 0) { S.sub.snork = 0; S.sub.deep = true; } // caught snorkeling: crash-dive
+    if (S.sub && S.sub.surf) { S.sub.surf = false; S.sub.deep = true; S.sub.diveCool = 3 + Math.floor(rand() * 3); } // caught on the surface: crash-dive and stay down a while
     if (!fresh) return;
     if (rand() < S.T.quiet) S.creep = Math.max(S.creep, 3); else S.burst = BURST;
     if (rand() < 0.35) newEscape();
@@ -1448,7 +1461,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       const d = Math.hypot(sub.x - b.x, sub.y - b.y);
       anims.push({ k: 'ping', x: b.x, y: b.y, t0: performance.now() });
       const sl = same(b, sub.deep), AR = ACTIVE_R * (b.rk || 1), AX = ACTIVE_X * (b.rk || 1);
-      if (d <= (sl ? AR : AX) && rand() < T.activeP * (sl ? 1 : 0.6)) {
+      if (!sub.surf && d <= (sl ? AR : AX) && rand() < T.activeP * (sl ? 1 : 0.6)) {
         const r = Math.round(d);
         addMark({ k: 'ret', x: b.x, y: b.y, r, deep: sub.deep });
         const echo = ['', 'very faint echo', 'small echo', 'solid echo', 'big, hard echo'][T.sizeN];
@@ -1570,8 +1583,25 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (S.ivan === 0 && S.turn > 2 && rand() < 0.07) { S.ivan = 2; S.ivanSaid = false; }
     S.ivanNow = S.ivan > 0;
     sub.spd = S.creep > 0 ? T.cruise * 0.6 : S.burst > 0 ? T.sprint : S.alert > 0 ? Math.min(T.sprint, T.cruise * 1.15) : T.cruise;
-    // diesel boats: battery drains with speed; when it is low and the water is quiet, they snorkel to recharge
-    if (T.diesel) {
+    // diesel boats and their battery
+    if (T.diesel && ww2()) {
+      // WWII: surface at night to run fast and charge; submerge and hide by day
+      if (sub.diveCool > 0) sub.diveCool--;
+      const canSurface = isNight() && S.alert <= 0 && S.burst <= 0 && sub.diveCool <= 0;
+      if (canSurface) {
+        sub.surf = true; sub.deep = false; sub.snork = 0;
+        sub.spd = Math.max(sub.spd, T.sprint * 0.95); // fast on the surface, pressing for the convoy
+        sub.batt = Math.min(SNORK.cap, sub.batt + SNORK.recharge + 2);
+      } else {
+        sub.surf = false;
+        sub.batt -= sub.spd >= T.sprint * 0.9 ? 3 : sub.spd > T.cruise * 1.05 ? 2 : 1;
+        if (sub.batt <= 0) { sub.batt = 0; sub.spd = Math.min(sub.spd, T.cruise * 0.5); }
+        // caught submerged by day with a flat battery and no threat: snort to charge (shallow, loud)
+        if (sub.batt <= SNORK.low && S.alert <= 0 && S.burst <= 0 && !isNight()) { sub.snork = SNORK.dur; sub.deep = false; sub.spd = T.cruise * 0.45; }
+        if (sub.snork > 0) { sub.snork--; sub.deep = false; sub.spd = T.cruise * 0.45; sub.batt = Math.min(SNORK.cap, sub.batt + SNORK.recharge); }
+      }
+    } else if (T.diesel) {
+      // modern diesel: snorkel any time of day when the battery runs low
       if (sub.snork > 0) {
         sub.snork--; sub.deep = false; sub.spd = T.cruise * 0.45;
         sub.batt = Math.min(SNORK.cap, sub.batt + SNORK.recharge);
@@ -1716,7 +1746,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       const d = Math.hypot(sub.x - b.x, sub.y - b.y), PR = PASSIVE_R * (b.rk || 1);
       const lf = (same(b, sub.deep) ? 1 : LAYER_X) * (b.self ? b.self[S.own.speed] : b.own && S.own.speed === 'flank' ? 0.4 : 1);
       if (crossed && d <= PASSIVE_R && rand() < 0.55) { const sd = { k: 'pop', lvl: 0.6 }; log(`${b.id}: hull popping, bearing ${deg(brgTo(b, sub.x, sub.y))}°. Contact may be changing depth.`, 'phos', sd); heard.push(sd); }
-      if (d <= PR) {
+      if (d <= PR && !sub.surf) {
         const p = Math.min(0.95, L * lf * (maskedBy() ? 0.4 : 1) * (1 - d / PR) * (jonesy ? 1.3 : 1) + (d < 1 ? 0.3 : 0));
         if (rand() < p) {
           const trueAng = Math.atan2(sub.x - b.x, -(sub.y - b.y));
@@ -1901,7 +1931,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       contact(); return true;
     };
     let any = false;
-    if (rand() < S.T.activeP) any = ret(sub.x, sub.y, sub.deep, ['', 'very faint echo', 'small echo', 'solid echo', 'big, hard echo'][S.T.sizeN]) || any;
+    if (!sub.surf && rand() < S.T.activeP) any = ret(sub.x, sub.y, sub.deep, ['', 'very faint echo', 'small echo', 'solid echo', 'big, hard echo'][S.T.sizeN]) || any;
     S.decoys.forEach(q => { if (rand() < DECOY_ECHO) any = ret(q.x, q.y, q.deep, ['', 'very faint echo', 'small echo', 'solid echo', 'big, hard echo'][S.T.sizeN]) || any; });
     S.critters.forEach(cr => { if (cr.echo && rand() < cr.echo) any = ret(cr.x, cr.y, cr.deep, cr.echoTxt) || any; });
     S.neutrals.forEach(n => { if (n.st !== 'gone' && rand() < 0.8) any = ret(n.x, n.y, false, 'hull echo', true) || any; });
@@ -1913,6 +1943,24 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const heardBy = huntersUp().filter(h => Math.hypot(h.x - o.x, h.y - o.y) <= HUNT.hearR);
     heardBy.forEach(h => giveDatum(h, o.x, o.y, 0.8, HUNT.prosecute));
     if (heardBy.length) log(`${o.tab}: any warship out there will have heard that.`, 'quote');
+  }
+  // WWII radar: a surfaced U-boat is invisible to sonar but a clear contact on radar, within range of the escort
+  function radarOrigin() {
+    if (S.unit && S.own && S.own.st === 'ok') return { x: S.own.x, y: S.own.y };
+    const ships = shipsOnMap();
+    if (ships.length) return { x: ships.reduce((a, s) => a + s.x, 0) / ships.length, y: S.lane };
+    return { x: COLS / 2, y: ROWS / 2 };
+  }
+  function radarSweep() {
+    const sub = S.sub;
+    if (!sub.surf) return;
+    const o = radarOrigin(), R = S.unit ? RADAR_R : RADAR_R_TF;
+    const d = Math.hypot(sub.x - o.x, sub.y - o.y);
+    if (d > R) return;
+    addMark({ k: 'radar', x: sub.x + gauss() * 0.5, y: sub.y + gauss() * 0.5 });
+    contact();
+    const ang = Math.atan2(sub.x - o.x, -(sub.y - o.y));
+    log(`Radar: surface contact bearing ${deg(ang)}°, range ${Math.round(d) * NM} nmi — a U-boat running on the surface.`, 'amber', { k: 'radar', lvl: 0.6 });
   }
   // ---------- enemy hunters ----------
   // Each turn a hunter listens for your boat on passive sonar; if it hears her (or her ping or a launch) it
@@ -3186,6 +3234,23 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     g.addColorStop(0, C.sea1); g.addColorStop(1, C.sea2);
     ctx.fillStyle = g; ctx.fillRect(px(0), py(0), cs * COLS, cs * ROWS);
 
+    // WWII day/night: a cool wash over the sea at night, and a sun/moon clock in the corner
+    const ww2era = ww2(), phase = ww2era && S.turn != null ? (S.turn + (S.todOffset || 0)) % DAYN.cycle : -1;
+    const nite = phase >= 0 && phase < DAYN.night;
+    if (nite) { ctx.fillStyle = 'rgba(8,16,40,0.5)'; ctx.fillRect(px(0), py(0), cs * COLS, cs * ROWS); }
+    if (phase >= 0) {
+      const toNext = nite ? DAYN.night - phase : DAYN.cycle - phase;
+      const ix = px(COLS) - cs * 1.3, iy = py(0) + cs * 0.9;
+      ctx.save();
+      ctx.fillStyle = nite ? 'rgba(200,214,240,0.9)' : rgba(C.amber, 0.95);
+      ctx.beginPath(); ctx.arc(ix, iy, cs * 0.3, 0, Math.PI * 2); ctx.fill();
+      if (nite) { ctx.fillStyle = nite ? 'rgba(8,16,40,0.9)' : C.bg; ctx.beginPath(); ctx.arc(ix + cs * 0.12, iy - cs * 0.06, cs * 0.26, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = nite ? 'rgba(200,214,240,0.95)' : rgba(C.amber, 0.95);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.font = `700 ${Math.max(9, cs * 0.4)}px 'IBM Plex Mono', monospace`;
+      ctx.fillText(`${nite ? 'NIGHT' : 'DAY'} · ${toNext}`, ix - cs * 0.5, iy);
+      ctx.restore();
+    }
+
     // grid
     ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
     ctx.beginPath();
@@ -3289,6 +3354,14 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         ctx.fillStyle = rgba(C.red, 0.95 * fade); ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = `700 ${Math.max(8, cs * 0.32)}px 'IBM Plex Mono', monospace`;
         ctx.fillText('MAD', cx, cy - r - 2);
+      } else if (m.k === 'radar') {
+        // a radar blip on a surfaced U-boat: a bright amber box with a short sweep line
+        const r = cs * 0.3;
+        ctx.strokeStyle = rgba(C.amber, 0.9 * fade); ctx.lineWidth = 1.5;
+        ctx.strokeRect(cx - r, cy - r, r * 2, r * 2);
+        ctx.fillStyle = rgba(C.amber, 0.95 * fade); ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = `700 ${Math.max(8, cs * 0.3)}px 'IBM Plex Mono', monospace`;
+        ctx.fillText('RADAR', cx, cy - r - 2);
       }
     });
 
