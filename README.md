@@ -4,6 +4,9 @@ A turn-based submarine hunt on a 40×26 sonar plotting table. An enemy sub is st
 
 Open `index.html` in a browser to play. No build step, no dependencies beyond two Google Fonts.
 
+## Era
+At the top of the command screen, choose **Modern** or **World War II**. WWII is the Battle of the Atlantic: the same eight nations, but period hardware. Escorts are corvettes and destroyers hunting with **ASDIC, a Hedgehog ahead-throwing mortar and depth charges** (no torpedoes, no towed arrays); your own boat is a diesel fleet submarine (Gato, T-class, I-boat) that must manage its battery; the patrol aircraft are flying boats (Catalina, Sunderland, Canso) with depth charges and the first sonobuoys; and the enemy are **U-boats** — the Type VIIC workhorse, the long-range Type IX, the fast, quiet Type XXI *Elektroboot*, and the Seehund midget, every one diesel-electric and forced to surface or snorkel to charge. There is no helicopter in WWII. Everything else — the plotting table, the thermal layer, the depth-charge attack run, campaigns, difficulty and the service record — works the same.
+
 ## Choose your command
 The first time you play, pick a **navy** and a **platform** (change them any time with **Change navy or platform**). Platforms are real types in service with each navy; in the game their numbers are rounded traits based on public descriptions, not real performance figures. The enemy is always a fictional opposing force.
 

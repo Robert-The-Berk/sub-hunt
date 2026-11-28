@@ -246,6 +246,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 <div class="start" id="start" hidden role="dialog" aria-modal="true" aria-labelledby="start-title">
   <div class="start-box">
     <div class="eyebrow">Sub Hunt · choose your command</div>
+    <div class="seg" role="group" aria-label="Era" id="eraseg" style="margin:0 0 14px">
+      <button id="era-modern" aria-pressed="true">Modern</button>
+      <button id="era-ww2" aria-pressed="false">World War II</button>
+    </div>
     <h2 id="start-title">Choose your navy</h2>
     <div class="navy-grid" id="navy-grid"></div>
     <div id="enemy-step" hidden>
@@ -479,6 +483,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   const LAYER_X = 0.35, ACTIVE_X = 3, COUNTER_X = 7, DEEP_SHIP = 0.4;
   const DECOY_LIFE = 5, DECOY_NOISE = 0.7, DECOY_ECHO = 0.85, CREEP = 3;
   const WF_BINS = 90, WF_LINES = 4, WF_KEEP = 2400, WF_SHIP_R = 14;
+  // era: the modern game, or the Battle of the Atlantic (World War II). It swaps the ships, boats, aircraft
+  // and enemy submarines for period classes; the helicopter does not exist yet in WWII.
+  let era = store('subhunt.era') === 'ww2' ? 'ww2' : 'modern';
+  const ww2 = () => era === 'ww2';
 
   const TYPES = {
     leviathan: { name: 'Leviathan', cls: 'Ballistic missile submarine', size: 'Huge', sizeN: 4, speedLabel: 'Medium',
@@ -596,7 +604,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     cn: { cls: 'KQ-200 (Y-8Q)', short: 'KQ-200', mad: 1.3, ark: 1, torpName: 'Yu-7', torps: 5, buoys: 14, actives: 10,
       note: 'China’s KQ-200: a long tail MAD boom, sonobuoys, guided depth charges and Yu-7 torpedoes.' }
   };
-  const airplane = () => AIRS[navyId || 'us'];
+  const airplane = () => AIR()[navyId || 'us'];
   // patrol aircraft: the whole-mission load, drop range, fly speed, and air-dropped torpedo
   const AIR_W = { dropR: 4, fly: 4, torp: { spd: 3, acq: 1.8, run: 6 } };
   // What each opponent actually operates, by archetype: boomer (ballistic-missile), diesel, attack (nuclear).
@@ -616,10 +624,108 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   };
   // lighter hunters for navies that have a dedicated ASW corvette or escort; otherwise a second frigate/destroyer
   const ENEMY_CORVETTE = { ru: 'Steregushchiy-class corvette', cn: 'Jiangdao-class corvette', jp: 'Abukuma-class destroyer escort' };
+  // ---- World War II era (Battle of the Atlantic / Pacific). Same navy ids, period hardware. Game traits,
+  // rounded from public descriptions, not real figures. Escorts hunt with ASDIC + depth charges + Hedgehog;
+  // every boat is diesel-electric (so it must surface/snorkel to recharge). No helicopters, no towed arrays. ----
+  const NAVIES_WW2 = {
+    us: { code: 'US', name: 'United States Navy',
+      ship: { cls: 'Fletcher-class destroyer', short: 'Fletcher', hull: 0.95, ta: 0, vds: false, torps: 0, standoff: 6, standoffName: 'Hedgehog', rockets: 14, rocketName: 'depth charges', noise: { quiet: 0.5, flank: 0.95 },
+        note: 'A fast fleet destroyer on escort duty: ASDIC (sonar), a Hedgehog ahead-throwing mortar and a deep stock of depth charges. Loud at speed, as all these ships are.' },
+      sub: { cls: 'Gato-class', short: 'Gato', tab: 'SS', nuclear: false, quiet: { spd: 0.65, noise: 0.5 }, flank: { spd: 1.5, noise: 0.95 }, torps: 6,
+        note: 'A long-range Pacific fleet boat. Fast and far on the surface, slow and quiet submerged — and the battery runs down.' } },
+    uk: { code: 'RN', name: 'Royal Navy',
+      ship: { cls: 'Flower-class corvette', short: 'Flower', hull: 0.8, ta: 0, vds: false, torps: 0, standoff: 6, standoffName: 'Hedgehog', rockets: 12, rocketName: 'depth charges', noise: { quiet: 0.42, flank: 0.9 },
+        note: 'The little corvette that held the Atlantic line: slow, wet and tireless. ASDIC, a Hedgehog and depth charges. It will out-last anything, but it cannot out-run a surfaced U-boat.' },
+      sub: { cls: 'T-class', short: 'T-class', tab: 'SS', nuclear: false, quiet: { spd: 0.6, noise: 0.45 }, flank: { spd: 1.4, noise: 0.9 }, torps: 6,
+        note: 'A British patrol submarine with a heavy bow salvo. Quiet submerged, but tied to its battery.' } },
+    fr: { code: 'FR', name: 'Free French Naval Forces',
+      ship: { cls: 'Flower-class corvette', short: 'Aconit', hull: 0.8, ta: 0, vds: false, torps: 0, standoff: 6, standoffName: 'Hedgehog', rockets: 12, rocketName: 'depth charges', noise: { quiet: 0.42, flank: 0.9 },
+        note: 'A Free French corvette (Corvette Aconit sank two U-boats in a day). ASDIC, a Hedgehog and depth charges.' },
+      sub: { cls: 'Surcouf', short: 'Surcouf', tab: 'SS', nuclear: false, quiet: { spd: 0.6, noise: 0.6 }, flank: { spd: 1.3, noise: 1.0 }, torps: 6,
+        note: 'The giant cruiser-submarine Surcouf: huge, heavily gunned, and a handful to dive. Loud for a boat.' } },
+    jp: { code: 'IJN', name: 'Imperial Japanese Navy',
+      ship: { cls: 'Type D escort (Kaibōkan)', short: 'Kaibōkan', hull: 0.75, ta: 0, vds: false, torps: 0, standoff: 0, rockets: 12, rocketName: 'depth charges', noise: { quiet: 0.48, flank: 0.92 },
+        note: 'A Japanese escort vessel. Depth charges and sonar, but no ahead-throwing weapon — Japanese ASW lagged the Allies.' },
+      sub: { cls: 'Kaidai-class (I-boat)', short: 'I-boat', tab: 'SS', nuclear: false, quiet: { spd: 0.6, noise: 0.55 }, flank: { spd: 1.45, noise: 0.95 }, torps: 6,
+        note: 'A large ocean-going I-boat with the formidable Type 95 torpedo. Fast surfaced, loud, slow under.' } },
+    au: { code: 'RAN', name: 'Royal Australian Navy',
+      ship: { cls: 'Bathurst-class corvette', short: 'Bathurst', hull: 0.78, ta: 0, vds: false, torps: 0, standoff: 0, rockets: 12, rocketName: 'depth charges', noise: { quiet: 0.44, flank: 0.9 },
+        note: 'An Australian-built minesweeper/corvette on escort work. ASDIC and depth charges; Hedgehog was scarce.' },
+      sub: { cls: 'T-class (RN-pattern)', short: 'T-class', tab: 'SS', nuclear: false, quiet: { spd: 0.6, noise: 0.45 }, flank: { spd: 1.4, noise: 0.9 }, torps: 6,
+        note: 'A British-pattern patrol boat (the RAN operated few of its own). Quiet submerged, battery-bound.' } },
+    ca: { code: 'RCN', name: 'Royal Canadian Navy',
+      ship: { cls: 'Flower-class corvette', short: 'Flower', hull: 0.8, ta: 0, vds: false, torps: 0, standoff: 6, standoffName: 'Hedgehog', rockets: 12, rocketName: 'depth charges', noise: { quiet: 0.42, flank: 0.9 },
+        note: 'Canada built and crewed scores of Flower-class corvettes and ran the mid-ocean escort. ASDIC, a Hedgehog and depth charges.' },
+      sub: { cls: 'T-class (RN-pattern)', short: 'T-class', tab: 'SS', nuclear: false, quiet: { spd: 0.6, noise: 0.45 }, flank: { spd: 1.4, noise: 0.9 }, torps: 6,
+        note: 'A British-pattern patrol boat (the RCN operated no submarines of its own). Quiet under, battery-bound.' } },
+    ru: { code: 'SN', name: 'Soviet Navy',
+      ship: { cls: 'Uragan-class guard ship', short: 'Uragan', hull: 0.75, ta: 0, vds: false, torps: 0, standoff: 0, rockets: 12, rocketName: 'depth charges', noise: { quiet: 0.5, flank: 0.95 },
+        note: 'A Soviet guard ship (storozhevoy korabl) on northern convoy escort. Sonar and depth charges.' },
+      sub: { cls: 'Shchuka-class', short: 'Shchuka', tab: 'SS', nuclear: false, quiet: { spd: 0.6, noise: 0.5 }, flank: { spd: 1.35, noise: 0.95 }, torps: 4,
+        note: 'A Soviet "Pike" medium patrol boat of the Baltic and Arctic. Battery-bound like all these boats.' } },
+    cn: { code: 'ROC', name: 'Republic of China Navy',
+      ship: { cls: 'River gunboat / escort', short: 'Gunboat', hull: 0.7, ta: 0, vds: false, torps: 0, standoff: 0, rockets: 10, rocketName: 'depth charges', noise: { quiet: 0.5, flank: 0.95 },
+        note: 'A makeshift escort; China’s wartime navy was tiny, with little ASW capability. Sonar and a few depth charges.' },
+      sub: { cls: 'patrol submarine', short: 'Patrol', tab: 'SS', nuclear: false, quiet: { spd: 0.58, noise: 0.5 }, flank: { spd: 1.3, noise: 0.95 }, torps: 4,
+        note: 'A small patrol boat (China operated essentially no submarines in the war; an approximation for play).' } }
+  };
+  // WWII maritime patrol: flying boats and very-long-range bombers. mad: late-war US/Canadian MAD gear; ark: buoy reach.
+  const AIRS_WW2 = {
+    us: { cls: 'PBY Catalina', short: 'PBY', mad: 1.2, ark: 1, torpName: 'Mk 24 FIDO', torps: 2, buoys: 8, actives: 4,
+      note: 'A PBY Catalina flying boat: depth charges, the first air-dropped sonobuoys, a MAD boom and the secret Mk 24 "FIDO" homing torpedo. Slow, but it closed the Atlantic gap.' },
+    uk: { cls: 'Short Sunderland', short: 'Sunderland', mad: 0, ark: 1, torpName: 'depth charges', torps: 2, buoys: 6, actives: 3,
+      note: 'A Short Sunderland — the "Flying Porcupine". Radar and depth charges; it hunted surfaced U-boats by day.' },
+    fr: { cls: 'Wellington (Free French)', short: 'Wellington', mad: 1.2, ark: 1, torpName: 'depth charges', torps: 2, buoys: 6, actives: 3,
+      note: 'A Leigh Light Wellington on anti-submarine patrol: radar, a searchlight and depth charges.' },
+    jp: { cls: 'Kawanishi H8K (Emily)', short: 'H8K', mad: 0, ark: 1, torpName: 'depth charges', torps: 2, buoys: 4, actives: 2,
+      note: 'A Kawanishi H8K flying boat — fast and far-ranging, but Japan’s maritime-patrol ASW was thin.' },
+    au: { cls: 'PBY Catalina', short: 'PBY', mad: 0, ark: 1, torpName: 'depth charges', torps: 2, buoys: 6, actives: 3,
+      note: 'A RAAF Catalina on long over-water patrols: radar and depth charges.' },
+    ca: { cls: 'PBY Canso', short: 'Canso', mad: 1.2, ark: 1, torpName: 'Mk 24 FIDO', torps: 2, buoys: 8, actives: 4,
+      note: 'The Canadian-built Canso (Catalina): depth charges, sonobuoys, a MAD boom and the Mk 24 FIDO. Workhorse of the RCAF’s Atlantic squadrons.' },
+    ru: { cls: 'GST (Soviet Catalina)', short: 'GST', mad: 0, ark: 1, torpName: 'depth charges', torps: 2, buoys: 5, actives: 2,
+      note: 'A licence-built Soviet Catalina on northern patrol: radar and depth charges.' },
+    cn: { cls: 'patrol flying boat', short: 'Patrol', mad: 0, ark: 1, torpName: 'depth charges', torps: 2, buoys: 4, actives: 2,
+      note: 'A handful of patrol aircraft; an approximation for play.' }
+  };
+  // WWII enemy submarines, by archetype slot. Every WWII boat is diesel-electric (diesel: true → it must snorkel).
+  const TYPES_WW2 = {
+    leviathan: { name: 'Type IX', cls: 'Ocean-going U-boat', size: 'Large', sizeN: 3, speedLabel: 'Medium', diesel: true,
+      cruise: 0.5, sprint: 0.85, noise: 1.0, activeP: 0.82, torps: 4, aggr: 0.45, decoys: 1, deep: true, quiet: 0.4, tons: 1540,
+      blurb: 'A long-range ocean raider, big and loud for a boat. It echoes well on ASDIC and you can hear it run — but on the battery it goes quiet, and it must surface or snorkel to charge.' },
+    whisper: { name: 'Type VIIC', cls: 'U-boat', size: 'Medium', sizeN: 2, speedLabel: 'Slow', diesel: true,
+      cruise: 0.45, sprint: 0.8, noise: 0.9, activeP: 0.72, torps: 4, aggr: 0.55, decoys: 2, deep: false, quiet: 0.62, tons: 870,
+      blurb: 'The workhorse of the wolfpacks. Silent on the battery, deadly to a convoy — but the battery drains, and charging it means coming up loud and shallow where ASDIC, radar and depth charges can find it.' },
+    barracuda: { name: 'Type XXI', cls: 'Elektroboot', size: 'Large', sizeN: 3, speedLabel: 'Fast', diesel: true,
+      cruise: 0.7, sprint: 1.1, noise: 0.72, activeP: 0.55, torps: 6, aggr: 0.5, decoys: 3, deep: true, quiet: 0.72, tons: 1620,
+      blurb: 'The first true submarine: fast and quiet submerged, with a snort mast to charge without surfacing. A glimpse of the Cold War, and the hardest boat to pin.' },
+    minnow: { name: 'Seehund', cls: 'Midget submarine', size: 'Tiny', sizeN: 1, speedLabel: 'Very slow',
+      cruise: 0.35, sprint: 0.6, noise: 0.78, activeP: 0.3, torps: 2, aggr: 0.4, decoys: 0, deep: false, quiet: 0.8, tons: 15,
+      blurb: 'A two-man coastal midget. Almost nothing to hear or echo, slow to reach the convoy — do not waste charges on guesses.' },
+    october: { name: 'U-2540', cls: 'Type XXI, surrendering', size: 'Large', sizeN: 3, speedLabel: 'Medium', diesel: true, secret: true,
+      cruise: 0.55, sprint: 0.8, noise: 0.2, activeP: 0.6, torps: 0, aggr: 0, decoys: 1, deep: true, quiet: 0.85, tons: 1620,
+      blurb: 'A late-war Elektroboot running for a neutral port to surrender rather than be scuttled. Nearly silent on the snort. Find her and signal her in before a zealous escort sinks her.' }
+  };
+  const ENEMY_SUBS_WW2 = {
+    us: { boomer: ['Narwhal-class', 2700], diesel: ['Gato-class', 2400], attack: ['Balao-class', 2400] },
+    uk: { boomer: ['T-class', 1570], diesel: ['U-class', 740], midget: ['X-craft', 30] },
+    fr: { boomer: ['Surcouf', 4300], diesel: ['Redoutable-class', 2080] },
+    jp: { boomer: ['I-400-class', 6670], diesel: ['Kaidai-class', 2600], midget: ['Ko-hyoteki', 46] },
+    ru: { diesel: ['Shchuka-class', 700], attack: ['K-class (Katyusha)', 2100] }
+  };
+  const ENEMY_CORVETTE_WW2 = { us: 'Buckley-class destroyer escort', uk: 'Flower-class corvette', ca: 'Flower-class corvette', jp: 'Type D escort (Kaibōkan)', ru: 'Uragan-class guard ship' };
+  const ARCH_LABEL_WW2 = { boomer: 'ocean-going submarine', diesel: 'patrol submarine', attack: 'fleet submarine', midget: 'midget submarine' };
+  // era-aware table getters
+  const NAV = () => ww2() ? NAVIES_WW2 : NAVIES;
+  const AIR = () => ww2() ? AIRS_WW2 : AIRS;
+  const TYP = () => ww2() ? TYPES_WW2 : TYPES;
+  const ESUB = () => ww2() ? ENEMY_SUBS_WW2 : ENEMY_SUBS;
+  const ECORV = () => ww2() ? ENEMY_CORVETTE_WW2 : ENEMY_CORVETTE;
+  const ALABEL = () => ww2() ? ARCH_LABEL_WW2 : ARCH_LABEL;
   let enemyId = (store('subhunt.enemy') === 'fictional' || NAVIES[store('subhunt.enemy')]) ? store('subhunt.enemy') : null;
-  const realEnemy = () => enemyId && enemyId !== 'fictional' && ENEMY_SUBS[enemyId] ? enemyId : null;
+  const realEnemy = () => enemyId && enemyId !== 'fictional' && ESUB()[enemyId] ? enemyId : null;
   // which archetypes the current opponent can field
-  const enemyArchs = () => realEnemy() ? Object.keys(ENEMY_SUBS[realEnemy()]).map(a => ARCH[a]) : ['leviathan', 'whisper', 'barracuda', 'minnow'];
+  const enemyArchs = () => realEnemy() ? Object.keys(ESUB()[realEnemy()]).map(a => ARCH[a]) : ['leviathan', 'whisper', 'barracuda', 'minnow'];
   function resolveArch(tid) {
     const have = enemyArchs();
     if (have.includes(tid)) return tid;
@@ -628,12 +734,14 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   }
   // the enemy sub's stats are the archetype's; its name, class, displacement and size are the real boat's
   function enemyType(tid) {
-    const base = TYPES[tid], ne = realEnemy();
+    const base = TYP()[tid], ne = realEnemy();
     if (!ne || tid === 'october') return base;
-    const [cls, tons] = ENEMY_SUBS[ne][ARCH_OF[tid]];
-    const size = tons >= 12000 ? ['Huge', 4, 0.95] : tons >= 6000 ? ['Large', 3, 0.82] : tons >= 3000 ? ['Medium', 3, 0.72] : ['Small', 2, 0.6];
-    return Object.assign({}, base, { name: cls, cls: `${ARCH_LABEL[ARCH_OF[tid]]}, ${NAVIES[ne].name}`, tons, size: size[0], sizeN: size[1], activeP: size[2],
-      blurb: `A ${NAVIES[ne].name} ${cls} ${ARCH_LABEL[ARCH_OF[tid]]}. ${base.blurb.replace(/^[^.]*\. /, '')}` });
+    const [cls, tons] = ESUB()[ne][ARCH_OF[tid]];
+    const size = ww2()
+      ? (tons >= 4000 ? ['Large', 3, 0.82] : tons >= 1500 ? ['Medium', 2, 0.65] : tons >= 400 ? ['Small', 2, 0.55] : ['Tiny', 1, 0.3])
+      : (tons >= 12000 ? ['Huge', 4, 0.95] : tons >= 6000 ? ['Large', 3, 0.82] : tons >= 3000 ? ['Medium', 3, 0.72] : ['Small', 2, 0.6]);
+    return Object.assign({}, base, { name: cls, cls: `${ALABEL()[ARCH_OF[tid]]}, ${NAV()[ne].name}`, tons, size: size[0], sizeN: size[1], activeP: size[2],
+      blurb: `A ${NAV()[ne].name} ${cls} ${ALABEL()[ARCH_OF[tid]]}. ${base.blurb.replace(/^[^.]*\. /, '')}` });
   }
   const PLATFORMS = {
     classic: { name: 'Task force (classic)', note: 'The original game: an all-seeing ASW commander with sonobuoys and depth-charge attack runs.' },
@@ -643,8 +751,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     air: { name: 'Patrol aircraft', note: 'Range the whole map fast: seed sonobuoy fields, confirm with MAD or multistatic acoustics, and drop torpedoes. No rearming.' }
   };
   let navyId = NAVIES[store('subhunt.navy')] ? store('subhunt.navy') : null;
-  let platform = PLATFORMS[store('subhunt.platform')] && !PLATFORMS[store('subhunt.platform')].soon ? store('subhunt.platform') : null;
-  const navy = () => NAVIES[navyId || 'us'];
+  let platform = PLATFORMS[store('subhunt.platform')] && !PLATFORMS[store('subhunt.platform')].soon && !(ww2() && store('subhunt.platform') === 'heli') ? store('subhunt.platform') : null;
+  const navy = () => NAV()[navyId || 'us'];
   const OWN = { cm: 2 };
   // your own diesel-electric boat (SSK): a battery that flank running drains fast; snorkel (shallow + quiet) to recharge
   const OWN_BATT = { cap: 100, flank: 16, quiet: 2, charge: 25, low: 25 };
@@ -1042,7 +1150,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           if (H.role === 'escort') { x = Math.max(1, Math.min(COLS - 2, sx - 2 - rand() * 3)); y = Math.max(1, Math.min(ROWS - 2, sy + (rand() < 0.5 ? -3 : 3))); }
           else { x = (ox + sx) / 2 + gauss() * 3; y = 2 + rand() * (ROWS - 4); }
         } while (rocks.has(key(Math.round(x), Math.round(y))));
-        const ne = realEnemy(), disp = !ne ? H.cls : H.cls === 'frigate' ? NAVIES[ne].ship.cls : (ENEMY_CORVETTE[ne] || NAVIES[ne].ship.cls);
+        const ne = realEnemy(), disp = !ne ? H.cls : H.cls === 'frigate' ? NAV()[ne].ship.cls : (ECORV()[ne] || NAV()[ne].ship.cls);
         return Object.assign({}, H, { cls: disp, name: `${H.id} (${disp})`, x, y, dx: -1, dy: 0, st: 'ok', deep: false, ided: false,
           pingCool: 1 + Math.floor(rand() * H.pingEvery), datum: null, cool: 0, sweep: null });
       });
@@ -1059,7 +1167,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       strike: 'An enemy submarine is moving to a launch position. You have 30 turns to find it and sink it.',
       hk: 'Command a friendly attack submarine: vector her into position, get a firing solution and put a torpedo into the enemy.'
     }[S.mtype] || '';
-    $('#m-charge').hidden = !!S.hk || !!S.heli || !!S.air || (S.ship && !S.charges); $('#m-vector').hidden = !S.unit; $('#m-torp').hidden = !S.unit;
+    $('#m-charge').hidden = !!S.hk || !!S.heli || !!S.air || (S.ship && !S.charges); $('#m-vector').hidden = !S.unit; $('#m-torp').hidden = !S.unit || (S.ship && !S.ownTorps);
     $('#m-standoff').hidden = !(S.ship && S.standoff);
     $('#m-buoy').hidden = !!S.unit && !S.heli && !S.air;
     $('#ping-label').textContent = S.heli ? 'Dip' : S.air ? 'Active buoy' : S.unit ? 'Ping' : 'Active buoy';
@@ -1080,7 +1188,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       log(`Intel: a ${T.cls.toLowerCase()} is heading ${S.dir < 0 ? 'west' : 'east'} for the line. Sink it before it gets there.`, 'dim');
     }
     if (mtype === 'barrier') log('Barrier patrol: no convoy today. The sub is coming from the west and trying to cross the barrier line on the east edge. Stop it.', 'quote');
-    if (S.ship) log(`You command the ${S.own.name} at ${gridName(S.own)}: hull sonar${S.own.prof.ta ? ', a towed array' : ' (no towed array)'}${S.own.prof.vds ? ' and variable-depth active sonar' : ''}. Weapons: ${S.ownTorps} ${S.own.prof.torpName} torpedoes${S.standoff ? `, ${S.standoff} ${S.own.prof.standoffName}` : ''}${S.charges ? `, ${S.charges} ${S.own.prof.rocketName} salvoes` : ''}. The sub can hear you, and it can shoot.`, 'quote');
+    if (S.ship) { const W = [S.ownTorps ? `${S.ownTorps} ${S.own.prof.torpName} torpedoes` : '', S.standoff ? `${S.standoff} ${S.own.prof.standoffName}` : '', S.charges ? `${S.charges} ${S.own.prof.rocketName}${ww2() ? '' : ' salvoes'}` : ''].filter(Boolean).join(', ');
+      log(`You command the ${S.own.name} at ${gridName(S.own)}: ${ww2() ? 'ASDIC' : 'hull sonar'}${S.own.prof.ta ? ', a towed array' : ww2() ? '' : ' (no towed array)'}${S.own.prof.vds ? ' and variable-depth active sonar' : ''}. Weapons: ${W}. The sub can hear you, and it can shoot.`, 'quote'); }
     if (S.hk) log(`Hunter-killer: you have ${S.own.name} at ${gridName(S.own)} with ${S.own.prof.torps} torpedoes. You are dived: no surface picture, only what your sonar hears. Two enemy warships are out there hunting submarines. They are unknown contacts until they go active. Sink the sub before it gets west.`, 'quote');
     if (S.ssk) log(`She is diesel-electric: a battery that Flank running drains fast and Quiet running sips. When it is low, snorkel — shallow and Quiet — to run the diesels and recharge, but you are loud and shallow while you do. Run it flat and you are stuck at a crawl until you charge.`, 'quote');
     if (S.heli) log(`You fly the ${S.own.name} from ${S.base.short}. ${S.base.convoy ? 'Your ship is with the convoy' : 'Your ship holds station'} — fly out (key 3), dip the sonar to listen and ping (key 1), drop passive sonobuoys (key 2) and attack with ${S.ownTorps} ${S.own.prof.torpName} torpedoes (key 5). Fuel ${S.fuel} turns a sortie: return to the ship to refuel and rearm. Run dry airborne and you ditch.`, 'quote');
@@ -2394,11 +2503,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     return pl === 'ship' ? N.ship.cls : pl === 'sub' ? `${N.sub.cls} ${N.sub.tab === 'SSK' ? 'diesel-electric submarine' : 'nuclear submarine'}` : pl === 'classic' ? 'Task force commander' : '';
   }
   function renderCmd() {
-    $('#cmd-chip').textContent = navyId && platform ? `${navy().name} vs ${realEnemy() ? NAVIES[realEnemy()].name : 'a fictional opposing force'} · ${platformUnit(platform)}` : '';
+    $('#cmd-chip').textContent = navyId && platform ? `${navy().name} vs ${realEnemy() ? NAV()[realEnemy()].name : (ww2() ? 'enemy U-boats' : 'a fictional opposing force')} · ${platformUnit(platform)}` : '';
   }
   function openStart(step) {
     const g = $('#navy-grid'); g.innerHTML = '';
-    Object.entries(NAVIES).forEach(([id, N]) => {
+    Object.entries(NAV()).forEach(([id, N]) => {
       const b = document.createElement('button'); b.className = 'pick'; b.setAttribute('aria-pressed', String(id === navyId));
       b.innerHTML = `<span class="cc"></span><b></b><span class="nt"></span>`;
       b.querySelector('.cc').textContent = N.code; b.querySelector('b').textContent = N.name;
@@ -2414,12 +2523,14 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     $('#enemy-step').hidden = !(navyId && (step === 'enemy' || step === 'platform'));
     if (navyId) {
       const eg = $('#enemy-grid'); eg.innerHTML = '';
-      [['fictional', null], ...Object.entries(NAVIES).filter(([id]) => id !== navyId)].forEach(([id, N]) => {
+      [['fictional', null], ...Object.entries(NAV()).filter(([id]) => id !== navyId)].forEach(([id, N]) => {
         const b = document.createElement('button'); b.className = 'pick'; b.setAttribute('aria-pressed', String(id === enemyId));
         b.innerHTML = `<span class="cc"></span><b></b><span class="nt"></span>`;
         b.querySelector('.cc').textContent = N ? N.code : '??';
         b.querySelector('b').textContent = N ? N.name : 'Fictional opposing force';
-        b.querySelector('.nt').textContent = N ? Object.values(ENEMY_SUBS[id]).map(x => x[0]).join(' · ') : 'Leviathan, Whisper, Mako and Minnow: the original fictional boats, including a midget sub.';
+        b.querySelector('.nt').textContent = N && ESUB()[id] ? Object.values(ESUB()[id]).map(x => x[0]).join(' · ')
+          : ww2() ? 'Type IX, Type VIIC, Type XXI and a Seehund midget: the U-boats of the Atlantic.'
+          : 'Leviathan, Whisper, Mako and Minnow: the original fictional boats, including a midget sub.';
         b.addEventListener('click', () => { enemyId = id; store('subhunt.enemy', id); openStart('platform'); });
         eg.append(b);
       });
@@ -2427,7 +2538,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     $('#plat-step').hidden = !(step === 'platform' && navyId && enemyId);
     if (navyId) {
       const pg = $('#plat-grid'); pg.innerHTML = '';
-      Object.entries(PLATFORMS).forEach(([id, P]) => {
+      Object.entries(PLATFORMS).filter(([id]) => !(ww2() && id === 'heli')).forEach(([id, P]) => {
         const b = document.createElement('button'); b.className = 'pick'; b.disabled = !!P.soon; b.setAttribute('aria-pressed', String(id === platform));
         const N = navy(), unit = id === 'ship' ? N.ship : id === 'sub' ? N.sub : null;
         b.innerHTML = `<b></b><span class="cls"></span><span class="nt"></span>`;
@@ -2455,8 +2566,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     sel.innerHTML = '';
     opts.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); });
     if (opts.some(o => o[0] === prev)) sel.value = prev;
-    // the classic task-force commander also runs the cross-platform grand campaign
-    const campsFor = platform === 'classic' ? ['fleet', 'grand']
+    // the classic task-force commander also runs the cross-platform grand campaign (not in WWII: it uses the helicopter)
+    const campsFor = platform === 'classic' ? (ww2() ? ['fleet'] : ['fleet', 'grand'])
       : [platform === 'sub' ? 'silent' : platform === 'ship' ? 'escort' : platform === 'heli' ? 'flight' : platform === 'air' ? 'patrol' : 'fleet'];
     if (!campsFor.includes(campId)) switchCamp(campsFor[0]);
     [...$('#camp-which').options].forEach(o => { o.hidden = !campsFor.includes(o.value); });
@@ -2656,7 +2767,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (win) {
       rows.push([`Speed (turn ${S.turn})`, Math.max(0, (90 - S.turn) * 5)]);
       if (S.limit) rows.push([`Time left: ${S.limit - S.turn} turns`, (S.limit - S.turn) * 25]);
-      if (S.ship) rows.push([`Weapons left: ${S.ownTorps} torp, ${S.standoff} stand-off, ${S.charges} rocket`, S.ownTorps * 60 + S.standoff * 80 + S.charges * 20]);
+      if (S.ship) rows.push([`Weapons left: ${ww2() ? `${S.standoff} Hedgehog, ${S.charges} depth charges` : `${S.ownTorps} torp, ${S.standoff} stand-off, ${S.charges} rocket`}`, S.ownTorps * 60 + S.standoff * 80 + S.charges * 20]);
       else if (S.heli) rows.push([`Stores left: ${S.ownTorps + S.mag} torp, ${S.buoysLeft} sonobuoys, fuel ${S.fuel}`, (S.ownTorps + S.mag) * 70 + S.buoysLeft * 15 + S.fuel * 8]);
       else if (S.air) rows.push([`Stores left: ${S.ownTorps} torp, ${S.activeLeft} active, ${S.buoysLeft} passive`, S.ownTorps * 70 + S.activeLeft * 20 + S.buoysLeft * 12]);
       else rows.push([`Gear left: ${S.hk ? S.ownTorps + ' torp' : S.charges + ' ch'}, ${S.activeLeft} act, ${S.buoysLeft} pas`, (S.hk ? S.ownTorps * 100 : S.charges * 60) + S.activeLeft * 25 + S.buoysLeft * 15]);
@@ -2807,7 +2918,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       : S && S.heli && m === 'torp'
       ? `<b>${S.own.prof.torpName} torpedo</b>: click an aim point within ${HELI_W.dropR * NM} nmi. The torpedo drops there already searching ${HELI_W.torp.acq * NM} nmi around it; set the depth to the sub's.`
       : S && S.ship && m === 'vector'
-      ? `<b>Steer ${S.own.name}</b> (free, no turn used): click to set a course. Slow keeps your sonar sharp and your noise down; Fast is twice the speed but deafens the towed array and the sub will hear you coming.`
+      ? `<b>Steer ${S.own.name}</b> (free, no turn used): click to set a course. Slow keeps your sonar sharp and your noise down; Fast is twice the speed but deafens your ${S.own.prof.ta ? 'towed array' : 'sonar'} and the sub will hear you coming.`
       : S && S.ship && m === 'torp'
       ? `<b>${S.own.prof.torpName} torpedo</b>: click an aim point within ${SHIP_W.torpR * NM} nmi of the ship. It runs there, switches on and searches ${SHIP_W.lwt.acq * NM} nmi around it; set the depth to the sub's.`
       : S && S.ship && m === 'standoff'
@@ -2832,7 +2943,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (ne && ['leviathan', 'whisper', 'barracuda', 'minnow'].includes(id) && !enemyArchs().includes(id)) return;
       const o = document.createElement('option'); o.value = id;
       if (id === 'october' && !unlocked) { o.textContent = '██████ (classified)'; o.disabled = true; }
-      else if (ne && tgtDiff[id]) { const [c] = ENEMY_SUBS[ne][ARCH_OF[id]]; o.textContent = `${c}, ${ARCH_LABEL[ARCH_OF[id]].replace(' submarine', '')} (${tgtDiff[id]})`; }
+      else if (id === 'october') o.textContent = `${TYP().october.name} (classified)`;
+      else if (ne && tgtDiff[id] && ESUB()[ne][ARCH_OF[id]]) { const [c] = ESUB()[ne][ARCH_OF[id]]; o.textContent = `${c}, ${ALABEL()[ARCH_OF[id]].replace(' submarine', '')} (${tgtDiff[id]})`; }
+      else if (ww2() && tgtDiff[id]) { const t = TYP()[id]; o.textContent = `${t.name}, ${t.cls.toLowerCase()} (${tgtDiff[id]})`; }
       else o.textContent = label;
       sel.append(o);
     });
@@ -3535,6 +3648,19 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   }
   ['easy', 'normal', 'hard'].forEach(k => $('#diff-' + k).addEventListener('click', () => setDiff(k)));
   setDiff(diffId);
+  function setEra(e) {
+    if (era === e) return;
+    era = e; store('subhunt.era', e);
+    $('#era-modern').setAttribute('aria-pressed', String(e === 'modern'));
+    $('#era-ww2').setAttribute('aria-pressed', String(e === 'ww2'));
+    if (ww2() && platform === 'heli') { platform = null; store('subhunt.platform', ''); }
+    buildMissions();
+    openStart('navy'); // re-choose navy/opponent/platform with the era's hardware
+  }
+  $('#era-modern').addEventListener('click', () => setEra('modern'));
+  $('#era-ww2').addEventListener('click', () => setEra('ww2'));
+  $('#era-modern').setAttribute('aria-pressed', String(!ww2()));
+  $('#era-ww2').setAttribute('aria-pressed', String(ww2()));
   $('#camp-go').addEventListener('click', startCampMission);
   $('#camp-which').addEventListener('change', e => switchCamp(e.target.value));
   $('#camp-reset').addEventListener('click', () => {
