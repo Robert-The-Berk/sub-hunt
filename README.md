@@ -39,7 +39,7 @@ Platforms:
 - **Surface ship**: command your navy's frigate or destroyer (below). Convoy escort, barrier patrol and time strike.
 - **Submarine**: your navy's attack submarine in the hunter-killer mission (below). Its campaign is Silent Service. Diesel-electric boats are the quietest but slower at speed.
 - **Helicopter**: fly your navy's ASW helicopter from a ship (below). Convoy escort, barrier patrol and time strike.
-- **Patrol aircraft**: coming soon.
+- **Patrol aircraft**: fly your navy's land-based maritime patrol aircraft (below). Convoy escort, barrier patrol and time strike.
 
 ## Surface ship
 You command your navy's frigate or destroyer (teal; a dotted line astern is its towed array). You see the surface picture, but the sub can hear you and may torpedo you.
@@ -56,6 +56,26 @@ You fly your navy's ASW helicopter (teal rotor) from a **home ship** marked **H*
 - **Passive sonobuoys** (key 2): drop one within 6 nmi of the helicopter; it listens from where it lands. Set each above or below the layer.
 - **Torpedo** (key 5): drop a lightweight torpedo within 6 nmi; it lands already searching 3.6 nmi around it. Set it to the sub's depth. Dip first to get a good datum, then lead the sub.
 - **Fuel and rearming**: a sortie lasts 10–15 turns depending on the aircraft. At **bingo fuel** you get a warning; fly onto the home ship to land — it refuels and rearms you from the magazine (a status line shows fuel, torpedoes aboard and the magazine). **Run the tank dry while airborne and you ditch and lose.** You also lose if you spend every torpedo in the ship, or by the mission's own conditions.
+
+## Patrol aircraft
+You fly your navy's land-based maritime patrol aircraft (teal, with wings), airborne over the area from the first turn. It is fast and ranges the whole map, but it is land-based: it carries one load for the whole mission and **cannot rearm**. The submarine cannot hear or shoot it; it hears your sonobuoys ping.
+
+| Navy | Aircraft | Close sensor |
+| --- | --- | --- |
+| United States / Australia | P-8A Poseidon | multistatic active acoustics (no MAD; longer-reaching active buoys) |
+| United Kingdom | P-8A Poseidon (MRA1) | multistatic active acoustics |
+| France | Atlantique 2 (ATL2) | MAD boom |
+| Japan | Kawasaki P-1 | MAD boom |
+| Canada | CP-140 Aurora | MAD boom |
+| Russia | Il-38N | MAD boom |
+| China | KQ-200 (Y-8Q) | MAD boom |
+
+- **Fly** (key 3): 8 nmi a turn, straight over islands.
+- **Active sonobuoys** (key 1) and **passive sonobuoys** (key 2): a large load, dropped within 8 nmi of the aircraft; they work like the classic game's buoys. The P-8's active buoys reach further than most.
+- **MAD** (magnetic anomaly detector): fly straight over a submerged boat and the boom paints an **exact, silent** datum (a red diamond) — the surest way to localise, but you have to be right on top of it. The P-8 has no MAD and hunts by acoustics instead.
+- **Torpedo** (key 5): drop a lightweight torpedo within 8 nmi; it lands already searching. No rearming, so make them count. You lose if you spend every torpedo, or by the mission's own conditions.
+
+Note: the P-8A Poseidon really has no magnetic boom and relies on multistatic acoustics; the game reflects that by giving its sonobuoys extra reach instead. Endurance and exact loads are game balance, not published figures.
 
 ## Play online
 Once GitHub Pages is switched on for this repository, the game is at **https://robert-the-berk.github.io/sub-hunt/**. To switch it on: on GitHub open the repository's **Settings → Pages**, set *Source* to **Deploy from a branch**, pick **main** and **/ (root)**, and save. The site updates on every push to `main`. (On a free GitHub account the repository has to be public for Pages.)

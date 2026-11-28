@@ -565,6 +565,29 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   const heli = () => HELIS[navyId || 'us'];
   // helicopter: per-sortie sonobuoy load, dipping-sonar active reach, and drop range / fly speed in squares
   const HELI_W = { buoys: 6, dipRange: ACTIVE_R + 2, dropR: 3, fly: 3, torp: { spd: 3, acq: 1.8, run: 6 } };
+  // Maritime patrol aircraft, by navy. mad = magnetic-anomaly range in squares (0 = none; P-8 operators hunt by
+  // acoustics instead, with longer-reaching active buoys via ark). torps/buoys/actives are the whole mission's load.
+  const AIRS = {
+    us: { cls: 'P-8A Poseidon', short: 'P-8A', mad: 0, ark: 1.3, torpName: 'Mk 54', torps: 5, buoys: 18, actives: 14,
+      note: 'The US Navy’s P-8A: no magnetic boom, but a huge sonobuoy load and multistatic active acoustics with the longest reach here. Mk 54 torpedoes.' },
+    uk: { cls: 'P-8A Poseidon (MRA1)', short: 'P-8A', mad: 0, ark: 1.3, torpName: 'Sting Ray', torps: 4, buoys: 18, actives: 14,
+      note: 'The Royal Air Force’s Poseidon MRA1: acoustic hunting with a deep sonobuoy load and long-reaching active buoys. Sting Ray torpedoes.' },
+    fr: { cls: 'Atlantique 2 (ATL2)', short: 'ATL2', mad: 1.3, ark: 1, torpName: 'MU90', torps: 6, buoys: 14, actives: 10,
+      note: 'The French Navy’s ATL2: a MAD boom to confirm a contact by flying over it, sonobuoys and up to six MU90 torpedoes.' },
+    jp: { cls: 'Kawasaki P-1', short: 'P-1', mad: 1.3, ark: 1.1, torpName: 'Type 97 torpedo', torps: 6, buoys: 18, actives: 12,
+      note: 'Japan’s purpose-built P-1: a tail MAD boom, close to a hundred sonobuoys, and lightweight torpedoes.' },
+    au: { cls: 'P-8A Poseidon', short: 'P-8A', mad: 0, ark: 1.3, torpName: 'Mk 54', torps: 5, buoys: 18, actives: 14,
+      note: 'The Royal Australian Air Force flies the P-8A: acoustic hunting, a big sonobuoy load and Mk 54 torpedoes.' },
+    ca: { cls: 'CP-140 Aurora', short: 'CP-140', mad: 1.3, ark: 1, torpName: 'Mk 46', torps: 6, buoys: 14, actives: 10,
+      note: 'Canada’s CP-140 Aurora: a MAD boom, active and passive sonobuoys, and up to eight Mk 46 torpedoes.' },
+    ru: { cls: 'Il-38N', short: 'Il-38N', mad: 1.3, ark: 1, torpName: 'lightweight torpedo', torps: 5, buoys: 12, actives: 9,
+      note: 'The Russian Navy’s Il-38N: a MAD boom, sonobuoys, depth charges and torpedoes.' },
+    cn: { cls: 'KQ-200 (Y-8Q)', short: 'KQ-200', mad: 1.3, ark: 1, torpName: 'Yu-7', torps: 5, buoys: 14, actives: 10,
+      note: 'China’s KQ-200: a long tail MAD boom, sonobuoys, guided depth charges and Yu-7 torpedoes.' }
+  };
+  const airplane = () => AIRS[navyId || 'us'];
+  // patrol aircraft: the whole-mission load, drop range, fly speed, and air-dropped torpedo
+  const AIR_W = { dropR: 4, fly: 4, torp: { spd: 3, acq: 1.8, run: 6 } };
   // What each opponent actually operates, by archetype: boomer (ballistic-missile), diesel, attack (nuclear).
   // [class, approximate submerged displacement in tons]. Midget subs exist only in the fictional force.
   const ARCH = { boomer: 'leviathan', diesel: 'whisper', attack: 'barracuda', midget: 'minnow' };
@@ -606,7 +629,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     ship: { name: 'Surface ship', note: 'Command a frigate or destroyer: steer it, listen on its hull sonar and towed array, and attack with its weapons. The sub can torpedo you.' },
     sub: { name: 'Submarine', note: 'Hunt by ear in your own attack submarine. No surface picture, enemy warships hunting you.' },
     heli: { name: 'Helicopter', note: 'Fly ASW sorties from a ship: hunt with a dipping sonar and sonobuoys, attack with lightweight torpedoes, and watch your fuel.' },
-    air: { name: 'Patrol aircraft', soon: true, note: 'Seed the ocean with sonobuoys, confirm with MAD, and drop torpedoes.' }
+    air: { name: 'Patrol aircraft', note: 'Range the whole map fast: seed sonobuoy fields, confirm with MAD or multistatic acoustics, and drop torpedoes. No rearming.' }
   };
   let navyId = NAVIES[store('subhunt.navy')] ? store('subhunt.navy') : null;
   let platform = PLATFORMS[store('subhunt.platform')] && !PLATFORMS[store('subhunt.platform')].soon ? store('subhunt.platform') : null;
@@ -927,6 +950,19 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       S.buoysLeft = HELI_W.buoys; S.load = { a: 0, p: HELI_W.buoys, c: 0 };
       S.activeLeft = 0; S.charges = 0; S.standoff = 0; S.ownCM = 0; S.ftorps = []; S.ftFired = 0; S.ownHeard = false;
     }
+    if (platform === 'air' && !MT.hk && tid !== 'october') {
+      const AC = airplane();
+      // land-based: the aircraft is airborne over the area from the first turn, no ship, no rearm
+      let ox, oy;
+      if (mtype === 'convoy') { ox = COLS - 3; oy = lane; }
+      else if (mtype === 'barrier') { ox = 3; oy = Math.round(3 + rand() * (ROWS - 6)); }
+      else { ox = Math.round(COLS / 2); oy = 3; }
+      S.own = { kind: 'air', name: AC.cls, short: AC.short, tab: AC.mad ? 'MAD' : 'ACST', prof: AC, x: ox, y: oy, deep: false, wp: null, speed: 'quiet', st: 'ok', own: true, heading: Math.PI, grt: 0 };
+      S.unit = true; S.air = true;
+      S.ownTorps = AC.torps; S.activeLeft = AC.actives; S.buoysLeft = AC.buoys;
+      S.load = { a: AC.actives, p: AC.buoys, c: 0 }; S.charges = 0; S.standoff = 0; S.mag = 0;
+      S.ownCM = 0; S.ftorps = []; S.ftFired = 0; S.ownHeard = false;
+    }
     if (MT.hk) {
       let ox, oy;
       do { ox = 8 + rand() * 7; oy = 3 + rand() * (ROWS - 6); } while (rocks.has(key(Math.round(ox), Math.round(oy))));
@@ -956,11 +992,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       strike: 'An enemy submarine is moving to a launch position. You have 30 turns to find it and sink it.',
       hk: 'Command a friendly attack submarine: vector her into position, get a firing solution and put a torpedo into the enemy.'
     }[S.mtype] || '';
-    $('#m-charge').hidden = !!S.hk || !!S.heli || (S.ship && !S.charges); $('#m-vector').hidden = !S.unit; $('#m-torp').hidden = !S.unit;
+    $('#m-charge').hidden = !!S.hk || !!S.heli || !!S.air || (S.ship && !S.charges); $('#m-vector').hidden = !S.unit; $('#m-torp').hidden = !S.unit;
     $('#m-standoff').hidden = !(S.ship && S.standoff);
-    $('#m-buoy').hidden = !!S.unit && !S.heli;
-    $('#ping-label').textContent = S.heli ? 'Dip' : S.unit ? 'Ping' : 'Active buoy';
-    $('#m-vector').childNodes[1] && ($('#m-vector').lastChild.textContent = S.heli ? 'Fly' : 'Vector');
+    $('#m-buoy').hidden = !!S.unit && !S.heli && !S.air;
+    $('#ping-label').textContent = S.heli ? 'Dip' : S.air ? 'Active buoy' : S.unit ? 'Ping' : 'Active buoy';
+    $('#m-vector').childNodes[1] && ($('#m-vector').lastChild.textContent = (S.heli || S.air) ? 'Fly' : 'Vector');
     if (S.ship) { $('#charge-label').textContent = S.own.prof.rocketName || 'Rockets'; $('#standoff-label').textContent = S.own.prof.standoffName || 'Stand-off'; }
     $('#m-charge').querySelector('.k').textContent = S.ship ? '2' : '3';
     if (S.camp != null) {
@@ -980,6 +1016,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (S.ship) log(`You command the ${S.own.name} at ${gridName(S.own)}: hull sonar${S.own.prof.ta ? ', a towed array' : ' (no towed array)'}${S.own.prof.vds ? ' and variable-depth active sonar' : ''}. Weapons: ${S.ownTorps} ${S.own.prof.torpName} torpedoes${S.standoff ? `, ${S.standoff} ${S.own.prof.standoffName}` : ''}${S.charges ? `, ${S.charges} ${S.own.prof.rocketName} salvoes` : ''}. The sub can hear you, and it can shoot.`, 'quote');
     if (S.hk) log(`Hunter-killer: you have ${S.own.name} at ${gridName(S.own)} with ${S.own.prof.torps} torpedoes. You are dived: no surface picture, only what your sonar hears. Two enemy warships are out there hunting submarines. They are unknown contacts until they go active. Sink the sub before it gets west.`, 'quote');
     if (S.heli) log(`You fly the ${S.own.name} from ${S.base.short}. ${S.base.convoy ? 'Your ship is with the convoy' : 'Your ship holds station'} — fly out (key 3), dip the sonar to listen and ping (key 1), drop passive sonobuoys (key 2) and attack with ${S.ownTorps} ${S.own.prof.torpName} torpedoes (key 5). Fuel ${S.fuel} turns a sortie: return to the ship to refuel and rearm. Run dry airborne and you ditch.`, 'quote');
+    if (S.air) log(`You fly the ${S.own.name}, land-based and on station. Range the map (key 3, ${AIR_W.fly * NM} nmi a turn), seed active (key 1, ${S.activeLeft}) and passive (key 2, ${S.buoysLeft}) sonobuoys, ${S.own.prof.mad ? `and fly over a contact to confirm it on the MAD boom` : `and hunt with long-reaching multistatic active buoys`}. ${S.ownTorps} ${S.own.prof.torpName} torpedoes (key 5), no rearming. Spend them all and the hunt is over.`, 'quote');
     if (mtype === 'strike') log(`Time strike: the sub is moving to a launch position. You have ${S.limit} turns to sink it.`, 'quote');
     log('Bathy: strong thermal layer today. Set each buoy shallow or deep; a sub on the far side of the layer is much harder to hear or ping.', 'dim');
     if (ships.length) log(`Convoy of ${ships.length} ships sailing east along row ${lane + 1}. The sub will go after them. Keep them afloat.`, 'dim');
@@ -1028,6 +1065,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (S.own.landed) return flash('On deck. Fly out before you work the water.');
       if (Math.hypot(c.x - S.own.x, c.y - S.own.y) > HELI_W.dropR) return flash(`Too far from the helicopter: sonobuoys drop within ${HELI_W.dropR * NM} nmi.`);
     }
+    if ((kind === 'buoy' || kind === 'ping') && S.air) {
+      if (S.own.st !== 'ok') return;
+      if (Math.hypot(c.x - S.own.x, c.y - S.own.y) > AIR_W.dropR) return flash(`Too far from the aircraft: sonobuoys drop within ${AIR_W.dropR * NM} nmi.`);
+    }
     if (kind === 'dip') {
       if (!S.own || S.own.st !== 'ok') return;
       if (S.own.landed) return flash('On deck. Fly out before you dip.');
@@ -1036,10 +1077,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (kind === 'vector') {
       if (!S.own || S.own.st !== 'ok') return;
       S.own.wp = { x: c.x, y: c.y };
-      if (S.heli) {
-        if (S.own.dipped) { S.own.dipped = false; S.buoys = S.buoys.filter(b => !b.dip); }
-        S.own.landed = false;
-        // flying costs the turn and burns fuel: fall through to the turn sequence
+      if (S.heli || S.air) {
+        if (S.heli && S.own.dipped) { S.own.dipped = false; S.buoys = S.buoys.filter(b => !b.dip); }
+        if (S.heli) S.own.landed = false;
+        // flying costs the turn (and fuel for the helicopter): fall through to the turn sequence
       } else {
         S.own.speed = ownSpeed;
         if (!S.ship) S.own.deep = buoyDeep;
@@ -1053,8 +1094,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (!S.own || S.own.st !== 'ok') return;
       if (S.heli && S.own.landed) return flash('On deck. Fly out before you attack.');
       if (S.ownTorps <= 0) return flash(S.heli && S.mag > 0 ? 'No torpedoes aboard. Return to the ship to rearm.' : 'No torpedoes left.');
-      const tr = S.ship ? SHIP_W.torpR : S.heli ? HELI_W.dropR : FT_RANGE;
-      if (Math.hypot(c.x - S.own.x, c.y - S.own.y) > tr) return flash(`Out of range: ${S.heli ? 'drop torpedoes within' : 'torpedoes reach'} ${tr * NM} nmi.`);
+      const tr = S.ship ? SHIP_W.torpR : S.heli ? HELI_W.dropR : S.air ? AIR_W.dropR : FT_RANGE;
+      if (Math.hypot(c.x - S.own.x, c.y - S.own.y) > tr) return flash(`Out of range: ${(S.heli || S.air) ? 'drop torpedoes within' : 'torpedoes reach'} ${tr * NM} nmi.`);
     }
     if (kind === 'standoff') {
       if (!S.own || S.own.st !== 'ok' || !S.ship) return;
@@ -1088,7 +1129,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       log(`Passive buoy ${id} in the water at ${gridName(c)}, set ${buoyDeep ? 'deep' : 'shallow'}.`, 'phos');
       tone(520, 0.25, 0.08);
     } else if (kind === 'torp') {
-      if (S.heli) fireAir(c); else fireTorp(c);
+      if (S.heli || S.air) fireAir(c); else fireTorp(c);
     } else if (kind === 'standoff') {
       fireStandoff(c);
     } else if (kind === 'dip') {
@@ -1129,11 +1170,12 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function endTurn(drop) {
     if (drop && !S.over) doCharge(drop);
     if (S.pendingCharge) { const pc = S.pendingCharge; S.pendingCharge = null; if (!S.over) doCharge(pc); }
-    if (S.unit && !S.over) { runFTorps(); if (!S.over && !S.heli) hearOwn(); }
+    if (S.unit && !S.over) { runFTorps(); if (!S.over && !S.heli && !S.air) hearOwn(); }
     if (!S.over) runTorps();
     if (!S.over) { listen(); pingAll(); }
     if (!S.over && S.pendingOPing) { S.pendingOPing = false; ownPing(); }
     if (!S.over && S.heli && S.own.st === 'ok') heliFuel();
+    if (!S.over && S.air && S.own.st === 'ok') madCheck();
     if (S.alert > 0) S.alert--;
     if (!S.over && S.limit && S.turn >= S.limit) end('lose', `Time is up. The ${S.hidden ? 'unknown contact' : S.T.name} reached its launch position on turn ${S.turn}.`, 'time');
     finish();
@@ -1211,7 +1253,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function dropActive(c) {
     S.actives++; S.activeLeft--;
     const id = 'A' + S.actives;
-    S.buoys.push({ x: c.x, y: c.y, id, kind: 'active', born: S.turn, deep: buoyDeep });
+    S.buoys.push({ x: c.x, y: c.y, id, kind: 'active', born: S.turn, deep: buoyDeep, rk: S.air ? S.own.prof.ark : undefined });
     log(`Active buoy ${id} in the water at ${gridName(c)}, set ${buoyDeep ? 'deep' : 'shallow'}. First ping next turn, then ${ACTIVE_LIFE} pings in all.`, 'amber');
     if (S.actives === 1 && S.tid === 'october') log('Ears: Every ping carries a long way, Captain. She will hear it well before we hear her.', 'quote');
   }
@@ -1227,8 +1269,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       S.pings++;
       const d = Math.hypot(sub.x - b.x, sub.y - b.y);
       anims.push({ k: 'ping', x: b.x, y: b.y, t0: performance.now() });
-      const sl = same(b, sub.deep);
-      if (d <= (sl ? ACTIVE_R : ACTIVE_X) && rand() < T.activeP * (sl ? 1 : 0.6)) {
+      const sl = same(b, sub.deep), AR = ACTIVE_R * (b.rk || 1), AX = ACTIVE_X * (b.rk || 1);
+      if (d <= (sl ? AR : AX) && rand() < T.activeP * (sl ? 1 : 0.6)) {
         const r = Math.round(d);
         addMark({ k: 'ret', x: b.x, y: b.y, r, deep: sub.deep });
         const echo = ['', 'very faint echo', 'small echo', 'solid echo', 'big, hard echo'][T.sizeN];
@@ -1593,13 +1635,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function moveOwn() {
     const o = S.own;
     if (o.st !== 'ok') return;
-    const sp = S.heli ? HELI_W.fly : o.prof[o.speed].spd;
+    const sp = S.heli ? HELI_W.fly : S.air ? AIR_W.fly : o.prof[o.speed].spd;
     if (o.wp) {
       const dx = o.wp.x - o.x, dy = o.wp.y - o.y, d = Math.hypot(dx, dy);
       let a = Math.atan2(dy, dx);
       const step = Math.min(sp, d);
-      if (S.heli) {
-        // a helicopter flies over islands; no rock avoidance
+      if (S.heli || S.air) {
+        // aircraft fly over islands; no rock avoidance
         if (step > 0.01) { o.x += Math.cos(a) * step; o.y += Math.sin(a) * step; o.heading = a; }
       } else {
         const free = ang => !S.rocks.has(key(Math.round(o.x + Math.cos(ang) * step), Math.round(o.y + Math.sin(ang) * step)));
@@ -1607,7 +1649,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         if (alt != null && step > 0.01) { o.x += Math.cos(alt) * step; o.y += Math.sin(alt) * step; o.heading = alt; }
       }
       o.x = Math.max(0, Math.min(COLS - 1, o.x)); o.y = Math.max(0, Math.min(ROWS - 1, o.y));
-      if (Math.hypot(o.wp.x - o.x, o.wp.y - o.y) < 0.3) { if (!S.heli) log(`${S.own.name}: on station at ${gridName(o)}.`, 'phos'); o.wp = null; }
+      if (Math.hypot(o.wp.x - o.x, o.wp.y - o.y) < 0.3) { if (!S.heli && !S.air) log(`${S.own.name}: on station at ${gridName(o)}.`, 'phos'); o.wp = null; }
     }
     if (S.heli && !o.landed && S.base && Math.hypot(o.x - S.base.x, o.y - S.base.y) < 1.2) {
       o.landed = true; o.wp = null; o.dipped = false; S.buoys = S.buoys.filter(b => !b.dip);
@@ -1761,7 +1803,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function fireAir(c) {
     const o = S.own, n = ++S.ftFired, d = Math.hypot(c.x - o.x, c.y - o.y) || 1;
     S.ownTorps--;
-    const HT = HELI_W.torp;
+    const HT = S.air ? AIR_W.torp : HELI_W.torp;
     const t = { id: 'T' + n, x: c.x, y: c.y, aim: { x: c.x, y: c.y }, deep: buoyDeep, run: 0, searching: true, trail: [[c.x, c.y]], lwt: true,
       spd: HT.spd, acq: HT.acq, runMax: HT.run, dx: (c.x - o.x) / d * HT.spd, dy: (c.y - o.y) / d * HT.spd };
     const err = Math.hypot(S.sub.x - c.x, S.sub.y - c.y), rt = rateMiss(err / HT.acq);
@@ -1779,6 +1821,16 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (S.fuel === 3) log(`${o.short}: bingo fuel — three turns to get back to ${S.base.short}.`, 'amber');
     else if (S.fuel <= 0) { o.st = 'sunk'; o.dipped = false; S.buoys = S.buoys.filter(b => !b.dip); return end('lose', `${o.name} ran out of fuel and ditched at ${gridName(o)}.`, 'ownsunk'); }
     log(`Status: fuel ${S.fuel}/${S.fuelMax}, ${S.ownTorps} ${o.prof.torpName} aboard${S.mag ? `, ${S.mag} in the magazine` : ''}, ${S.buoysLeft} sonobuoys.`, 'dim');
+  }
+  // magnetic anomaly detector: fly straight over a submerged boat and it paints an exact, silent datum
+  function madCheck() {
+    const o = S.own, sub = S.sub, R = o.prof.mad;
+    if (!R || o.st !== 'ok') return;
+    if (Math.hypot(o.x - sub.x, o.y - sub.y) > R) return;
+    addMark({ k: 'mad', x: sub.x, y: sub.y });
+    contact();
+    log(`MAD: MADMAN — magnetic contact dead below, ${gridName(sub)}, ${sub.deep ? 'below' : 'above'} the layer.`, 'red', { k: 'xping', lvl: 0.4 });
+    tone(240, 0.5, 0.08, 0, 'square');
   }
   function runFTorps() {
     const sub = S.sub;
@@ -2299,8 +2351,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const wantCamp = platform === 'sub' ? 'silent' : 'fleet';
     if (campId !== wantCamp) switchCamp(wantCamp);
     [...$('#camp-which').options].forEach(o => { o.hidden = o.value !== wantCamp; });
-    $('#mode-camp').disabled = platform === 'ship' || platform === 'heli';
-    $('#mode-camp').title = platform === 'ship' || platform === 'heli' ? 'No campaign for this platform yet' : '';
+    $('#mode-camp').disabled = platform === 'ship' || platform === 'heli' || platform === 'air';
+    $('#mode-camp').title = platform !== 'sub' && platform !== 'classic' ? 'No campaign for this platform yet' : '';
     renderCmd();
   }
 
@@ -2482,8 +2534,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (S.limit) rows.push([`Time left: ${S.limit - S.turn} turns`, (S.limit - S.turn) * 25]);
       if (S.ship) rows.push([`Weapons left: ${S.ownTorps} torp, ${S.standoff} stand-off, ${S.charges} rocket`, S.ownTorps * 60 + S.standoff * 80 + S.charges * 20]);
       else if (S.heli) rows.push([`Stores left: ${S.ownTorps + S.mag} torp, ${S.buoysLeft} sonobuoys, fuel ${S.fuel}`, (S.ownTorps + S.mag) * 70 + S.buoysLeft * 15 + S.fuel * 8]);
+      else if (S.air) rows.push([`Stores left: ${S.ownTorps} torp, ${S.activeLeft} active, ${S.buoysLeft} passive`, S.ownTorps * 70 + S.activeLeft * 20 + S.buoysLeft * 12]);
       else rows.push([`Gear left: ${S.hk ? S.ownTorps + ' torp' : S.charges + ' ch'}, ${S.activeLeft} act, ${S.buoysLeft} pas`, (S.hk ? S.ownTorps * 100 : S.charges * 60) + S.activeLeft * 25 + S.buoysLeft * 15]);
-      if (S.unit && S.own.st === 'ok') rows.push([`${S.own.name} ${S.heli ? 'recovered' : 'undamaged'}`, 300]);
+      if (S.unit && S.own.st === 'ok') rows.push([`${S.own.name} ${S.heli ? 'recovered' : S.air ? 'on task' : 'undamaged'}`, 300]);
       if (S.huntersSunk) rows.push([`Enemy warships sunk: ${S.huntersSunk}`, 400 * S.huntersSunk]);
       if (S.actives === 0) rows.push(['Silent hunter', 200]); else if (S.actives === 1) rows.push(['Single ping', 150]);
       if (S.decoysUsed > 0 && S.decoyHits === 0) rows.push(['Not fooled by decoys', 150]);
@@ -2575,11 +2628,12 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     $('#s-convoy').textContent = S.ships.length ? S.ships.filter(s => s.st !== 'sunk').length + '/' + S.ships.length : '–';
     $('#s-last').textContent = S.lastContact == null ? '–' : 'T' + S.lastContact;
     $('#n-buoy').textContent = S.buoysLeft;
-    $('#n-ping').textContent = S.unit ? '' : S.activeLeft;
+    $('#n-ping').textContent = S.air ? S.activeLeft : S.unit ? '' : S.activeLeft;
     $('#n-charge').textContent = S.charges;
     if (S.unit) $('#n-torp').textContent = S.ownTorps;
     if (S.ship) $('#n-standoff').textContent = S.standoff;
     if (S.heli) { $('#ping-label').textContent = S.own.dipped ? 'Ping' : 'Dip'; $('#m-ping').title = S.own.dipped ? 'Ping the dipping sonar' : 'Lower the dipping sonar and listen'; }
+    if (S.air) $('#m-ping').title = 'Drop an active sonobuoy';
     renderLog();
     drawWF();
   }
@@ -2591,11 +2645,19 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function setMode(m) {
     mode = m;
     ['ping', 'buoy', 'charge', 'plot', 'vector', 'torp', 'standoff'].forEach(k => $('#m-' + k).setAttribute('aria-pressed', String(k === m)));
-    $('#spdseg').hidden = m !== 'vector' || !!(S && S.heli);
+    $('#spdseg').hidden = m !== 'vector' || !!(S && (S.heli || S.air));
     $('#plotbar').hidden = m !== 'plot';
     $('#depthbar').hidden = !(m === 'ping' || m === 'buoy' || m === 'charge' || m === 'vector' || m === 'torp' || m === 'standoff');
     $('#spd-quiet').textContent = S && S.ship ? 'Slow' : 'Quiet'; $('#spd-flank').textContent = S && S.ship ? 'Fast' : 'Flank';
-    $('#depth-hint').innerHTML = S && S.heli && m === 'vector'
+    $('#depth-hint').innerHTML = S && S.air && m === 'vector'
+      ? `<b>Fly ${S.own.short}</b>: click to range there (${AIR_W.fly * NM} nmi a turn, over islands and all).${S.own.prof.mad ? ` Fly straight over a submerged boat and the MAD boom paints an exact, silent datum.` : ` Hunt by acoustics: your active sonobuoys reach further than most.`}`
+      : S && S.air && m === 'ping'
+      ? `<b>Active sonobuoy</b> (key 1): click open water within ${AIR_W.dropR * NM} nmi of the aircraft. It deploys, then pings for ${ACTIVE_LIFE} turns; the sub hears it. Set it above or below the layer.`
+      : S && S.air && m === 'buoy'
+      ? `<b>Passive sonobuoy</b> (key 2): click within ${AIR_W.dropR * NM} nmi of the aircraft; it listens silently from where it lands. Set it above or below the layer.`
+      : S && S.air && m === 'torp'
+      ? `<b>${S.own.prof.torpName} torpedo</b>: click an aim point within ${AIR_W.dropR * NM} nmi. It drops already searching ${AIR_W.torp.acq * NM} nmi around it; set the depth to the sub's. No rearming, so make them count.`
+      : S && S.heli && m === 'vector'
       ? `<b>Fly ${S.own.short}</b>: click to fly there (${HELI_W.fly * NM} nmi a turn, over islands and all). Flying raises the dipping sonar and burns a turn of fuel. Fly onto ${S.base ? S.base.short : 'the ship'} to refuel and rearm.`
       : S && S.heli && m === 'ping'
       ? `<b>Dipping sonar</b> (key 1): flying, it lowers the dome and listens; dipped, it pings out to ${HELI_W.dipRange * NM} nmi. Set it above or below the layer to match the sub. The sub hears the ping.`
@@ -2965,6 +3027,14 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         else ctx.strokeRect(px(m.x - 1) + 1, py(m.y - 1) + 1, cs * 3 - 2, cs * 3 - 2);
         const r = cs * 0.3;
         ctx.beginPath(); ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r); ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r); ctx.stroke();
+      } else if (m.k === 'mad') {
+        // a precise magnetic datum: a bright diamond at the exact spot, fading over a few turns
+        const r = cs * 0.34;
+        ctx.strokeStyle = rgba(C.red, 0.9 * fade); ctx.lineWidth = 1.75;
+        ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy); ctx.closePath(); ctx.stroke();
+        ctx.fillStyle = rgba(C.red, 0.95 * fade); ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = `700 ${Math.max(8, cs * 0.32)}px 'IBM Plex Mono', monospace`;
+        ctx.fillText('MAD', cx, cy - r - 2);
       }
     });
 
@@ -3104,6 +3174,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         ctx.beginPath(); ctx.ellipse(cs * 0.12, 0, cs * 0.2, cs * 0.14, 0, 0, Math.PI * 2); ctx.fill(); // fuselage
         ctx.strokeStyle = o.st === 'ok' ? rgba(C.phos, 0.75) : rgba(C.red, 0.6); ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(-cs * 0.42, -cs * 0.42); ctx.lineTo(cs * 0.42, cs * 0.42); ctx.moveTo(-cs * 0.42, cs * 0.42); ctx.lineTo(cs * 0.42, -cs * 0.42); ctx.stroke(); // rotor
+      } else if (o.kind === 'air') {
+        const L = cs * 0.55;
+        ctx.beginPath(); ctx.moveTo(L, 0); ctx.lineTo(-L * 0.35, -cs * 0.12); ctx.lineTo(-L * 0.35, cs * 0.12); ctx.closePath(); ctx.fill(); // fuselage
+        ctx.fillRect(-cs * 0.02, -cs * 0.42, cs * 0.12, cs * 0.84); // wings
+        ctx.fillRect(-L * 0.3, -cs * 0.2, cs * 0.08, cs * 0.4); // tailplane
       } else {
         ctx.beginPath(); ctx.ellipse(0, 0, cs * 0.55, cs * 0.2, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillRect(-cs * 0.05, -cs * 0.08 - cs * 0.14, cs * 0.18, cs * 0.14);
@@ -3113,6 +3188,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       ctx.font = `600 ${Math.max(8, cs * 0.36)}px 'IBM Plex Mono', monospace`;
       const tag2 = o.kind === 'heli'
         ? `${o.short}${o.landed ? ' ⚓' : o.dipped ? ' dip' + (o.deep ? '↓' : '') : ''}${o.st !== 'ok' ? ' (ditched)' : ''}`
+        : o.kind === 'air'
+        ? `${o.short}${o.st !== 'ok' ? ' (down)' : ''}`
         : `${o.short}${o.deep ? '↓' : ''}${o.speed === 'flank' ? ' ▸▸' : ''}${o.st !== 'ok' ? ' (lost)' : ''}`;
       ctx.fillText(tag2, X, Y + cs * 0.34);
     }
@@ -3130,26 +3207,28 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       const cx = cxp(hover.x), cy = cyp(hover.y);
       ctx.setLineDash([5, 5]); ctx.lineWidth = 1.25;
       if (mode === 'ping') {
-        ctx.strokeStyle = rgba(C.amber, 0.6); ctx.beginPath(); ctx.arc(cx, cy, ACTIVE_R * cs, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = rgba(C.amber, 0.3); ctx.beginPath(); ctx.arc(cx, cy, ACTIVE_X * cs, 0, Math.PI * 2); ctx.stroke();
+        const ark = S.air && S.own ? S.own.prof.ark : 1;
+        ctx.strokeStyle = rgba(C.amber, 0.6); ctx.beginPath(); ctx.arc(cx, cy, ACTIVE_R * ark * cs, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = rgba(C.amber, 0.3); ctx.beginPath(); ctx.arc(cx, cy, ACTIVE_X * ark * cs, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([2, 7]); ctx.strokeStyle = rgba(C.amber, 0.22); ctx.beginPath(); ctx.arc(cx, cy, COUNTER_R * cs, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([5, 5]);
+        if (S.air && S.own && S.own.st === 'ok') { ctx.strokeStyle = rgba(C.muted, 0.5); ctx.beginPath(); ctx.arc(cxp(S.own.x), cyp(S.own.y), AIR_W.dropR * cs, 0, Math.PI * 2); ctx.stroke(); }
       }
       if (S.own && S.own.st === 'ok' && S.ship && mode === 'charge') {
         ctx.setLineDash([3, 5]); ctx.strokeStyle = rgba(C.red, 0.4); ctx.beginPath(); ctx.arc(cxp(S.own.x), cyp(S.own.y), SHIP_W.rocketR * cs, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([5, 5]);
       }
       if ((mode === 'vector' || mode === 'torp' || mode === 'standoff') && S.own && S.own.st === 'ok') {
-        const wr = mode === 'standoff' ? SHIP_W.standoffR : S.ship ? SHIP_W.torpR : S.heli ? HELI_W.dropR : FT_RANGE;
+        const wr = mode === 'standoff' ? SHIP_W.standoffR : S.ship ? SHIP_W.torpR : S.heli ? HELI_W.dropR : S.air ? AIR_W.dropR : FT_RANGE;
         const far = mode !== 'vector' && Math.hypot(hover.x - S.own.x, hover.y - S.own.y) > wr;
         ctx.strokeStyle = mode === 'vector' ? rgba(C.phos, 0.7) : far ? rgba(C.muted, 0.7) : rgba(C.red, 0.8);
         ctx.beginPath(); ctx.moveTo(cxp(S.own.x), cyp(S.own.y)); ctx.lineTo(cx, cy); ctx.stroke();
         if (mode === 'torp' || mode === 'standoff') {
-          ctx.beginPath(); ctx.arc(cx, cy, (S.heli ? HELI_W.torp.acq : S.ship ? SHIP_W.lwt.acq : FT_ACQ) * cs, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx, cy, (S.heli ? HELI_W.torp.acq : S.air ? AIR_W.torp.acq : S.ship ? SHIP_W.lwt.acq : FT_ACQ) * cs, 0, Math.PI * 2); ctx.stroke();
           ctx.fillStyle = far ? C.muted : C.red; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.font = `600 ${Math.max(9, cs * 0.38)}px 'IBM Plex Mono', monospace`;
           ctx.fillText(far ? 'out of range' : `${(Math.hypot(hover.x - S.own.x, hover.y - S.own.y) * NM).toFixed(0)} nmi`, cx + 6, cy - 6);
         }
       }
       if (mode === 'buoy') {
-        if (S.heli && S.own && S.own.st === 'ok') { ctx.strokeStyle = rgba(C.muted, 0.5); ctx.beginPath(); ctx.arc(cxp(S.own.x), cyp(S.own.y), HELI_W.dropR * cs, 0, Math.PI * 2); ctx.stroke(); }
+        if ((S.heli || S.air) && S.own && S.own.st === 'ok') { ctx.strokeStyle = rgba(C.muted, 0.5); ctx.beginPath(); ctx.arc(cxp(S.own.x), cyp(S.own.y), (S.heli ? HELI_W.dropR : AIR_W.dropR) * cs, 0, Math.PI * 2); ctx.stroke(); }
         ctx.strokeStyle = rgba(C.phos, 0.5); ctx.beginPath(); ctx.arc(cx, cy, PASSIVE_R * cs, 0, Math.PI * 2); ctx.stroke();
       }
       if (mode === 'charge') {
@@ -3273,7 +3352,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   $('#dep-deep').addEventListener('click', () => setDepth(true));
   $('#plot-undo').addEventListener('click', () => { if (canPlot() && S.plot.length) { S.plot.pop(); render(); } });
   $('#plot-clear').addEventListener('click', () => { if (canPlot() && S.plot.length) { S.plot = []; render(); } });
-  $('#m-ping').addEventListener('click', () => { if (S && S.heli) act(S.own.dipped ? 'oping' : 'dip'); else if (S && S.unit) act('oping'); else setMode('ping'); });
+  $('#m-ping').addEventListener('click', () => { if (S && S.heli) act(S.own.dipped ? 'oping' : 'dip'); else if (S && S.air) setMode('ping'); else if (S && S.unit) act('oping'); else setMode('ping'); });
   $('#m-standoff').addEventListener('click', () => setMode('standoff'));
   $('#m-buoy').addEventListener('click', () => setMode('buoy'));
   $('#m-charge').addEventListener('click', () => setMode('charge'));
@@ -3338,8 +3417,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       return;
     }
     if (keybuf.endsWith('ears')) { setEars(!jonesy); return; }
-    if (e.key === '1') { if (S && S.heli) act(S.own.dipped ? 'oping' : 'dip'); else if (S && S.unit) act('oping'); else setMode('ping'); }
-    else if (e.key === '2') { if (S && S.heli) setMode('buoy'); else if (S && S.ship) { if (S.charges || S.load.c) setMode('charge'); } else if (!(S && S.unit)) setMode('buoy'); }
+    if (e.key === '1') { if (S && S.heli) act(S.own.dipped ? 'oping' : 'dip'); else if (S && S.air) setMode('ping'); else if (S && S.unit) act('oping'); else setMode('ping'); }
+    else if (e.key === '2') { if (S && (S.heli || S.air)) setMode('buoy'); else if (S && S.ship) { if (S.charges || S.load.c) setMode('charge'); } else if (!(S && S.unit)) setMode('buoy'); }
     else if (e.key === '3') setMode(S && S.unit ? 'vector' : 'charge');
     else if (e.key === '5' && S && S.unit) setMode('torp');
     else if (e.key === '6' && S && S.ship && S.standoff) setMode('standoff');
