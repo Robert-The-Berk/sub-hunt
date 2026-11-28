@@ -38,8 +38,8 @@ Platforms:
 - **Task force (classic)**: the original all-seeing ASW commander with sonobuoys and depth-charge attack runs. Its campaign is Fleet ASW.
 - **Surface ship**: command your navy's frigate or destroyer (below). Convoy escort, barrier patrol and time strike. Its campaign is Escort Group.
 - **Submarine**: your navy's attack submarine in the hunter-killer mission (below). Its campaign is Silent Service. Diesel-electric boats are the quietest but slower at speed.
-- **Helicopter**: fly your navy's ASW helicopter from a ship (below). Convoy escort, barrier patrol and time strike.
-- **Patrol aircraft**: fly your navy's land-based maritime patrol aircraft (below). Convoy escort, barrier patrol and time strike.
+- **Helicopter**: fly your navy's ASW helicopter from a ship (below). Convoy escort, barrier patrol and time strike. Its campaign is Flight Quarters.
+- **Patrol aircraft**: fly your navy's land-based maritime patrol aircraft (below). Convoy escort, barrier patrol and time strike. Its campaign is Maritime Patrol.
 
 ## Surface ship
 You command your navy's frigate or destroyer (teal; a dotted line astern is its towed array). You see the surface picture, but the sub can hear you and may torpedo you.
@@ -249,6 +249,28 @@ Five missions in your navy's warship, drawing torpedoes from one pool (20 to sta
 | Choke Point | Whisper | barrier patrol |
 | Hold the Line | unknown | time strike |
 | Needle in the Screen | Minnow | convoy escort |
+
+### Flight Quarters
+Five sorties in your navy's ASW helicopter, drawing torpedoes from one pool (20 to start, up to 6 a mission, +4 per win). The pool is the whole mission's load — what the helicopter carries plus its ship magazine — so unused torpedoes (aboard and in the magazine) go back afterwards. Fuel refreshes every sortie and isn't part of the pool.
+
+| Mission | Target | Type |
+| --- | --- | --- |
+| Flight Quarters | Leviathan | convoy escort |
+| Sprint and Drift | Mako | convoy escort |
+| Screen Ahead | Whisper | barrier patrol |
+| Scramble | unknown | time strike |
+| Last Light | Minnow | convoy escort |
+
+### Maritime Patrol
+Five sorties in your navy's patrol aircraft, drawing torpedoes from one pool (22 to start, up to 6 a mission, +3 per win). The aircraft can't rearm in a mission, so its torpedoes are the pooled resource; sonobuoys are refilled free each mission. Unused torpedoes go back to the pool afterwards.
+
+| Mission | Target | Type |
+| --- | --- | --- |
+| First Sortie | Leviathan | convoy escort |
+| Datum | Mako | convoy escort |
+| The Gap | Whisper | barrier patrol |
+| Prosecute | unknown | time strike |
+| Deep Field | Minnow | convoy escort |
 
 ## Subs
 | Sub | Size | Speed | Active | Passive | Torpedoes | Decoys | Prefers | When spooked |

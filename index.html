@@ -355,6 +355,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             <option value="fleet">Fleet ASW: five missions with buoys and charges</option>
             <option value="silent">Silent Service: four missions in your own submarine</option>
             <option value="escort">Escort Group: five missions in your navy's warship</option>
+            <option value="flight">Flight Quarters: five sorties in your navy's ASW helicopter</option>
+            <option value="patrol">Maritime Patrol: five sorties in your navy's patrol aircraft</option>
           </select>
           <div class="camp-track" id="camp-track"></div>
           <div class="camp-name" id="camp-name"></div>
@@ -664,6 +666,20 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { tid: 'random', name: 'Hold the Line', mtype: 'strike', brief: 'Time strike: an unknown boat is moving to a launch position within reach of the convoy. Thirty turns to find it and sink it.' },
     { tid: 'minnow', name: 'Needle in the Screen', brief: 'A midget sub has worked in close to the convoy. Almost silent, almost invisible on active. Finish the campaign clean.' }
   ];
+  const FLIGHT = [
+    { tid: 'leviathan', name: 'Flight Quarters', brief: 'Flight quarters: you launch over a convoy with a missile boat already shadowing it. Dip, pin it down, and put a torpedo in.' },
+    { tid: 'barracuda', name: 'Sprint and Drift', brief: 'A fast attack boat near the convoy. Sprint to a datum, dip to listen, and drop on it before it opens the range — watch your fuel.' },
+    { tid: 'whisper', name: 'Screen Ahead', mtype: 'barrier', brief: 'Fly the barrier ahead of the convoy route. A quiet diesel boat is trying to slip through on batteries. Lay your buoys and dip the gaps.' },
+    { tid: 'random', name: 'Scramble', mtype: 'strike', brief: 'Time strike: an unknown boat is moving to a launch position. Thirty turns, one aircraft, and a tank of fuel. Find it and kill it.' },
+    { tid: 'minnow', name: 'Last Light', brief: 'A midget sub has crept in close to the convoy. Almost silent — you will have to dip right on top of it. Finish clean.' }
+  ];
+  const PATROL = [
+    { tid: 'leviathan', name: 'First Sortie', brief: 'Your first patrol: a missile boat is shadowing a convoy. Seed a sonobuoy field, work the contact, and drop on it.' },
+    { tid: 'barracuda', name: 'Datum', brief: 'A fast attack boat reported near the convoy. Narrow it with active buoys, confirm on the boom, and put a torpedo down. No rearming out here.' },
+    { tid: 'whisper', name: 'The Gap', mtype: 'barrier', brief: 'Barrier patrol across a gap in the convoy route. A diesel boat on batteries will barely register. Blanket it with buoys.' },
+    { tid: 'random', name: 'Prosecute', mtype: 'strike', brief: 'Time strike: an unknown boat is moving to a launch position. Thirty turns to localise and sink it. Spend your torpedoes well.' },
+    { tid: 'minnow', name: 'Deep Field', brief: 'A midget sub is close to the convoy, almost invisible on active. Fly it down with the boom and finish the campaign.' }
+  ];
   const SILENT = [
     { tid: 'leviathan', name: 'First Patrol', mtype: 'hk', hunters: ['corvette'], brief: 'A missile boat is heading west with a single corvette sweeping for submarines. Learn to listen, stay quiet, and put a torpedo into the big one.' },
     { tid: 'barracuda', name: 'Wolf at the Door', mtype: 'hk', hunters: ['frigate'], brief: 'A fast attack boat with a frigate riding shotgun. It will hear you if you are careless, and it shoots back.' },
@@ -677,7 +693,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     silent: { name: 'Silent Service', missions: SILENT, pool: { t: 12 }, resupply: { t: 2 }, max: { t: 4 },
       labels: { t: 'torpedoes' }, vital: 't', save: 'subhunt.campaign.silent', best: 'subhunt.campbest.silent' },
     escort: { name: 'Escort Group', missions: ESCORT, pool: { t: 20 }, resupply: { t: 3 }, max: { t: 6 },
-      labels: { t: 'torpedoes' }, vital: 't', save: 'subhunt.campaign.escort', best: 'subhunt.campbest.escort' }
+      labels: { t: 'torpedoes' }, vital: 't', save: 'subhunt.campaign.escort', best: 'subhunt.campbest.escort' },
+    flight: { name: 'Flight Quarters', missions: FLIGHT, pool: { t: 20 }, resupply: { t: 4 }, max: { t: 6 },
+      labels: { t: 'torpedoes' }, vital: 't', save: 'subhunt.campaign.flight', best: 'subhunt.campbest.flight' },
+    patrol: { name: 'Maritime Patrol', missions: PATROL, pool: { t: 22 }, resupply: { t: 3 }, max: { t: 6 },
+      labels: { t: 'torpedoes' }, vital: 't', save: 'subhunt.campaign.patrol', best: 'subhunt.campbest.patrol' }
   };
   const poolText = (C2, o) => Object.keys(C2.labels).map(k => `${o[k]} ${C2.labels[k]}`).join(', ');
   const MISSIONS = [
@@ -905,8 +925,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (platform === 'sub' && cfg.camp == null) cfg.mtype = 'hk';
     if (platform !== 'sub' && cfg.mtype === 'hk') cfg.mtype = 'convoy';
     const mission = cfg.mission;
-    const escortLoad = cfg.campId === 'escort' && cfg.loadout ? cfg.loadout : null;
-    let load = (cfg.loadout && !escortLoad) ? cfg.loadout : { a: ACTIVE_BUOYS, p: BUOYS, c: CHARGES };
+    const campTorp = cfg.loadout && (cfg.campId === 'escort' || cfg.campId === 'flight' || cfg.campId === 'patrol') ? cfg.loadout.t : null;
+    let load = (cfg.loadout && campTorp == null) ? cfg.loadout : { a: ACTIVE_BUOYS, p: BUOYS, c: CHARGES };
     const hkLoad = cfg.mtype === 'hk' && cfg.loadout ? cfg.loadout : null;
     if (cfg.mtype === 'hk') load = { a: 0, p: 0, c: 0 };
     let mtype = cfg.mtype || 'convoy', MT = MTYPES[mtype];
@@ -940,7 +960,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       } while (rocks.has(key(Math.round(ox), Math.round(oy))));
       const prof = Object.assign({}, SH, { quiet: { spd: SHIP_W.speeds.quiet, noise: SH.noise.quiet }, flank: { spd: SHIP_W.speeds.flank, noise: SH.noise.flank } });
       S.own = { kind: 'ship', name: SH.cls, short: SH.short, tab: 'HULL', prof, x: ox, y: oy, deep: false, wp: null, speed: 'quiet', st: 'ok', own: true, heading: 0, grt: 0 };
-      S.unit = true; S.ship = true; S.ownTorps = escortLoad ? escortLoad.t : SH.torps; S.standoff = SH.standoff; S.charges = SH.rockets; S.load = { a: 0, p: 0, c: SH.rockets };
+      S.unit = true; S.ship = true; S.ownTorps = campTorp != null ? campTorp : SH.torps; S.standoff = SH.standoff; S.charges = SH.rockets; S.load = { a: 0, p: 0, c: SH.rockets };
       S.activeLeft = 0; S.buoysLeft = 0; S.ownCM = OWN.cm; S.ftorps = []; S.ftFired = 0; S.ownHeard = false;
       // own sensors: hull sonar (shallow, short) and, if fitted, a towed array streamed deep astern
       S.buoys.push({ x: ox, y: oy, id: 'HULL', kind: 'passive', born: 0, wf: [], deep: false, own: true, rk: 0.75 * SH.hull, self: { quiet: 0.8, flank: 0.3 } });
@@ -957,7 +977,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       S.own = { kind: 'heli', name: HE.cls, short: HE.short, tab: 'DIP', prof: HE, x: bx, y: by, deep: false, wp: null, speed: 'quiet', st: 'ok', own: true, heading: 0, grt: 0, dipped: false, landed: true };
       S.unit = true; S.heli = true;
       S.fuel = HE.fuel; S.fuelMax = HE.fuel; S.torpCarry = HE.torps;
-      S.ownTorps = HE.torps; S.mag = HE.mag - HE.torps;
+      const heTotal = campTorp != null ? campTorp : HE.mag;
+      S.ownTorps = Math.min(HE.torps, heTotal); S.mag = heTotal - S.ownTorps;
       S.buoysLeft = HELI_W.buoys; S.load = { a: 0, p: HELI_W.buoys, c: 0 };
       S.activeLeft = 0; S.charges = 0; S.standoff = 0; S.ownCM = 0; S.ftorps = []; S.ftFired = 0; S.ownHeard = false;
     }
@@ -970,7 +991,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       else { ox = Math.round(COLS / 2); oy = 3; }
       S.own = { kind: 'air', name: AC.cls, short: AC.short, tab: AC.mad ? 'MAD' : 'ACST', prof: AC, x: ox, y: oy, deep: false, wp: null, speed: 'quiet', st: 'ok', own: true, heading: Math.PI, grt: 0 };
       S.unit = true; S.air = true;
-      S.ownTorps = AC.torps; S.activeLeft = AC.actives; S.buoysLeft = AC.buoys;
+      S.ownTorps = campTorp != null ? campTorp : AC.torps; S.activeLeft = AC.actives; S.buoysLeft = AC.buoys;
       S.load = { a: AC.actives, p: AC.buoys, c: 0 }; S.charges = 0; S.standoff = 0; S.mag = 0;
       S.ownCM = 0; S.ftorps = []; S.ftFired = 0; S.ownHeard = false;
     }
@@ -2241,7 +2262,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const C2 = CM();
     if (S.camp != null && S.campId === campId && camp && camp.stage === S.camp && !camp.done) {
       // return unused gear to the pool, resupply on a win
-      const left = (S.hk || S.campId === 'escort') ? { t: S.ownTorps } : { a: S.activeLeft, p: S.buoysLeft, c: S.charges };
+      const left = S.campId === 'flight' ? { t: S.ownTorps + S.mag }
+        : (S.hk || S.campId === 'escort' || S.campId === 'patrol') ? { t: S.ownTorps }
+        : { a: S.activeLeft, p: S.buoysLeft, c: S.charges };
       Object.keys(left).forEach(k => { if (k in camp.pool) camp.pool[k] += left[k]; });
       const cp = document.createElement('p'); cp.className = 'ach';
       if (result === 'win') {
@@ -2359,11 +2382,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     sel.innerHTML = '';
     opts.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); });
     if (opts.some(o => o[0] === prev)) sel.value = prev;
-    const wantCamp = platform === 'sub' ? 'silent' : platform === 'ship' ? 'escort' : 'fleet';
+    const wantCamp = platform === 'sub' ? 'silent' : platform === 'ship' ? 'escort' : platform === 'heli' ? 'flight' : platform === 'air' ? 'patrol' : 'fleet';
     if (campId !== wantCamp) switchCamp(wantCamp);
     [...$('#camp-which').options].forEach(o => { o.hidden = o.value !== wantCamp; });
-    $('#mode-camp').disabled = platform === 'heli' || platform === 'air';
-    $('#mode-camp').title = platform === 'heli' || platform === 'air' ? 'No campaign for this platform yet' : '';
+    $('#mode-camp').disabled = false;
+    $('#mode-camp').title = '';
     renderCmd();
   }
 
