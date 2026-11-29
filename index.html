@@ -144,7 +144,7 @@ select { flex: 1; min-width: 0; font: 500 14px var(--f-body); color: var(--fg); 
 .status span { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 
 .wf-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.wf-tab { font: 500 12px var(--f-mono); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--line); background: var(--sea2); color: var(--muted); cursor: pointer; }
+.wf-tab { font: 500 12px var(--f-mono); padding: 3px 8px; min-height: 24px; border-radius: 4px; border: 1px solid var(--line); background: var(--sea2); color: var(--muted); cursor: pointer; }
 .wf-tab[aria-pressed="true"] { color: var(--phos); border-color: var(--phos); }
 .wf-tab:focus-visible { outline: 2px solid var(--phos); outline-offset: 1px; }
 .wf-wrap { position: relative; }
@@ -216,6 +216,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button[aria-pressed="true"] { background: var(--sea1); color: var(--fg); }
 .seg button:focus-visible { outline: 2px solid var(--phos); outline-offset: -2px; }
+@media (pointer: coarse) { .seg button { padding: 11px 8px; } .wf-tab { padding: 8px 12px; min-height: 36px; } }
+.maphint { display: none; font: 500 11px var(--f-mono); color: var(--muted); margin: 4px 0 0; letter-spacing: .04em; }
+.maphint.on { display: block; }
 .camp-track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .camp-track div { border: 1px solid var(--line); border-radius: 4px; padding: 4px 2px; text-align: center; font: 500 11px var(--f-mono); color: var(--muted); display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .camp-track .cur { border-color: var(--phos); color: var(--fg); }
@@ -278,6 +281,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     <section class="board" aria-label="Plotting table">
       <div class="mapbox" id="mapbox">
         <div class="mapscroll" id="mapscroll"><canvas id="map" aria-label="Ocean grid. Click a square to use the selected sensor or weapon."></canvas></div>
+        <p class="maphint" id="maphint">The plotting table is wider than your screen: swipe the map sideways to see the rest.</p>
         <div class="attack" id="attack" hidden role="dialog" aria-modal="true" aria-labelledby="atk-title">
           <div class="atk-box">
             <div class="atk-head"><b id="atk-title">Attack run</b><span><span id="atk-time"></span> <button class="small atk-x" id="atk-cancel" title="Stand down: keep the charge (Esc)">Stand down</button></span></div>
@@ -3150,6 +3154,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const dpr = window.devicePixelRatio || 1;
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    $('#maphint').classList.toggle('on', w > avail + 2);
     render(); drawWF();
   }
 
