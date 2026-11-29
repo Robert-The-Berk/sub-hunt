@@ -362,6 +362,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <div id="camp-panel" hidden style="display:flex;flex-direction:column;gap:8px">
           <select id="camp-which" aria-label="Choose a campaign">
             <option value="fleet">Fleet ASW: five missions with buoys and charges</option>
+            <option value="atlantic">Battle of the Atlantic: five convoy battles, WWII, wolfpacks included</option>
             <option value="grand">Grand Campaign: five missions, a different platform each time</option>
             <option value="silent">Silent Service: four missions in your own submarine</option>
             <option value="escort">Escort Group: five missions in your navy's warship</option>
@@ -830,10 +831,22 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { tid: 'whisper', name: 'Two Hounds', mtype: 'hk', hunters: ['frigate', 'corvette'], brief: 'A quiet diesel boat behind a frigate escort, and a corvette sweeping for you. Pick your moment.' },
     { tid: 'random', name: 'The Gauntlet', mtype: 'hk', hunters: ['frigate', 'corvette', 'corvette'], brief: 'An unknown boat behind a full screen: a frigate and two corvettes. Classify it, close it, kill it, and get out.' }
   ];
+  // WWII only, task force commander: a convoy battle against the whole Atlantic campaign, wolfpacks
+  // included. 'pack' is the number of extra U-boats shadowing the same convoy — simplified background
+  // contacts, found only by radar, Huff-Duff or a torpedo's own launch bearing, never by sonar.
+  const ATLANTIC = [
+    { tid: 'whisper', name: 'First Contact', brief: 'A single U-boat has found the convoy. By the book: ASDIC, the layer, depth charges.' },
+    { tid: 'whisper', name: 'Shadower', brief: 'A boat is shadowing the convoy, reporting your position back to BdU. Sink it before it calls in the pack — a second boat is already closing.', pack: 1 },
+    { tid: 'leviathan', name: 'Night Attack', brief: 'A big boat presses in after dark, surfaced and running flat out. Watch the radar and the Huff-Duff bearings — there is more than one transmitter out there.', pack: 1 },
+    { tid: 'barracuda', name: 'The Pack', brief: 'BdU has concentrated the pack on this convoy. A fast boat leads the attack with two more somewhere in the dark, pressing in from different bearings.', pack: 2 },
+    { tid: 'minnow', name: 'Last Boat Home', brief: 'The convoy is nearly through, but a midget boat has worked in close — almost silent, almost invisible on active — with one more U-boat still shadowing. Finish the crossing clean.', pack: 1 }
+  ];
   // each campaign: its missions, its supply pool (and what runs out first ends it), resupply per win, and its own save
   const CAMPS = {
     fleet: { name: 'Fleet ASW', missions: CAMPAIGN, pool: { a: 18, p: 26, c: 18 }, resupply: { a: 2, p: 3, c: 2 }, max: { a: 6, p: 8, c: 6 },
       labels: { a: 'active', p: 'passive', c: 'charges' }, vital: 'c', save: 'subhunt.campaign', best: 'subhunt.campbest' },
+    atlantic: { name: 'Battle of the Atlantic', missions: ATLANTIC, pool: { a: 18, p: 26, c: 18 }, resupply: { a: 2, p: 3, c: 2 }, max: { a: 6, p: 8, c: 6 },
+      labels: { a: 'active', p: 'passive', c: 'charges' }, vital: 'c', save: 'subhunt.campaign.atlantic', best: 'subhunt.campbest.atlantic' },
     silent: { name: 'Silent Service', missions: SILENT, pool: { t: 12 }, resupply: { t: 2 }, max: { t: 4 },
       labels: { t: 'torpedoes' }, vital: 't', save: 'subhunt.campaign.silent', best: 'subhunt.campbest.silent' },
     escort: { name: 'Escort Group', missions: ESCORT, pool: { t: 20 }, resupply: { t: 3 }, max: { t: 6 },
@@ -1102,8 +1115,22 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       layerCool: 0, crossed: false, burst: 0, known: [], leg: null, legUntil: 0,
       flank: (rand() < 0.5 ? -1 : 1) * (3 + Math.floor(rand() * 3)), critters: genCritters(rocks, label), neutrals: genNeutrals(rocks, lane), neutralHits: 0, sheltered: false, shelter: null, roeArm: null,
       trail: [[sx, sy]], alert: 0, noise: null, ivan: 0, ivanNow: false, ivanSaid: false, octSaid: false,
-      mtype, dir: MT.dir, limit: MT.limit ? Math.max(12, Math.round(MT.limit * d.time)) : 0, diff: diffId, huntK: HUNT.passK * d.hunter, todOffset: Math.floor(rand() * DAYN.cycle), wasNight: null, medalsBefore: medalCount(), attacks: [], killRating: null, turn: 0, pings: 0, actives: 0, activeLeft: load.a, heard: [], buoys: [], buoysLeft: load.p, charges: load.c, load, camp: cfg.camp == null ? null : cfg.camp, decoyHits: 0, mission, marks: [], allMarks: [], hist: [], plot: [], log: [], over: null, contacts: 0, lastContact: null
+      mtype, dir: MT.dir, limit: MT.limit ? Math.max(12, Math.round(MT.limit * d.time)) : 0, diff: diffId, huntK: HUNT.passK * d.hunter, todOffset: Math.floor(rand() * DAYN.cycle), wasNight: null, medalsBefore: medalCount(), attacks: [], killRating: null, turn: 0, pings: 0, actives: 0, activeLeft: load.a, heard: [], buoys: [], buoysLeft: load.p, charges: load.c, load, camp: cfg.camp == null ? null : cfg.camp, decoyHits: 0, mission, marks: [], allMarks: [], hist: [], plot: [], log: [], over: null, contacts: 0, lastContact: null, pack: [], packSunk: 0
     };
+    // WWII wolfpack: extra U-boats shadowing the same convoy. Simplified background threats, never a
+    // sonar contact — found only by radar, Huff-Duff or the bearing their own torpedo gives away. Each
+    // closes in on its own schedule, fires once or twice, then breaks off.
+    if (cfg.pack && ww2() && mtype === 'convoy' && ships.length) {
+      for (let i = 0; i < cfg.pack; i++) {
+        const side = rand() < 0.5 ? -1 : 1;
+        S.pack.push({
+          id: 'U' + (i + 2),
+          x: MT.dir < 0 ? COLS - 2 - Math.floor(rand() * 6) : 1 + Math.floor(rand() * 6),
+          y: Math.max(1, Math.min(ROWS - 2, lane + side * (6 + Math.floor(rand() * 6)))),
+          spawnTurn: 3 + Math.floor(rand() * 8), subTorps: 2, cool: 0, st: 'pending'
+        });
+      }
+    }
     if (plat === 'ship' && !MT.hk && tid !== 'october') {
       const SH = navy().ship;
       let ox, oy;
@@ -1351,6 +1378,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     moveDecoys();
     moveCritters();
     moveNeutrals();
+    moveConsorts();
     if (S.attackCell) {
       // everything has moved; the attack run shows the sub's real track and the charge waits for the player's aim
       const ac = S.attackCell; S.attackCell = null;
@@ -1538,6 +1566,17 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     S.decoys = S.decoys.filter(q => q.left > 0);
   }
 
+  // a depth charge or Hedgehog pattern that happened to land on a wolfpack consort instead of the
+  // primary sub: a bonus kill, found only by radar, Huff-Duff or its own torpedo's launch bearing. The
+  // hunt itself isn't over — the primary contact is still out there.
+  function sinkConsort(k, c) {
+    k.st = 'sunk'; S.packSunk = (S.packSunk || 0) + 1;
+    anims.push({ k: 'boom', x: c.x, y: c.y, t0: performance.now() });
+    tone(55, 1.2, 0.5, 0, 'sine'); tone(90, 0.6, 0.25, 0.05, 'triangle');
+    addMark({ k: 'boom', x: c.x, y: c.y, precise: !!c.precise });
+    log(`Contact at ${gridName(c)} breaks up — a second U-boat, caught before it could press home its attack.`, 'red');
+    contact();
+  }
   // c = { x, y, deep }: resolved after the sub has moved, while the charge sank
   function doCharge(c) {
     const sub = S.sub, oct = S.tid === 'october';
@@ -1550,6 +1589,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (S.neutralHits >= 2) end('lose', `A second neutral ship, ${n.name}, was hit by your charges. You have been relieved of command.`, 'roe');
     });
     if (S.over) return false;
+    if (S.pack && S.pack.length) {
+      const k = S.pack.find(p => p.st === 'alive' && (c.precise ? Math.hypot(p.x - c.x, p.y - c.y) <= KILL_R : Math.abs(Math.round(p.x) - c.x) <= 1 && Math.abs(Math.round(p.y) - c.y) <= 1));
+      if (k) { sinkConsort(k, c); return false; }
+    }
     const dx = Math.abs(sub.x - c.x), dy = Math.abs(sub.y - c.y), miss = Math.hypot(sub.x - c.x, sub.y - c.y);
     const inBox = c.precise ? miss <= KILL_R : dx <= 1 && dy <= 1;
     if (c.precise) {
@@ -1593,6 +1636,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   // contact, unlike a depth charge. The real tradeoff for a tight kill radius and no second-chance shock wave.
   function doHedge(c) {
     const sub = S.sub, o = S.own;
+    if (S.pack && S.pack.length) {
+      const k = S.pack.find(p => p.st === 'alive' && Math.hypot(p.x - c.x, p.y - c.y) <= HEDGE_W.killR);
+      if (k) { sinkConsort(k, c); return false; }
+    }
     const miss = Math.hypot(sub.x - c.x, sub.y - c.y), hit = miss <= HEDGE_W.killR;
     const rt = rateMiss(miss);
     S.attacks.push({ d: miss, r: rt[1] });
@@ -1678,9 +1725,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     return best && bd <= 14 ? best : null;
   }
 
-  function launch(ship) {
-    const sub = S.sub;
-    S.subTorps--; S.cool = 2; S.fired = true; S.lastLaunch = S.turn;
+  // from defaults to the primary sub; a wolfpack consort passes itself and manages its own ammo/cooldown
+  function launch(ship, from) {
+    const sub = from || S.sub, primary = sub === S.sub;
+    if (primary) { S.subTorps--; S.cool = 2; S.fired = true; S.lastLaunch = S.turn; }
     const d = Math.hypot(ship.x - sub.x, ship.y - sub.y) || 1;
     const t = { x: sub.x + (ship.x - sub.x) / d * 1.5, y: sub.y + (ship.y - sub.y) / d * 1.5, ship, run: 1.5, fresh: true };
     t.trail = [[t.x, t.y]];
@@ -1688,9 +1736,32 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const trueAng = Math.atan2(sub.x - ship.x, -(sub.y - ship.y));
     const ang = trueAng + gauss() * 6 * Math.PI / 180;
     addMark({ k: 'brg', x: ship.x, y: ship.y, ang, err: 8 * Math.PI / 180, torp: true });
-    log(ship.own ? `${ship.name}: Torpedo in the water, inbound on us! Bearing ${deg(ang)}°. Flank speed and turn away.` : `${ship.name}: Torpedo in the water! Launch transient bearing ${deg(ang)}°.`, 'red');
+    log(ship.own ? `${ship.name}: Torpedo in the water, inbound on us! Bearing ${deg(ang)}°. Flank speed and turn away.` : `${ship.name}: Torpedo in the water${primary ? '' : ' — another U-boat'}! Launch transient bearing ${deg(ang)}°.`, 'red');
     tone(760, 0.14, 0.12, 0, 'square'); tone(760, 0.14, 0.12, 0.22, 'square');
     contact();
+  }
+  // wolfpack consorts: simplified background U-boats. They close on the convoy surfaced by night (the
+  // real Doenitz tactic — a fast night surface attack), submerged and cautious by day, fire once or
+  // twice when in range, then break off. Never a sonar contact: only radar, Huff-Duff or their own
+  // torpedo's launch bearing gives one away.
+  function moveConsorts() {
+    if (!S.pack || !S.pack.length) return;
+    const night = isNight();
+    S.pack.forEach(k => {
+      if (k.st === 'pending') { if (S.turn < k.spawnTurn) return; k.st = 'alive'; }
+      if (k.st !== 'alive') return;
+      let best = null, bd = Infinity;
+      shipsOnMap().forEach(s => { const dd = Math.hypot(s.x - k.x, s.y - k.y); if (dd < bd) { bd = dd; best = s; } });
+      if (!best) { k.st = 'fled'; return; }
+      const spd = night ? 0.55 : 0.28;
+      if (bd > ATTACK_R) { const ux = (best.x - k.x) / bd, uy = (best.y - k.y) / bd; k.x += ux * spd; k.y += uy * spd; }
+      if (k.cool > 0) { k.cool--; return; }
+      if (k.subTorps > 0 && bd <= ATTACK_R && rand() < (night ? 0.5 : 0.25)) {
+        launch(best, k);
+        k.subTorps--; k.cool = 3;
+        if (k.subTorps <= 0) k.st = 'fled';
+      }
+    });
   }
 
   function runTorps() {
@@ -1981,31 +2052,40 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (ships.length) return { x: ships.reduce((a, s) => a + s.x, 0) / ships.length, y: S.lane };
     return { x: COLS / 2, y: ROWS / 2 };
   }
+  // every live boat: the primary sub, plus any wolfpack consort still in play
+  const allBoats = () => [S.sub, ...(S.pack || []).filter(k => k.st === 'alive')];
   function radarSweep() {
-    const sub = S.sub;
-    if (!sub.surf) return;
     const o = radarOrigin(), R = S.unit ? RADAR_R : RADAR_R_TF;
-    const d = Math.hypot(sub.x - o.x, sub.y - o.y);
-    if (d > R) return;
-    addMark({ k: 'radar', x: sub.x + gauss() * 0.5, y: sub.y + gauss() * 0.5 });
-    contact();
-    const ang = Math.atan2(sub.x - o.x, -(sub.y - o.y));
-    log(`Radar: surface contact bearing ${deg(ang)}°, range ${Math.round(d) * NM} nmi — a U-boat running on the surface.`, 'amber', { k: 'radar', lvl: 0.6 });
+    allBoats().forEach(sub => {
+      const primary = sub === S.sub, surf = primary ? sub.surf : isNight();
+      if (!surf) return;
+      const d = Math.hypot(sub.x - o.x, sub.y - o.y);
+      if (d > R) return;
+      addMark({ k: 'radar', x: sub.x + gauss() * 0.5, y: sub.y + gauss() * 0.5 });
+      contact();
+      const ang = Math.atan2(sub.x - o.x, -(sub.y - o.y));
+      log(`Radar: surface contact bearing ${deg(ang)}°, range ${Math.round(d) * NM} nmi — a U-boat running on the surface.`, 'amber', { k: 'radar', lvl: 0.6 });
+    });
   }
   // WWII Huff-Duff: catches a U-boat's radio transmission with a bearing line — no range, no exact fix,
   // unlike radar. Most likely while it is surfaced and running by night, or snorkelling to report by day.
+  // Each boat transmitting is its own chance: a wolfpack sharing the air gives away that there is more
+  // than one of them out there, each bearing from a different direction.
   function huffDuff() {
-    const sub = S.sub;
-    if (S.alert > 0 || S.creep > 0) return; // lying low: nothing to transmit
-    let p = HUFFDUFF.base;
-    if (sub.surf) p += HUFFDUFF.surf;
-    else if (sub.snork > 0) p += HUFFDUFF.snork;
-    if (rand() >= p) return;
-    const o = radarOrigin();
-    const ang = Math.atan2(sub.x - o.x, -(sub.y - o.y)) + gauss() * HUFFDUFF.jitter;
-    addMark({ k: 'brg', x: o.x, y: o.y, ang, err: HUFFDUFF.cone, hostile: 'HF/DF' });
-    contact();
-    log(`Huff-Duff: a transmission bearing ${deg(ang)}°, no range given — the boat is in contact with BdU.`, 'amber', { k: 'radar', lvl: 0.4 });
+    allBoats().forEach(sub => {
+      const primary = sub === S.sub;
+      if (primary && (S.alert > 0 || S.creep > 0)) return; // lying low: nothing to transmit
+      let p = HUFFDUFF.base;
+      const surf = primary ? sub.surf : isNight(), snork = primary && sub.snork > 0;
+      if (surf) p += HUFFDUFF.surf;
+      else if (snork) p += HUFFDUFF.snork;
+      if (rand() >= p) return;
+      const o = radarOrigin();
+      const ang = Math.atan2(sub.x - o.x, -(sub.y - o.y)) + gauss() * HUFFDUFF.jitter;
+      addMark({ k: 'brg', x: o.x, y: o.y, ang, err: HUFFDUFF.cone, hostile: 'HF/DF' });
+      contact();
+      log(`Huff-Duff: a transmission bearing ${deg(ang)}°, no range given — the boat is in contact with BdU.`, 'amber', { k: 'radar', lvl: 0.4 });
+    });
   }
   // ---------- enemy hunters ----------
   // Each turn a hunter listens for your boat on passive sonar; if it hears her (or her ping or a launch) it
@@ -2660,7 +2740,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     opts.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); });
     if (opts.some(o => o[0] === prev)) sel.value = prev;
     // the classic task-force commander also runs the cross-platform grand campaign (not in WWII: it uses the helicopter)
-    const campsFor = platform === 'classic' ? (ww2() ? ['fleet'] : ['fleet', 'grand'])
+    const campsFor = platform === 'classic' ? (ww2() ? ['fleet', 'atlantic'] : ['fleet', 'grand'])
       : [platform === 'sub' ? 'silent' : platform === 'ship' ? 'escort' : platform === 'heli' ? 'flight' : platform === 'air' ? 'patrol' : 'fleet'];
     if (!campsFor.includes(campId)) switchCamp(campsFor[0]);
     [...$('#camp-which').options].forEach(o => { o.hidden = !campsFor.includes(o.value); });
@@ -2702,6 +2782,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { id: 'mad', g: 'A', name: 'Madman', desc: 'Flying a patrol aircraft, sink a sub you pinned on the MAD boom.' },
     { id: 'battery', g: 'E', name: 'Running Silent', desc: 'Win a hunter-killer mission in a diesel-electric boat.' },
     { id: 'snorkel', g: 'S', name: 'Caught Charging', desc: 'Sink a diesel boat while it was snorkelling.' },
+    { id: 'wolfhunter', g: 'W', name: 'Wolf Hunter', desc: 'Sink a second U-boat while the main contact is still out there (Battle of the Atlantic).' },
     { id: 'grand', g: 'G', name: 'Grand Slam', desc: 'Complete the Grand Campaign.' },
     { id: 'ivan', g: '↻', name: 'Crazy Ivan', desc: 'Sink the sub in the middle of a Crazy Ivan.', secret: true },
     { id: 'october', g: 'D', name: 'Safe Harbour', desc: 'Find Silent Dawn.', secret: true }
@@ -2770,6 +2851,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (S.air && S.madContact) award('mad');
       if (S.hk && S.ssk) award('battery');
       if (S.killSnork) award('snorkel');
+      if (S.packSunk) award('wolfhunter');
       if (E.stars === 3) { career.three[S.tid] = true; award('three'); }
       if (['leviathan', 'whisper', 'barracuda', 'minnow'].every(t => career.three[t])) award('ace');
       saveRecord();
@@ -2946,7 +3028,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     } else {
       const L = campLoadout();
       Object.keys(L).forEach(k => camp.pool[k] -= L[k]);
-      newGame({ mission: m.tid, mtype: m.mtype || 'convoy', loadout: L, camp: camp.stage, campId, hunters: m.hunters });
+      newGame({ mission: m.tid, mtype: m.mtype || 'convoy', loadout: L, camp: camp.stage, campId, hunters: m.hunters, pack: m.pack });
     }
     saveCamp();
     renderCamp();

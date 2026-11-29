@@ -217,6 +217,19 @@ Five missions, a **different platform each time** — the whole game in one arc.
 ### Fleet ASW
 Five missions in a row (**Shakedown**, **Quiet Water**, **Fast Mover**, **Needle** and **Ghost**) drawing from one supply pool: 18 active buoys, 26 passive buoys and 18 depth charges. Each mission takes up to the normal loadout from the pool. Unused gear goes back afterwards, and each win adds +2 active, +3 passive and +2 charges. You can retry a failed mission, but what you spent is gone. If the pool runs out of charges, the campaign is over. Progress, the campaign score and your best campaign are saved in the browser. Starting a mission takes its gear from the pool straight away, so leaving mid-mission forfeits it.
 
+### Battle of the Atlantic (WWII, task force commander)
+Five convoy battles with the same supply pool as Fleet ASW, escalating into **wolfpacks**. From the second mission on, extra U-boats are shadowing the same convoy alongside the one you're hunting:
+
+| Mission | Target | Wolfpack |
+| --- | --- | --- |
+| First Contact | Type VIIC | none — a warm-up |
+| Shadower | Type VIIC | one more boat closing |
+| Night Attack | Type IX | one more, under a night radar/Huff-Duff scene |
+| The Pack | Type XXI | two more, from different bearings |
+| Last Boat Home | Seehund (midget) | one more |
+
+A wolfpack boat is never a sonar contact — ping and passive buoys get nothing from it. It's a real torpedo threat to the convoy, closing in surfaced by night (the actual Doenitz night-surface-attack tactic) and submerged and cautious by day, firing once or twice before it breaks off. The only ways to know it's there are **radar** (if it's surfaced and in range), **Huff-Duff** (its own transmission — several boats sharing the air can put more than one bearing on the plot at once), or the bearing its own torpedo launch gives away. Land a depth charge or a Hedgehog pattern on that spot and it's a bonus kill — the hunt isn't over, the main contact is still out there, but one less boat is shooting at the convoy.
+
 ## Tonnage
 Each sub class has a displacement (Leviathan 16,500 t, Mako 6,000 t, Whisper 2,400 t, Minnow 80 t) and each convoy ship a gross register tonnage (4,500–10,000 GRT). The debrief shows tonnage sunk and convoy tonnage lost, and the Service record keeps career totals compared with history:
 
@@ -267,6 +280,7 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | Madman | Flying a patrol aircraft, sink a sub you pinned on the MAD boom |
 | Running Silent | Win a hunter-killer mission in a diesel-electric (SSK) boat |
 | Caught Charging | Sink a diesel boat while it was snorkelling |
+| Wolf Hunter | Sink a second U-boat while the main contact is still out there (Battle of the Atlantic) |
 | Grand Slam | Complete the Grand Campaign |
 | Two secret medals | Keep hunting |
 
