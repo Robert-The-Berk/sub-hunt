@@ -1610,7 +1610,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (inBox && !!c.deep === !!sub.deep) S.killRating = rt;
       log(`Attack rating: ${rt[1]}, ${(miss * NM).toFixed(1)} nmi from the sub.`, rt[2] ? 'amber' : 'dim');
     }
-    if (inBox && (oct || !!c.deep === !!sub.deep)) { S.killSnork = !oct && sub.snork > 0; end('win'); return true; }
+    if (inBox && (oct || !!c.deep === !!sub.deep)) { S.killSnork = !oct && sub.snork > 0; S.killSurf = !!sub.surf; end('win'); return true; }
     addMark({ k: 'boom', x: c.x, y: c.y, precise: !!c.precise });
     if (inBox) {
       // right place, wrong side of the layer: shaken, not sunk
@@ -1653,7 +1653,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const rt = rateMiss(miss);
     S.attacks.push({ d: miss, r: rt[1] });
     if (hit) {
-      S.killRating = rt;
+      S.killRating = rt; S.killHog = true; S.killSurf = !!sub.surf;
       anims.push({ k: 'boom', x: c.x, y: c.y, t0: performance.now() });
       tone(55, 1.2, 0.5, 0, 'sine'); tone(90, 0.6, 0.25, 0.05, 'triangle');
       log(`${o.prof.standoffName}: a full pattern straddles ${gridName(c)} — contact-fuzed bombs rip the hull open, no depth to worry about.`, 'red');
@@ -2095,6 +2095,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       const o = radarOrigin();
       const ang = Math.atan2(sub.x - o.x, -(sub.y - o.y)) + gauss() * HUFFDUFF.jitter;
       addMark({ k: 'brg', x: o.x, y: o.y, ang, err: HUFFDUFF.cone, hostile: 'HF/DF' });
+      if (primary) S.hfdfFixes = (S.hfdfFixes || 0) + 1;
       contact();
       log(`Huff-Duff: a transmission bearing ${deg(ang)}°, no range given — the boat is in contact with BdU.`, 'amber', { k: 'radar', lvl: 0.4 });
     });
@@ -2277,7 +2278,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             anims.push({ k: 'boom', x: sub.x, y: sub.y, t0: performance.now() });
             log(`${t.id} has acquired… explosion! Breaking-up noises on the bearing.`, 'red');
             S.killRating = t.rating && t.rating[2] ? t.rating : S.killRating; S.ftKill = t.id;
-            S.killSnork = sub.snork > 0;
+            S.killSnork = sub.snork > 0; S.killSurf = !!sub.surf;
             end('win'); return;
           }
           log(`${t.id} acquired but missed: the sub turned inside it.`, 'amber');
@@ -2667,7 +2668,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     awardHunt({ win: result === 'win', oct, nShips, safe, stars: sc.stars, campDone });
     if (S.newMedals && S.newMedals.length) {
       const l = document.createElement('span'); l.textContent = `Medal${S.newMedals.length > 1 ? 's' : ''} earned: `;
-      const names = document.createElement('b'); names.textContent = S.newMedals.map(m => m.name).join(' · ');
+      const names = document.createElement('b'); names.textContent = S.newMedals.map(mName).join(' · ');
       l.append(names); medBox.append(l);
       if (S.promoted) {
         const now = medalCount(), themes = THEMES.filter(x => x[2] > S.medalsBefore && x[2] <= now);
@@ -2794,11 +2795,27 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { id: 'mad', g: 'A', name: 'Madman', desc: 'Flying a patrol aircraft, sink a sub you pinned on the MAD boom.' },
     { id: 'battery', g: 'E', name: 'Running Silent', desc: 'Win a hunter-killer mission in a diesel-electric boat.' },
     { id: 'snorkel', g: 'S', name: 'Caught Charging', desc: 'Sink a diesel boat while it was snorkelling.' },
+    { id: 'surfaced', g: '☾', name: 'Caught on the Surface', desc: 'Sink a U-boat while it is surfaced at night (World War II).' },
+    { id: 'hedgehog', g: 'Ħ', name: 'Hedgehog Hit', desc: 'Sink a U-boat with a Hedgehog pattern (World War II).' },
+    { id: 'hfdf', g: '≋', name: 'Direction Finder', desc: 'Sink a U-boat after Huff-Duff gave away its transmission (World War II).' },
+    { id: 'wholepack', g: '⛧', name: 'Whole Pack', desc: 'Win a Battle of the Atlantic mission with every wolfpack boat sunk as well.' },
+    { id: 'atlantic', g: 'A', name: 'Battle of the Atlantic', desc: 'Complete the Battle of the Atlantic campaign.' },
     { id: 'wolfhunter', g: 'W', name: 'Wolf Hunter', desc: 'Sink a second U-boat while the main contact is still out there (Battle of the Atlantic).' },
     { id: 'grand', g: 'G', name: 'Grand Slam', desc: 'Complete the Grand Campaign.' },
     { id: 'ivan', g: '↻', name: 'Crazy Ivan', desc: 'Sink the sub in the middle of a Crazy Ivan.', secret: true },
     { id: 'october', g: 'D', name: 'Safe Harbour', desc: 'Find Silent Dawn.', secret: true }
   ];
+  // in World War II the four enemy classes are U-boats, so their medals read that way
+  const MEDALS_WW2 = {
+    sunk_leviathan: ['Ocean Raider Down', 'Sink a Type IX, the long-range ocean-going U-boat.'],
+    sunk_whisper: ['Workhorse Sunk', 'Sink a Type VII, the workhorse of the wolfpacks.'],
+    sunk_barracuda: ['Elektroboot Caught', 'Sink a Type XXI, the fast, quiet boat of the future.'],
+    sunk_minnow: ['Seehund Netted', 'Sink a Seehund midget submarine (fictional opposing force only).'],
+    snorkel: ['Caught Snorting', 'Sink a U-boat while it was running its snorkel.'],
+    battery: ['Running Silent', 'Win a hunter-killer mission in a diesel fleet boat.']
+  };
+  const mName = m => (ww2() && MEDALS_WW2[m.id]) ? MEDALS_WW2[m.id][0] : m.name;
+  const mDesc = m => (ww2() && MEDALS_WW2[m.id]) ? MEDALS_WW2[m.id][1] : m.desc;
   const RANKS = [[0, 'Ensign'], [2, 'Lieutenant (jg)'], [5, 'Lieutenant'], [9, 'Lieutenant Commander'], [13, 'Commander'], [18, 'Captain'], [23, 'Commodore'], [29, 'Rear Admiral']];
   const THEMES = [['', 'Sonar green', 0], ['red', 'Rig for red', 5], ['amber', 'Amber CRT', 13]];
   const SEA_LIFE = ['whale', 'sperm', 'dolphins', 'shrimp'];
@@ -2829,7 +2846,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     medals[id] = Date.now(); saveRecord();
     const after = rankFor(medalCount());
     if (S) { S.newMedals = S.newMedals || []; S.newMedals.push(m); if (after !== before) S.promoted = after[1]; }
-    flash(`Medal earned: ${m.name}${after !== before ? ` · Promoted to ${after[1]}` : ''}`);
+    flash(`Medal earned: ${mName(m)}${after !== before ? ` · Promoted to ${after[1]}` : ''}`);
     renderRecord();
     return m;
   }
@@ -2864,6 +2881,12 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (S.hk && S.ssk) award('battery');
       if (S.killSnork) award('snorkel');
       if (S.packSunk) award('wolfhunter');
+      if (ww2()) {
+        if (S.killSurf) award('surfaced');
+        if (S.killHog) award('hedgehog');
+        if (S.hfdfFixes) award('hfdf');
+        if (S.pack && S.pack.length >= 2 && S.packSunk === S.pack.length) award('wholepack');
+      }
       if (E.stars === 3) { career.three[S.tid] = true; award('three'); }
       if (['leviathan', 'whisper', 'barracuda', 'minnow'].every(t => career.three[t])) award('ace');
       saveRecord();
@@ -2878,6 +2901,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (E.campDone) {
       award('camp');
       if (S.campId === 'grand') award('grand');
+      if (S.campId === 'atlantic') award('atlantic');
       if (camp.stars.reduce((a, b) => a + (b || 0), 0) === CM().missions.length * 3) award('perfect');
       if (camp.fails === 0) award('iron');
     }
@@ -2919,11 +2943,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       const d = document.createElement('div'); d.className = 'medal' + (got ? '' : ' locked');
       const gl = document.createElement('span'); gl.className = 'g'; gl.textContent = hide ? '?' : m.g; gl.setAttribute('aria-hidden', 'true');
       const t = document.createElement('div');
-      const b = document.createElement('b'); b.textContent = hide ? 'Secret medal' : m.name;
-      const ds = document.createElement('span'); ds.className = 'd'; ds.textContent = hide ? 'Keep hunting.' : m.desc;
+      const b = document.createElement('b'); b.textContent = hide ? 'Secret medal' : mName(m);
+      const ds = document.createElement('span'); ds.className = 'd'; ds.textContent = hide ? 'Keep hunting.' : mDesc(m);
       t.append(b, ds);
       if (!got && m.prog) { const pr = document.createElement('span'); pr.className = 'pr'; pr.textContent = ' ' + m.prog(); t.append(pr); }
-      d.setAttribute('aria-label', `${hide ? 'Secret medal' : m.name}, ${got ? 'earned' : 'not yet earned'}`);
+      d.setAttribute('aria-label', `${hide ? 'Secret medal' : mName(m)}, ${got ? 'earned' : 'not yet earned'}`);
       d.append(gl, t); g.append(d);
     });
     const sel = $('#theme'), cur = document.documentElement.dataset.theme || '';

@@ -265,7 +265,7 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | Not Fooled | Beat a sub that used a decoy without charging one |
 | Second Time Lucky | Win after a charge went off at the wrong depth |
 | Payback | Sink the sub within two turns of it firing a torpedo |
-| Boomer Down, Diesel Silenced, Attack Boat Caught, Minnow Netted | Sink a ballistic-missile, diesel-electric, nuclear attack or (fictional only) midget submarine |
+| Boomer Down, Diesel Silenced, Attack Boat Caught, Minnow Netted | Sink a ballistic-missile, diesel-electric, nuclear attack or (fictional only) midget submarine. In WWII they read Ocean Raider Down (Type IX), Workhorse Sunk (Type VII), Elektroboot Caught (Type XXI) and Seehund Netted |
 | Ghost Buster | Win an unknown-contact hunt |
 | Clean Hands | Win after the sub hid under a neutral, without hitting one |
 | Bullseye | Sink the sub with a Bullseye-rated attack |
@@ -280,6 +280,11 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | Madman | Flying a patrol aircraft, sink a sub you pinned on the MAD boom |
 | Running Silent | Win a hunter-killer mission in a diesel-electric (SSK) boat |
 | Caught Charging | Sink a diesel boat while it was snorkelling |
+| Caught on the Surface | Sink a U-boat while it is surfaced at night (WWII) |
+| Hedgehog Hit | Sink a U-boat with a Hedgehog pattern (WWII) |
+| Direction Finder | Sink a U-boat after Huff-Duff gave away its transmission (WWII) |
+| Whole Pack | Win a Battle of the Atlantic mission with every wolfpack boat sunk as well |
+| Battle of the Atlantic | Complete the Battle of the Atlantic campaign |
 | Wolf Hunter | Sink a second U-boat while the main contact is still out there (Battle of the Atlantic) |
 | Grand Slam | Complete the Grand Campaign |
 | Two secret medals | Keep hunting |
