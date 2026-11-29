@@ -484,6 +484,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   // fast and charge its battery, invisible to sonar but a contact on radar.
   const DAYN = { cycle: 16, night: 8 };
   const RADAR_R = 9, RADAR_R_TF = 13;
+  // WWII only: Huff-Duff (HF/DF). A U-boat transmitting — running surfaced by night, or snorkelling by day to
+  // report in — can be caught by direction-finding: a bearing line, no range, no exact fix.
+  const HUFFDUFF = { base: 0.03, surf: 0.1, snork: 0.08, jitter: 10 * Math.PI / 180, cone: 25 * Math.PI / 180 };
   const isNight = () => ww2() && S && ((S.turn + (S.todOffset || 0)) % DAYN.cycle) < DAYN.night;
   const LAYER_X = 0.35, ACTIVE_X = 3, COUNTER_X = 7, DEEP_SHIP = 0.4;
   const DECOY_LIFE = 5, DECOY_NOISE = 0.7, DECOY_ECHO = 0.85, CREEP = 3;
@@ -776,6 +779,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   };
   // ship weapons: lightweight torpedoes from tubes, stand-off rocket-torpedoes, close-in ASW rockets
   const SHIP_W = { torpR: 4, lwt: { spd: 3, acq: 1.5, run: 7 }, standoffR: 10, standoffRun: 4, rocketR: 2.5, speeds: { quiet: 1.0, flank: 2.0 } };
+  // WWII Hedgehog: a contact-fuzed mortar pattern thrown ahead of the ship. Short range, no homing, no
+  // depth to guess — it only explodes on a direct hit, so a miss makes no noise and loses no contact.
+  const HEDGE_W = { range: 3, killR: 0.75 };
+  const isHedgehog = () => ww2() && S && S.ship && S.own && S.own.prof.standoffName === 'Hedgehog';
   const FT_SPD = 3, FT_RANGE = 14, FT_ACQ = 2.5, FT_RUN = 20, FT_HIT = 0.85, HEAR_OWN_R = 10;
   // attack run: lethal radius and ratings are in squares (1 square = 2 nmi)
   const KILL_R = 0.9, ATK_TIME = 8000, ATK_SEEN = 0.6, ATK_SPAN = 3;
@@ -1283,7 +1290,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (kind === 'standoff') {
       if (!S.own || S.own.st !== 'ok' || !S.ship) return;
       if (S.standoff <= 0) return flash(`No ${S.own.prof.standoffName} left.`);
-      if (Math.hypot(c.x - S.own.x, c.y - S.own.y) > SHIP_W.standoffR) return flash(`Out of range: ${S.own.prof.standoffName} reaches ${SHIP_W.standoffR * NM} nmi.`);
+      const hog = isHedgehog(), hogR = hog ? HEDGE_W.range : SHIP_W.standoffR;
+      if (Math.hypot(c.x - S.own.x, c.y - S.own.y) > hogR) return flash(`Out of range: ${S.own.prof.standoffName} reaches ${hogR * NM} nmi${hog ? ', thrown ahead' : ''}.`);
     }
     if (kind === 'charge' && S.ship && Math.hypot(c.x - S.own.x, c.y - S.own.y) > SHIP_W.rocketR) return flash(`Out of range: ${S.own.prof.rocketName} reaches ${SHIP_W.rocketR * NM} nmi from the ship.`);
     if (kind === 'charge' && S.charges <= 0) return flash('Nothing left to fire.');
@@ -1314,7 +1322,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     } else if (kind === 'torp') {
       if (S.heli || S.air) fireAir(c); else fireTorp(c);
     } else if (kind === 'standoff') {
-      fireStandoff(c);
+      if (isHedgehog()) { S.standoff--; S.pendingHedge = { x: c.x, y: c.y }; tone(420, 0.2, 0.05, 0, 'triangle'); }
+      else fireStandoff(c);
     } else if (kind === 'dip') {
       S.own.dipped = true; S.own.deep = buoyDeep; S.own.wp = null;
       S.buoys.push({ x: S.own.x, y: S.own.y, id: 'DIP', kind: 'passive', born: S.turn, wf: [], deep: buoyDeep, own: true, dip: true, rk: S.own.prof.dip, self: { quiet: 1, flank: 1 } });
@@ -1353,6 +1362,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function endTurn(drop) {
     if (drop && !S.over) doCharge(drop);
     if (S.pendingCharge) { const pc = S.pendingCharge; S.pendingCharge = null; if (!S.over) doCharge(pc); }
+    if (S.pendingHedge) { const ph = S.pendingHedge; S.pendingHedge = null; if (!S.over) doHedge(ph); }
     if (S.unit && !S.over) { runFTorps(); if (!S.over && !S.heli && !S.air) hearOwn(); }
     if (!S.over) runTorps();
     if (!S.over) { listen(); pingAll(); }
@@ -1360,6 +1370,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (!S.over && S.heli && S.own.st === 'ok') heliFuel();
     if (!S.over && S.air && S.own.st === 'ok') madCheck();
     if (!S.over && ww2()) radarSweep();
+    if (!S.over && ww2()) huffDuff();
     if (!S.over && ww2()) {
       const nite = isNight();
       if (S.wasNight !== null && nite !== S.wasNight) log(nite ? 'Dusk. The U-boats surface to run and charge — watch the radar.' : 'Dawn. The boats are diving. Back to ASDIC and the depth charges.', 'quote');
@@ -1575,6 +1586,25 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     else log(near ? `Charge at ${gridName(c)}, set ${c.deep ? 'deep' : 'shallow'}: near miss. Hull popping noises close by.` : `Charge at ${gridName(c)}, set ${c.deep ? 'deep' : 'shallow'}: miss.`, 'red');
     spook(c.x, c.y, 4);
     if (S.charges === 0 && !S.ship) end('lose', oct ? 'You ran out of hails. Silent Dawn went quiet and slipped away.' : 'You are out of depth charges. The sub will reach the escape line unopposed.');
+    return false;
+  }
+  // WWII Hedgehog: a contact-fuzed mortar pattern thrown ahead of the ship. No depth to guess — a hit kills
+  // outright whichever side of the layer the sub is on — and a miss is silent: no blast, no spook, no lost
+  // contact, unlike a depth charge. The real tradeoff for a tight kill radius and no second-chance shock wave.
+  function doHedge(c) {
+    const sub = S.sub, o = S.own;
+    const miss = Math.hypot(sub.x - c.x, sub.y - c.y), hit = miss <= HEDGE_W.killR;
+    const rt = rateMiss(miss);
+    S.attacks.push({ d: miss, r: rt[1] });
+    if (hit) {
+      S.killRating = rt;
+      anims.push({ k: 'boom', x: c.x, y: c.y, t0: performance.now() });
+      tone(55, 1.2, 0.5, 0, 'sine'); tone(90, 0.6, 0.25, 0.05, 'triangle');
+      log(`${o.prof.standoffName}: a full pattern straddles ${gridName(c)} — contact-fuzed bombs rip the hull open, no depth to worry about.`, 'red');
+      end('win'); return true;
+    }
+    addMark({ k: 'hog', x: c.x, y: c.y });
+    log(`${o.prof.standoffName}: pattern falls at ${gridName(c)}, ${rt[1]} (${(miss * NM).toFixed(1)} nmi off). No detonation — contact fuze, nothing to spook. Contact holds; try again.`, rt[2] ? 'amber' : 'dim');
     return false;
   }
 
@@ -1961,6 +1991,21 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     contact();
     const ang = Math.atan2(sub.x - o.x, -(sub.y - o.y));
     log(`Radar: surface contact bearing ${deg(ang)}°, range ${Math.round(d) * NM} nmi — a U-boat running on the surface.`, 'amber', { k: 'radar', lvl: 0.6 });
+  }
+  // WWII Huff-Duff: catches a U-boat's radio transmission with a bearing line — no range, no exact fix,
+  // unlike radar. Most likely while it is surfaced and running by night, or snorkelling to report by day.
+  function huffDuff() {
+    const sub = S.sub;
+    if (S.alert > 0 || S.creep > 0) return; // lying low: nothing to transmit
+    let p = HUFFDUFF.base;
+    if (sub.surf) p += HUFFDUFF.surf;
+    else if (sub.snork > 0) p += HUFFDUFF.snork;
+    if (rand() >= p) return;
+    const o = radarOrigin();
+    const ang = Math.atan2(sub.x - o.x, -(sub.y - o.y)) + gauss() * HUFFDUFF.jitter;
+    addMark({ k: 'brg', x: o.x, y: o.y, ang, err: HUFFDUFF.cone, hostile: 'HF/DF' });
+    contact();
+    log(`Huff-Duff: a transmission bearing ${deg(ang)}°, no range given — the boat is in contact with BdU.`, 'amber', { k: 'radar', lvl: 0.4 });
   }
   // ---------- enemy hunters ----------
   // Each turn a hunter listens for your boat on passive sonar; if it hears her (or her ping or a launch) it
@@ -2947,7 +2992,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     ['ping', 'buoy', 'charge', 'plot', 'vector', 'torp', 'standoff'].forEach(k => $('#m-' + k).setAttribute('aria-pressed', String(k === m)));
     $('#spdseg').hidden = m !== 'vector' || !!(S && (S.heli || S.air));
     $('#plotbar').hidden = m !== 'plot';
-    $('#depthbar').hidden = !(m === 'ping' || m === 'buoy' || m === 'charge' || m === 'vector' || m === 'torp' || m === 'standoff');
+    $('#depthbar').hidden = !(m === 'ping' || m === 'buoy' || m === 'charge' || m === 'vector' || m === 'torp' || m === 'standoff') || (m === 'standoff' && isHedgehog());
     $('#spd-quiet').textContent = S && S.ship ? 'Slow' : 'Quiet'; $('#spd-flank').textContent = S && S.ship ? 'Fast' : 'Flank';
     $('#depth-hint').innerHTML = S && S.air && m === 'vector'
       ? `<b>Fly ${S.own.short}</b>: click to range there (${AIR_W.fly * NM} nmi a turn, over islands and all).${S.own.prof.mad ? ` Fly straight over a submerged boat and the MAD boom paints an exact, silent datum.` : ` Hunt by acoustics: your active sonobuoys reach further than most.`}`
@@ -2969,6 +3014,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       ? `<b>Steer ${S.own.name}</b> (free, no turn used): click to set a course. Slow keeps your sonar sharp and your noise down; Fast is twice the speed but deafens your ${S.own.prof.ta ? 'towed array' : 'sonar'} and the sub will hear you coming.`
       : S && S.ship && m === 'torp'
       ? `<b>${S.own.prof.torpName} torpedo</b>: click an aim point within ${SHIP_W.torpR * NM} nmi of the ship. It runs there, switches on and searches ${SHIP_W.lwt.acq * NM} nmi around it; set the depth to the sub's.`
+      : S && S.ship && m === 'standoff' && isHedgehog()
+      ? `<b>${S.own.prof.standoffName}</b>: thrown ahead, within ${HEDGE_W.range * NM} nmi — no depth to set, it's contact-fuzed and only explodes on a direct hit. A miss makes no noise at all: no spook, no lost contact. Aim true.`
       : S && S.ship && m === 'standoff'
       ? `<b>${S.own.prof.standoffName}</b>: a rocket carries a torpedo out to any point within ${SHIP_W.standoffR * NM} nmi and drops it there to search. Set the depth to the sub's.`
       : S && S.ship && m === 'charge'
@@ -3362,6 +3409,12 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         ctx.fillStyle = rgba(C.amber, 0.95 * fade); ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = `700 ${Math.max(8, cs * 0.3)}px 'IBM Plex Mono', monospace`;
         ctx.fillText('RADAR', cx, cy - r - 2);
+      } else if (m.k === 'hog') {
+        // a Hedgehog pattern that fell short: no blast ring (contact fuze, no detonation), just a faint cross
+        ctx.strokeStyle = rgba(C.muted, 0.8 * fade); ctx.lineWidth = 1.25; ctx.setLineDash([2, 3]);
+        ctx.beginPath(); ctx.arc(cx, cy, cs * 0.3, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        const r = cs * 0.16;
+        ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r); ctx.stroke();
       }
     });
 
@@ -3544,12 +3597,12 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         ctx.setLineDash([3, 5]); ctx.strokeStyle = rgba(C.red, 0.4); ctx.beginPath(); ctx.arc(cxp(S.own.x), cyp(S.own.y), SHIP_W.rocketR * cs, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([5, 5]);
       }
       if ((mode === 'vector' || mode === 'torp' || mode === 'standoff') && S.own && S.own.st === 'ok') {
-        const wr = mode === 'standoff' ? SHIP_W.standoffR : S.ship ? SHIP_W.torpR : S.heli ? HELI_W.dropR : S.air ? AIR_W.dropR : FT_RANGE;
+        const wr = mode === 'standoff' ? (isHedgehog() ? HEDGE_W.range : SHIP_W.standoffR) : S.ship ? SHIP_W.torpR : S.heli ? HELI_W.dropR : S.air ? AIR_W.dropR : FT_RANGE;
         const far = mode !== 'vector' && Math.hypot(hover.x - S.own.x, hover.y - S.own.y) > wr;
         ctx.strokeStyle = mode === 'vector' ? rgba(C.phos, 0.7) : far ? rgba(C.muted, 0.7) : rgba(C.red, 0.8);
         ctx.beginPath(); ctx.moveTo(cxp(S.own.x), cyp(S.own.y)); ctx.lineTo(cx, cy); ctx.stroke();
         if (mode === 'torp' || mode === 'standoff') {
-          ctx.beginPath(); ctx.arc(cx, cy, (S.heli ? HELI_W.torp.acq : S.air ? AIR_W.torp.acq : S.ship ? SHIP_W.lwt.acq : FT_ACQ) * cs, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx, cy, (mode === 'standoff' && isHedgehog() ? HEDGE_W.killR : S.heli ? HELI_W.torp.acq : S.air ? AIR_W.torp.acq : S.ship ? SHIP_W.lwt.acq : FT_ACQ) * cs, 0, Math.PI * 2); ctx.stroke();
           ctx.fillStyle = far ? C.muted : C.red; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.font = `600 ${Math.max(9, cs * 0.38)}px 'IBM Plex Mono', monospace`;
           ctx.fillText(far ? 'out of range' : `${(Math.hypot(hover.x - S.own.x, hover.y - S.own.y) * NM).toFixed(0)} nmi`, cx + 6, cy - 6);
         }

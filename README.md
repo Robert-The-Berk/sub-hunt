@@ -16,6 +16,15 @@ A day/night clock runs in the top corner of the plotting table, and the map dark
 
 The rhythm is a real one: hunt the submerged boat by day, and by night watch the radar and pin it before it reaches the ships.
 
+### Hedgehog and Huff-Duff (WWII)
+Escorts with a Hedgehog (most of them — Japan, Australia, the Soviet Union and China's river gunboats made do with depth charges alone) fire it as its own weapon, separate from depth charges, and it works nothing like them:
+
+- It's **ahead-thrown**, a short-range mortar pattern, not a depth charge dropped astern over the datum.
+- It's **contact-fuzed**: there's no depth to set, and no guessing which side of the thermal layer the boat is on — it only goes off on a direct hit, so a hit is a kill regardless of depth.
+- A **miss is silent**. No blast, no shock wave, no spooked boat, no decoy, no crossing the layer — the contact holds and you can fire again right away. That's the real tradeoff against depth charges: a tighter kill radius, for a miss that costs you nothing but the round.
+
+**Huff-Duff** (HF/DF, high-frequency direction-finding) catches the U-boat's own radio traffic. It's most likely to come through while the boat is **surfaced and running by night**, or **snorkelling to report in by day** — and unlike radar, it only ever gives a **bearing, never a range or an exact position**: a line on the plot, not a box around the boat.
+
 ## Choose your command
 The first time you play, pick a **navy** and a **platform** (change them any time with **Change navy or platform**). Platforms are real types in service with each navy; in the game their numbers are rounded traits based on public descriptions, not real performance figures. The enemy is always a fictional opposing force.
 
