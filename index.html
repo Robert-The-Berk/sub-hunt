@@ -85,6 +85,10 @@ h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(30px, 5vw
 .board { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .mapbox { position: relative; }
 .mapscroll { overflow-x: auto; overflow-y: hidden; border-radius: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: 8px; top: -60px; z-index: 50; background: var(--panel); color: var(--fg); border: 1px solid var(--phos); border-radius: 6px; padding: 8px 12px; font: 600 13px var(--f-display); }
+.skip:focus { top: 8px; }
+canvas#map:focus-visible { outline: 2px solid var(--phos); outline-offset: 2px; }
 canvas#map { display: block; border: 1px solid var(--line); border-radius: 6px; background: var(--sea2); cursor: crosshair; touch-action: manipulation; }
 
 .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -267,6 +271,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   </div>
 </div>
 
+<a class="skip" href="#map">Skip to the plotting table</a>
+<div class="sr-only" id="sr-live" aria-live="polite" role="log" aria-label="Game events"></div>
+<div class="sr-only" id="sr-cursor" aria-live="polite" aria-atomic="true"></div>
 <div class="wrap">
   <header>
     <div class="brand">
@@ -278,9 +285,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   </header>
 
   <div class="layout">
-    <section class="board" aria-label="Plotting table">
+    <section class="board" aria-label="Plotting table" role="main">
       <div class="mapbox" id="mapbox">
-        <div class="mapscroll" id="mapscroll"><canvas id="map" aria-label="Ocean grid. Click a square to use the selected sensor or weapon."></canvas></div>
+        <div class="mapscroll" id="mapscroll"><canvas id="map" tabindex="0" role="application" aria-label="Ocean grid, 40 by 26 squares. Click a square to use the selected sensor or weapon, or focus here and use the arrow keys to move a cursor (Shift moves five squares) and Enter to use the selected tool. Number keys choose tools, W waits."></canvas></div>
         <p class="maphint" id="maphint">The plotting table is wider than your screen: swipe the map sideways to see the rest.</p>
         <div class="attack" id="attack" hidden role="dialog" aria-modal="true" aria-labelledby="atk-title">
           <div class="atk-box">
@@ -321,7 +328,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           <button id="spd-quiet" aria-pressed="true">Quiet</button>
           <button id="spd-flank" aria-pressed="false">Flank</button>
         </div>
-        <span class="hint" id="depth-hint"></span>
+        <span class="hint" id="depth-hint" aria-live="polite"></span>
       </div>
       <div class="plotbar" id="plotbar" hidden>
         <span class="hint"><b>Plot pencil</b> (free, no turn used): click a square to mark a guess, click it again to erase. Drag to draw a course line.</span>
@@ -1253,9 +1260,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
   // ---------- log ----------
   function log(text, kind = '', snd = null) {
-    S.log.unshift({ t: S.turn, text, kind, snd });
+    S.log.unshift({ t: S.turn, text, kind, snd }); S.logTot = (S.logTot || 0) + 1;
     if (S.log.length > 600) S.log.pop();
   }
+  let srFlip = false;
+  function srSay(text, sel) { const el = $(sel || '#sr-live'); srFlip = !srFlip; el.textContent = text + (srFlip ? '\u200b' : ''); }
   function renderLog() {
     const ul = $('#log');
     ul.innerHTML = '';
@@ -1271,6 +1280,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       }
       li.append(t, m); ul.append(li);
     });
+    // tell screen readers only what is new since the last render, not the whole log again
+    // the log is newest-first and capped, so count how many entries were added since the last render
+    if (S.srTot == null) S.srTot = 0;
+    S.logTot = S.logTot || 0;
+    const added = Math.min(S.log.length, S.logTot - S.srTot);
+    S.srTot = S.logTot;
+    if (added > 0) srSay(S.log.slice(0, Math.min(added, 6)).reverse().map(e => `Turn ${e.t}. ${e.text}`).join(' '));
   }
   let flashTimer = null;
   function flash(msg) {
@@ -2561,7 +2577,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const nShips = S.ships.length, safe = S.ships.filter(s => s.st !== 'sunk').length;
     const box = $('#overlayBox');
     box.innerHTML = '';
-    const h = document.createElement('h3');
+    const h = document.createElement('h3'); h.id = 'overlay-title';
     const p = document.createElement('p');
     const lines = [];
     if (result === 'win') {
@@ -2680,7 +2696,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     }
     row.append(mk('Watch replay', 'watch', startReplay));
     box.append(row);
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'overlay-title');
     $('#overlay').hidden = false;
+    const fb = box.querySelector('button'); if (fb) fb.focus({ preventScroll: true });
   }
 
   // ---------- command: navy and platform ----------
@@ -3195,7 +3213,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (path.some(([x, y]) => inView(x, y)) && rand() < (0.45 + 0.5 * S.T.activeP) * (sub.deep ? 0.8 : 1)) contacts.push({ k: 'sub', path });
     S.decoys.forEach(q => { if (inView(q.x, q.y) && rand() < 0.8) contacts.push({ k: 'decoy', path: [[q.x, q.y]] }); });
     S.critters.forEach(cr => { if (cr.echo && inView(cr.x, cr.y) && rand() < 0.5) contacts.push({ k: 'bio', path: [[cr.x, cr.y]] }); });
-    ATK = { c, contacts, t0: performance.now(), aim: { x: c.x, y: c.y }, hover: null, blips: [], lastSweep: 0, done: false };
+    ATK = { c, contacts, t0: performance.now(), aim: { x: c.x, y: c.y }, hover: null, blips: [], lastSweep: 0, done: false, back: document.activeElement === cv };
     $('#atk-title').textContent = `Attack run · ${gridName(c)}`;
     setAtkDepth(buoyDeep);
     $('#attack').hidden = false;
@@ -3306,7 +3324,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function standDown() {
     if (!ATK || ATK.done) return;
     const c = ATK.c;
-    ATK.done = true; ATK = null; $('#attack').hidden = true;
+    const back = ATK.back;
+    ATK.done = true; ATK = null; $('#attack').hidden = true; if (back) cv.focus({ preventScroll: true });
     S.charges++;
     log(`Attack run at ${gridName(c)} broken off. Charge kept; the sub may have heard the attack sonar.`, 'dim');
     if (Math.hypot(S.sub.x - c.x, S.sub.y - c.y) <= COUNTER_R) spook(c.x, c.y, 2);
@@ -3316,16 +3335,16 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (!ATK || ATK.done) return;
     const friendly = S.ships.find(sh => sh.st === 'ok' && Math.hypot(sh.x - pt.x, sh.y - pt.y) <= 1.0);
     if (friendly && !timeout) { flash(`Check fire: ${friendly.name} is right there.`); return; }
-    ATK.done = true;
+    ATK.done = true; const back = ATK.back;
     if (friendly) { // the clock ran out with the aim on a friendly ship: the charge is withheld and wasted
-      ATK = null; $('#attack').hidden = true;
+      ATK = null; $('#attack').hidden = true; if (back) cv.focus({ preventScroll: true });
       log(`Charge withheld: ${friendly.name} was inside the pattern.`, 'dim');
       if (S.charges === 0 && !S.ship) end('lose', 'You are out of depth charges. The sub will reach the line unopposed.');
       endTurn(null); return;
     }
     const drop = { x: Math.max(-0.5, Math.min(COLS - 0.5, pt.x)), y: Math.max(-0.5, Math.min(ROWS - 0.5, pt.y)), deep: buoyDeep, precise: true };
     ATK = null;
-    $('#attack').hidden = true;
+    $('#attack').hidden = true; if (back) cv.focus({ preventScroll: true });
     endTurn(drop);
   }
   atkCv.addEventListener('pointermove', e => { if (!ATK) return; const r = atkCv.getBoundingClientRect(); ATK.hover = atkFromPx(e.clientX - r.left, e.clientY - r.top); });
@@ -3836,6 +3855,47 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   });
   cv.addEventListener('pointercancel', () => { drag = null; render(); });
   cv.addEventListener('pointerleave', () => { if (!drag) { hover = null; render(); } });
+
+  // keyboard play: focus the plotting table, arrow keys move a cursor, Enter uses the selected tool
+  let kcur = null, kcurS = null;
+  const kcell = () => {
+    if (!kcur || kcurS !== S) {
+      kcurS = S;
+      const o = S && S.own && S.own.st === 'ok' ? S.own : null;
+      kcur = o ? { x: Math.round(o.x), y: Math.round(o.y) } : S && S.ships.length ? { x: Math.round(S.ships[0].x), y: S.lane } : { x: COLS >> 1, y: ROWS >> 1 };
+      kcur.x = Math.max(0, Math.min(COLS - 1, kcur.x)); kcur.y = Math.max(0, Math.min(ROWS - 1, kcur.y));
+    }
+    return kcur;
+  };
+  const kdescribe = c => {
+    const bits = [gridName(c)];
+    if (S.rocks.has(key(c.x, c.y))) bits.push('rock');
+    if (S.own && Math.hypot(S.own.x - c.x, S.own.y - c.y) < 0.75) bits.push('your ' + (S.own.short || 'unit'));
+    S.ships.forEach(sh => { if (sh.st === 'ok' && Math.hypot(sh.x - c.x, sh.y - c.y) < 0.75) bits.push(sh.name); });
+    S.buoys.forEach(b => { if (b.x === c.x && b.y === c.y) bits.push('buoy ' + b.id); });
+    return bits.join(', ');
+  };
+  cv.addEventListener('focus', () => {
+    if (!S) return;
+    const c = kcell(); hover = c; render();
+    srSay(`Plotting table. Cursor at ${kdescribe(c)}. Arrow keys move it, Shift for five squares, Enter uses the selected tool, W waits.`, '#sr-cursor');
+  });
+  cv.addEventListener('blur', () => { hover = null; if (S) render(); });
+  cv.addEventListener('keydown', e => {
+    if (!S || ATK) return;
+    const st = e.shiftKey ? 5 : 1;
+    const d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+    if (d) {
+      e.preventDefault();
+      const c = kcell();
+      kcur = { x: Math.max(0, Math.min(COLS - 1, c.x + d[0])), y: Math.max(0, Math.min(ROWS - 1, c.y + d[1])) };
+      hover = kcur; render(); srSay(kdescribe(kcur), '#sr-cursor');
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (mode === 'plot') flash('Plotting is done by dragging with a pointer. Choose another tool to use the keyboard.');
+      else act(mode, { x: kcell().x, y: kcell().y });
+    }
+  });
   cv.addEventListener('click', e => { if (mode === 'plot') return; const c = cellAt(e); if (c) act(mode, c); });
   $('#m-plot').addEventListener('click', () => setMode('plot'));
   $('#m-vector').addEventListener('click', () => setMode('vector'));
@@ -3950,7 +4010,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   });
 
   $('#cmd-change').addEventListener('click', () => openStart(navyId ? (enemyId ? 'platform' : 'enemy') : 'navy'));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#start').hidden && navyId && enemyId && platform) { $('#start').hidden = true; } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#start').hidden && navyId && enemyId && platform) { $('#start').hidden = true; $('#cmd-change').focus(); } });
   setTheme(store('subhunt.theme') || '', false);
   readColors();
   renderRecord();

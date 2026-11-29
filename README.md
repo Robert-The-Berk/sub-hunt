@@ -230,6 +230,13 @@ Five convoy battles with the same supply pool as Fleet ASW, escalating into **wo
 
 A wolfpack boat is never a sonar contact — ping and passive buoys get nothing from it. It's a real torpedo threat to the convoy, closing in surfaced by night (the actual Doenitz night-surface-attack tactic, and fast enough to actually catch a moving convoy) and submerged and cautious by day, firing once or twice before it breaks off. The only ways to know it's there are **radar** (if it's surfaced and in range), **Huff-Duff** (its own transmission — several boats sharing the air can put more than one bearing on the plot at once), or the bearing its own torpedo launch gives away. Land a depth charge or a Hedgehog pattern on that spot and it's a bonus kill — the hunt isn't over, the main contact is still out there, but one less boat is shooting at the convoy. A wolfpack's speed, aggression and how soon it shows up scale with difficulty, same as the primary sub.
 
+## Accessibility
+- **Keyboard play.** Tab to the plotting table (or use the *Skip to the plotting table* link), move a cursor with the arrow keys (Shift moves five squares) and press Enter to use the selected tool there. Number keys pick tools, D flips depth, W or Space waits. The attack run has its own arrow-key aiming, and focus returns to the table afterwards.
+- **Screen readers.** New log entries are announced as they happen (only what's new, in order), the cursor announces its square and whatever is on it (ships, buoys, rocks, your own unit), and picking a tool announces how it works. The end-of-hunt box is a dialog that takes focus.
+- **Sight.** All three lighting themes keep text at 6:1 contrast or better against the background. Radar, Huff-Duff, MAD and the other marks carry text labels, not just colour, and the day/night clock says DAY or NIGHT in words.
+- **Touch.** Controls grow to comfortable tap size on touch screens, and a hint appears when the table is wider than the screen.
+- Not yet covered: plotting your own bearing lines (drag) has no keyboard equivalent.
+
 ## Tonnage
 Each sub class has a displacement (Leviathan 16,500 t, Mako 6,000 t, Whisper 2,400 t, Minnow 80 t) and each convoy ship a gross register tonnage (4,500–10,000 GRT). The debrief shows tonnage sunk and convoy tonnage lost, and the Service record keeps career totals compared with history:
 
