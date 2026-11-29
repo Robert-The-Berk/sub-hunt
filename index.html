@@ -1119,15 +1119,20 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     };
     // WWII wolfpack: extra U-boats shadowing the same convoy. Simplified background threats, never a
     // sonar contact — found only by radar, Huff-Duff or the bearing their own torpedo gives away. Each
-    // closes in on its own schedule, fires once or twice, then breaks off.
+    // closes in on its own schedule, fires once or twice, then breaks off. Spawns a believable distance
+    // from the convoy's position at mission start, not the far map edge — a boat that can never close
+    // the range before the hunt is over is no threat at all. Speed, aggression and how soon it shows up
+    // scale with difficulty, same as the primary sub's own T.cruise/T.sprint/T.aggr.
     if (cfg.pack && ww2() && mtype === 'convoy' && ships.length) {
+      const cx = ships.reduce((a, s) => a + s.x, 0) / ships.length;
       for (let i = 0; i < cfg.pack; i++) {
-        const side = rand() < 0.5 ? -1 : 1;
+        const ang = rand() * Math.PI * 2, dist = 8 + rand() * 8;
         S.pack.push({
           id: 'U' + (i + 2),
-          x: MT.dir < 0 ? COLS - 2 - Math.floor(rand() * 6) : 1 + Math.floor(rand() * 6),
-          y: Math.max(1, Math.min(ROWS - 2, lane + side * (6 + Math.floor(rand() * 6)))),
-          spawnTurn: 3 + Math.floor(rand() * 8), subTorps: 2, cool: 0, st: 'pending'
+          x: Math.max(1, Math.min(COLS - 2, cx + Math.cos(ang) * dist)),
+          y: Math.max(1, Math.min(ROWS - 2, lane + Math.sin(ang) * dist)),
+          spawnTurn: Math.max(1, Math.round((2 + rand() * 5) / d.aggr)),
+          subTorps: 2, cool: 0, st: 'pending', spdMul: d.spd, aggrMul: d.aggr
         });
       }
     }
@@ -1753,10 +1758,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       let best = null, bd = Infinity;
       shipsOnMap().forEach(s => { const dd = Math.hypot(s.x - k.x, s.y - k.y); if (dd < bd) { bd = dd; best = s; } });
       if (!best) { k.st = 'fled'; return; }
-      const spd = night ? 0.55 : 0.28;
+      // by day it lies off cautiously, slower than the convoy itself — no closing happens until dark.
+      // by night it puts on speed and actually catches up (a convoy makes way faster than a U-boat
+      // cruising submerged on battery, but nothing like as fast as one running flat out on the surface).
+      const spd = (night ? 1.1 : 0.45) * k.spdMul;
       if (bd > ATTACK_R) { const ux = (best.x - k.x) / bd, uy = (best.y - k.y) / bd; k.x += ux * spd; k.y += uy * spd; }
       if (k.cool > 0) { k.cool--; return; }
-      if (k.subTorps > 0 && bd <= ATTACK_R && rand() < (night ? 0.5 : 0.25)) {
+      if (k.subTorps > 0 && bd <= ATTACK_R && rand() < (night ? 0.5 : 0.25) * k.aggrMul) {
         launch(best, k);
         k.subTorps--; k.cool = 3;
         if (k.subTorps <= 0) k.st = 'fled';
