@@ -37,14 +37,40 @@
   --f-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   color-scheme: dark;
 }
+/* Four lightings, each its own colour and its own style, not one palette recoloured */
+:root { --night: rgba(8, 16, 40, .5); --moon: #c8d6f0; --radius: 6px; --glow: none; }
+/* Rig for red: night-vision red only, with no hue to ruin dark-adapted eyes. Square, stern, heavy outlines. */
 :root[data-theme="red"] {
-  --bg: #120607; --panel: #1b0a0b; --line: #3b1716; --grid: #2a0f0f; --sea1: #2b0c0c; --sea2: #140506; --rock: #4b2321;
-  --fg: #ffd9d0; --muted: #b9867c; --phos: #ff9f85; --amber: #ffd07a; --red: #ff4a3d; --bio: #e0a6ff; --pencil: #fff1a8;
+  --bg: #090203; --panel: #130506; --line: #6a1d18; --grid: #2a0b0a; --sea1: #200708; --sea2: #0c0304; --rock: #55201c;
+  --fg: #ff9f90; --muted: #c46a5c; --phos: #ff7d68; --amber: #ffb494; --red: #ff3a2e; --bio: #e46aa6; --pencil: #ffd6c9;
+  --night: rgba(0, 0, 0, .42); --moon: #ff9f90; --radius: 1px;
 }
+:root[data-theme="red"] .card, :root[data-theme="red"] .gauge { border-width: 2px; }
+:root[data-theme="red"] .card h2, :root[data-theme="red"] .gauge .gh { color: var(--phos); letter-spacing: .2em; }
+:root[data-theme="red"] h1 { letter-spacing: .12em; text-transform: uppercase; }
+/* Chart table: a daylight paper plotting chart. Navy ink, pencil blue, tan land, pale water. */
+:root[data-theme="paper"] {
+  --bg: #e8e0cb; --panel: #f3ecd9; --line: #b9ab88; --grid: #bdb08d; --sea1: #dcebea; --sea2: #c7d9da; --rock: #bba77c;
+  --fg: #1a2a3a; --muted: #4f5a66; --phos: #0a6a5f; --amber: #8f5200; --red: #b3261e; --bio: #6a3d9f; --pencil: #1c4fb0;
+  --night: rgba(20, 35, 85, .27); --moon: #f1f4ff; --radius: 3px; color-scheme: light;
+}
+:root[data-theme="paper"] .card, :root[data-theme="paper"] .gauge { box-shadow: 0 1px 0 rgba(60, 45, 15, .15), 0 6px 14px -8px rgba(60, 45, 15, .3); }
+:root[data-theme="paper"] .overlay .box, :root[data-theme="paper"] .atk-box { box-shadow: 0 10px 28px rgba(60, 45, 15, .3); }
+:root[data-theme="paper"] h1 { font-style: italic; }
+:root[data-theme="paper"] .tool[aria-pressed="true"], :root[data-theme="paper"] .seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+/* Amber CRT: one phosphor, a monospaced screen with scanlines and a soft glow */
 :root[data-theme="amber"] {
-  --bg: #0e0902; --panel: #171006; --line: #3a2a10; --grid: #2a1e0a; --sea1: #24190a; --sea2: #110b03; --rock: #4a3818;
-  --fg: #ffe7b8; --muted: #b8975e; --phos: #ffc24a; --amber: #ff8a1f; --red: #ff5638; --bio: #d8b4ff; --pencil: #f3ff9e;
+  --bg: #0b0700; --panel: #140e02; --line: #4f3a10; --grid: #2d2108; --sea1: #1e1504; --sea2: #0d0900; --rock: #5a4310;
+  --fg: #ffd37a; --muted: #c49a45; --phos: #ffb000; --amber: #fff0a8; --red: #ff7a1a; --bio: #d6a8ff; --pencil: #ffffd0;
+  --night: rgba(10, 6, 0, .5); --moon: #ffd37a; --radius: 0px; --glow: 0 0 6px color-mix(in srgb, #ffb000 55%, transparent);
+  --f-body: var(--f-mono); --f-display: var(--f-mono);
 }
+:root[data-theme="amber"] body { text-shadow: var(--glow); }
+:root[data-theme="amber"] canvas { filter: drop-shadow(0 0 2px rgba(255, 176, 0, .35)); }
+:root[data-theme="amber"] body::after { content: ''; position: fixed; inset: 0; z-index: 90; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, .2) 3px); }
+:root[data-theme="amber"] h1, :root[data-theme="amber"] .card h2 { text-transform: uppercase; letter-spacing: .14em; }
+.card, .gauge, .pick, .tool, .small, .seg, select, .overlay .box, .atk-box, canvas#map, canvas#wf { border-radius: var(--radius); }
+.seg button:first-child { border-radius: var(--radius) 0 0 var(--radius); } .seg button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
 html, body { background: var(--bg); color: var(--fg); }
 [hidden] { display: none !important; }
 body {
@@ -60,7 +86,7 @@ body {
 header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .eyebrow { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--phos); }
-h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(30px, 5vw, 44px); line-height: 1; margin: 0; letter-spacing: .02em; text-wrap: balance; }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(26px, 4vw, 34px); line-height: 1; margin: 0; letter-spacing: .02em; text-wrap: balance; }
 .start { position: fixed; inset: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 96%, transparent); overflow-y: auto; padding: 24px max(16px, env(safe-area-inset-left, 0px)); }
 .start-box { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .start h2 { font: 700 26px var(--f-display); margin: 4px 0 0; }
@@ -77,10 +103,10 @@ h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(30px, 5vw
 .pick .nt { color: var(--muted); font-size: 12px; }
 .start-note { font-size: 12px; color: var(--muted); margin: 0; }
 .cmd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; font: 500 12px var(--f-mono); color: var(--phos); }
-.tagline { color: var(--muted); margin: 4px 0 0; max-width: 60ch; }
+.tagline { color: var(--muted); margin: 2px 0 0; max-width: 90ch; font-size: 13px; }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
-@media (max-width: 920px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+}
 
 .board { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .mapbox { position: relative; }
@@ -89,6 +115,7 @@ h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(30px, 5vw
 .skip { position: absolute; left: 8px; top: -60px; z-index: 50; background: var(--panel); color: var(--fg); border: 1px solid var(--phos); border-radius: 6px; padding: 8px 12px; font: 600 13px var(--f-display); }
 .skip:focus { top: 8px; }
 canvas#map:focus-visible { outline: 2px solid var(--phos); outline-offset: 2px; }
+canvas#map.plotting { touch-action: none; }
 canvas#map { display: block; border: 1px solid var(--line); border-radius: 6px; background: var(--sea2); cursor: crosshair; touch-action: manipulation; }
 
 .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -123,6 +150,40 @@ canvas#map { display: block; border: 1px solid var(--line); border-radius: 6px; 
 .rp-label { font: 600 12px var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--phos); }
 .flash { min-height: 20px; font-family: var(--f-mono); font-size: 12px; color: var(--amber); }
 
+.gauges { display: flex; flex-wrap: wrap; gap: 10px; }
+.gauge { flex: 1 1 300px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; display: grid; gap: 7px; min-width: 0; }
+.gauge .gh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font: 600 12px var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.gauge .gh b { font: 700 22px var(--f-mono); letter-spacing: 0; color: var(--fg); }
+.gbar { position: relative; height: 18px; background: var(--sea2); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.gbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--phos); transition: width .25s; }
+.gbar.warn i { background: var(--amber); } .gbar.crit i { background: var(--red); }
+.gbar .tick { position: absolute; top: -1px; bottom: -1px; width: 2px; background: var(--fg); opacity: .85; }
+.gscale { position: relative; height: 12px; font: 500 10px var(--f-mono); color: var(--muted); }
+.gscale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.gscale span:first-child { transform: none; } .gscale span:last-child { transform: translateX(-100%); }
+.gnote { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.gnote b { color: var(--fg); font-weight: 600; }
+.gflag { font: 700 12px var(--f-mono); letter-spacing: .05em; padding: 3px 8px; border-radius: 3px; border: 1px solid currentColor; width: fit-content; }
+.gflag.ok { color: var(--phos); } .gflag.warn { color: var(--amber); } .gflag.crit { color: var(--red); }
+@media (prefers-reduced-motion: no-preference) { .gflag.crit { animation: gpulse 1s ease-in-out infinite; } }
+@keyframes gpulse { 50% { opacity: .45; } }
+.ops { display: flex; flex-direction: column; gap: 12px; }
+.ops-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 1100px) { .ops-grid { grid-template-columns: minmax(0, 1fr); } }
+.card.watch { padding: 10px 14px; }
+.live { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@media (min-width: 921px) {
+  aside { position: relative; }
+  .live { position: sticky; top: 8px; height: calc(100vh - 195px); min-height: 520px; }
+  .live .card { flex: 0 0 auto; }
+  .live .logcard { flex: 1 1 0; min-height: 150px; overflow: hidden; }
+  .live .logcard .log { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+  .live .wfcard canvas#wf { height: 130px; }
+  .live .wfcard .wf-read { display: none; }
+  .live .wfcard .wf-row { justify-content: flex-end; }
+}
+@media (min-width: 921px) and (max-height: 820px) { .live .wfcard canvas#wf { height: 90px; } .live .card.watch { padding: 6px 14px; } }
+.card.logcard .log { max-height: 380px; }
 aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .card h2 { font-family: var(--f-display); font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0; }
@@ -246,6 +307,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 .overlay .meta { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+@media (max-width: 920px) {
+  .layout { grid-template-columns: minmax(0, 1fr); display: flex; flex-direction: column; gap: 10px; }
+  .board, aside { display: contents; }
+  .layout > *, .board > *, aside > * { min-width: 0; max-width: 100%; }
+  .live { order: 1; } .ops { order: 3; } aside > .card { order: 4; }
 </style>
 </head>
 <body>
@@ -307,6 +373,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         </div>
         <div class="overlay" id="overlay" hidden><div class="box" id="overlayBox"></div></div>
       </div>
+      <div class="gauges" id="gauges" hidden></div>
       <div class="tools">
         <button class="tool ping" id="m-ping" aria-pressed="true" title="One ping, for range."><span class="k">1</span><span id="ping-label">Active buoy</span> <span class="n" id="n-ping">6</span></button>
         <button class="tool buoy" id="m-buoy" aria-pressed="false"><span class="k">2</span>Passive buoy <span class="n" id="n-buoy">8</span></button>
@@ -331,7 +398,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <span class="hint" id="depth-hint" aria-live="polite"></span>
       </div>
       <div class="plotbar" id="plotbar" hidden>
-        <span class="hint"><b>Plot pencil</b> (free, no turn used): click a square to mark a guess, click it again to erase. Drag to draw a course line.</span>
+        <div class="seg" role="group" aria-label="Plot tool" id="plottools">
+          <button id="pt-point" aria-pressed="true" title="Mark a square (click again to erase)">Point</button>
+          <button id="pt-line" aria-pressed="false" title="Draw a line: drag, or click the start and then the end">Line</button>
+          <button id="pt-arrow" aria-pressed="false" title="Draw a course arrow: drag, or click the start and then the end">Arrow</button>
+          <button id="pt-erase" aria-pressed="false" title="Click a mark or line to rub it out">Erase</button>
+        </div>
+        <span class="hint" id="plot-hint" aria-live="polite"></span>
         <button class="small" id="plot-undo">Undo</button>
         <button class="small" id="plot-clear">Clear plot</button>
       </div>
@@ -344,9 +417,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <div class="rp-events" id="rp-events" aria-live="polite"></div>
       </div>
       <div class="flash" id="flash" role="status" aria-live="polite"></div>
-    </section>
-
-    <aside>
+      <div class="ops" id="ops">
+        <div class="ops-grid">
       <div class="card">
         <h2>Mission</h2>
         <div class="seg" role="group" aria-label="Game mode">
@@ -390,7 +462,6 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           </div>
         </div>
       </div>
-
       <div class="card" id="dossier">
         <h2>Target dossier</h2>
         <div>
@@ -408,8 +479,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           <dt>Displacement</dt><dd id="d-tons"></dd>
         </dl>
       </div>
+        </div>
+      </div>
+    </section>
 
-      <div class="card">
+    <aside>
+      <div class="live" id="live">
+      <div class="card watch">
         <h2>Watch</h2>
         <div class="status">
           <div><b id="s-turn">0</b><span id="s-turn-l">Turn</span></div>
@@ -419,15 +495,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           <div><b id="s-last">–</b><span>Last</span></div>
         </div>
       </div>
-
-      <div class="card">
-        <h2>Sonar waterfall</h2>
-        <div class="wf-tabs" id="wf-tabs" role="group" aria-label="Choose a passive buoy"></div>
-        <div class="wf-wrap"><canvas id="wf" aria-label="Sonar waterfall: bearing across, time going down, newest at the top. Click a trace to plot that bearing on the map."></canvas></div>
-        <div class="wf-row"><div class="wf-read" id="wf-read">Bearing across, newest at the top. Click a trace to plot it.</div><button class="small" id="wf-listen" title="Hear everything this buoy picked up last turn">Listen</button></div>
-      </div>
-
-      <div class="card">
+      <div class="card logcard">
         <h2>Sonar log</h2>
         <div class="log-opts">
           <label><input type="checkbox" id="opt-auto"> Play contacts as they come in</label>
@@ -435,7 +503,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         </div>
         <ul class="log" id="log"></ul>
       </div>
-
+      <div class="card wfcard">
+        <h2>Sonar waterfall</h2>
+        <div class="wf-tabs" id="wf-tabs" role="group" aria-label="Choose a passive buoy"></div>
+        <div class="wf-wrap"><canvas id="wf" aria-label="Sonar waterfall: bearing across, time going down, newest at the top. Click a trace to plot that bearing on the map."></canvas></div>
+        <div class="wf-row"><div class="wf-read" id="wf-read">Bearing across, newest at the top. Click a trace to plot it.</div><button class="small" id="wf-listen" title="Hear everything this buoy picked up last turn">Listen</button></div>
+      </div>
+      </div>
       <div class="card" id="record">
         <h2>Service record</h2>
         <div class="rank"><span class="rank-name" id="rank-name">Ensign</span><span class="rank-sub" id="rank-sub"></span></div>
@@ -795,6 +869,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   // depth to guess — it only explodes on a direct hit, so a miss makes no noise and loses no contact.
   const HEDGE_W = { range: 3, killR: 0.75 };
   const isHedgehog = () => ww2() && S && S.ship && S.own && S.own.prof.standoffName === 'Hedgehog';
+  // a torpedo's warhead lethal radius, in squares (shown in the replay); its seeker range is its 'acq'
+  const TORP_BLAST = 0.45;
   const FT_SPD = 3, FT_RANGE = 14, FT_ACQ = 2.5, FT_RUN = 20, FT_HIT = 0.85, HEAR_OWN_R = 10;
   // attack run: lethal radius and ratings are in squares (1 square = 2 nmi)
   const KILL_R = 0.9, ATK_TIME = 8000, ATK_SEEN = 0.6, ATK_SPAN = 3;
@@ -884,6 +960,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   let unlocked = store('subhunt.october') === '1';
+  let plotTool = 'point', plotStart = null;
+  const PLOT_HINTS = {
+    point: '<b>Point</b> (free, no turn used): click a square to mark a guess, click it again to erase.',
+    line: '<b>Line</b> (free): drag from one spot to another, or click the start and then the end. Shows length and bearing.',
+    arrow: '<b>Arrow</b> (free): drag, or click the start and then the end, to draw a course with a head on it.',
+    erase: '<b>Erase</b>: click a mark, line or arrow to rub it out.'
+  };
   let wfSel = null, wfHover = null, drag = null, buoyDeep = false, ownSpeed = 'quiet';
   let diffId = DIFFS[store('subhunt.diff')] ? store('subhunt.diff') : 'normal';
   const diff = () => DIFFS[diffId];
@@ -912,7 +995,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   const C = {};
   function readColors() {
     const cs = getComputedStyle(document.documentElement);
-    ['phos', 'amber', 'red', 'bio', 'pencil', 'fg', 'muted', 'line', 'grid', 'sea1', 'sea2', 'rock', 'bg'].forEach(n => C[n] = cs.getPropertyValue('--' + n).trim());
+    ['phos', 'amber', 'red', 'bio', 'pencil', 'fg', 'muted', 'line', 'grid', 'sea1', 'sea2', 'rock', 'bg', 'night', 'moon'].forEach(n => C[n] = cs.getPropertyValue('--' + n).trim());
   }
   function rgba(hex, a) {
     const h = hex.replace('#', '');
@@ -1413,6 +1496,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   }
   // second half of a turn; drop = { x, y, deep, precise } from the attack run, or null
   function endTurn(drop) {
+    S.ftEnded = [];
     if (drop && !S.over) doCharge(drop);
     if (S.pendingCharge) { const pc = S.pendingCharge; S.pendingCharge = null; if (!S.over) doCharge(pc); }
     if (S.pendingHedge) { const ph = S.pendingHedge; S.pendingHedge = null; if (!S.over) doHedge(ph); }
@@ -1444,6 +1528,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       hunters: (S.hunters || []).map(h => ({ id: h.id, cls: h.cls, x: h.x, y: h.y, dx: h.dx, dy: h.dy, st: h.st })),
       own: S.own ? { name: S.own.name, short: S.own.short, kind: S.own.kind, prof: S.own.prof, x: S.own.x, y: S.own.y, deep: S.own.deep, st: S.own.st, heading: S.own.heading, speed: S.own.speed, wp: null } : null,
       ftorps: (S.ftorps || []).map(t => ({ id: t.id, x: t.x, y: t.y, trail: t.trail.slice(), searching: t.searching, aim: t.aim, acq: t.acq })),
+      ftended: (S.ftEnded || []).map(t => ({ id: t.id, trail: t.trail.slice(), end: t.end })),
       decoys: S.decoys.map(d => ({ x: d.x, y: d.y })),
       deep: S.sub.deep, surf: S.sub.surf,
       critters: S.critters.map(c => ({ k: c.k, name: c.name, x: c.x, y: c.y, vocal: c.vocal })),
@@ -1598,7 +1683,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     k.st = 'sunk'; S.packSunk = (S.packSunk || 0) + 1;
     anims.push({ k: 'boom', x: c.x, y: c.y, t0: performance.now() });
     tone(55, 1.2, 0.5, 0, 'sine'); tone(90, 0.6, 0.25, 0.05, 'triangle');
-    addMark({ k: 'boom', x: c.x, y: c.y, precise: !!c.precise });
+    addMark({ k: 'boom', x: c.x, y: c.y, precise: !!c.precise, r: c.precise ? KILL_R : 1.5 });
     log(`Contact at ${gridName(c)} breaks up — a second U-boat, caught before it could press home its attack.`, 'red');
     contact();
   }
@@ -1626,8 +1711,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (inBox && !!c.deep === !!sub.deep) S.killRating = rt;
       log(`Attack rating: ${rt[1]}, ${(miss * NM).toFixed(1)} nmi from the sub.`, rt[2] ? 'amber' : 'dim');
     }
-    if (inBox && (oct || !!c.deep === !!sub.deep)) { S.killSnork = !oct && sub.snork > 0; S.killSurf = !!sub.surf; end('win'); return true; }
-    addMark({ k: 'boom', x: c.x, y: c.y, precise: !!c.precise });
+    if (inBox && (oct || !!c.deep === !!sub.deep)) { S.killSnork = !oct && sub.snork > 0; S.killSurf = !!sub.surf; addMark({ k: 'boom', x: c.x, y: c.y, precise: !!c.precise, r: c.precise ? KILL_R : 1.5, sx: sub.x, sy: sub.y, hit: true }); end('win'); return true; }
+    addMark({ k: 'boom', x: c.x, y: c.y, precise: !!c.precise, r: c.precise ? KILL_R : 1.5, sx: sub.x, sy: sub.y });
     if (inBox) {
       // right place, wrong side of the layer: shaken, not sunk
       S.shocked = true;
@@ -1672,10 +1757,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       S.killRating = rt; S.killHog = true; S.killSurf = !!sub.surf;
       anims.push({ k: 'boom', x: c.x, y: c.y, t0: performance.now() });
       tone(55, 1.2, 0.5, 0, 'sine'); tone(90, 0.6, 0.25, 0.05, 'triangle');
+      addMark({ k: 'boom', x: c.x, y: c.y, precise: true, r: HEDGE_W.killR, sx: sub.x, sy: sub.y, hit: true });
       log(`${o.prof.standoffName}: a full pattern straddles ${gridName(c)} — contact-fuzed bombs rip the hull open, no depth to worry about.`, 'red');
       end('win'); return true;
     }
-    addMark({ k: 'hog', x: c.x, y: c.y });
+    addMark({ k: 'hog', x: c.x, y: c.y, r: HEDGE_W.killR, sx: sub.x, sy: sub.y });
     log(`${o.prof.standoffName}: pattern falls at ${gridName(c)}, ${rt[1]} (${(miss * NM).toFixed(1)} nmi off). No detonation — contact fuze, nothing to spook. Contact holds; try again.`, rt[2] ? 'amber' : 'dim');
     return false;
   }
@@ -1714,7 +1800,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       }
     }
     S.atk = S.creep > 0 || sub.snork > 0 ? null : subTarget();
-    sub.acc += sub.spd * MOVE_SCALE; // bigger ocean, same noise: squares cover ground faster than the speed rating
+    sub.turnLeft = (S.alert > 0 || S.burst > 0) ? SUB_TURN.evade : SUB_TURN.cruise;
+    sub.acc += sub.spd * MOVE_SCALE * TURN_COMP; // smoother turning costs ground, so a little extra way keeps the crossing time what it was // bigger ocean, same noise: squares cover ground faster than the speed rating
     while (sub.acc >= 1 && !S.over) { sub.acc -= 1; step(); }
     if (S.ivan > 0) S.ivan--;
     if (S.creep > 0) S.creep--;
@@ -1822,6 +1909,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (S.ships.length && S.ships.every(s => s.st === 'sunk')) end('lose', `Every ship in the convoy has been sunk. The ${S.hidden ? 'unknown contact' : S.T.name} slips away to the west.`, 'convoy');
   }
 
+  const DIRS8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+  const SUB_TURN = { cruise: 1, evade: 2 }, TURN_COMP = 1.15;
   function step() {
     const sub = S.sub;
     const atk = !S.ivanNow && S.atk;
@@ -1832,20 +1921,29 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (sh && !S.ivanNow && Math.hypot(sh.x - sub.x, sh.y - sub.y) <= 1.2) return; // tucked in under the neutral's noise
     const tgt = S.ivanNow ? { x: sub.x - S.dir * 6, y: sub.y } : sh ? { x: sh.x, y: sh.y } : atk ? approachPoint(atk) : legPoint();
     let best = null, bs = Infinity;
+    // a boat cannot swing round on the spot: each step may turn at most 45 degrees, and in all a boat turns
+    // 45 degrees a turn when cruising, 90 when evading. (A Crazy Ivan is the one deliberate hard turn.)
+    if (sub.hdg == null) sub.hdg = S.dir < 0 ? 4 : 0;
+    if (sub.turnLeft == null) sub.turnLeft = SUB_TURN.cruise;
+    const unlimited = S.ivanNow;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
       if (!dx && !dy) continue;
+      const di = DIRS8.findIndex(([ax, ay]) => ax === dx && ay === dy), turn = Math.min((di - sub.hdg + 8) % 8, (sub.hdg - di + 8) % 8);
+      if (!unlimited && (turn > (sub.turnLeft >= 8 ? 4 : 1) || turn > sub.turnLeft)) continue;
       const nx = sub.x + dx, ny = sub.y + dy;
       if (ny < 0 || ny >= ROWS) continue;
       const out = nx < 0 || nx >= COLS, exitSide = S.dir < 0 ? nx < 0 : nx >= COLS;
       if (out && (!exitSide || S.ivanNow)) continue;
       if (!out && S.rocks.has(key(nx, ny))) continue;
-      let s = Math.hypot(nx - tgt.x, ny - tgt.y) + rand() * 1.3;
+      // restricted to a few headings, a big random wobble would just wander it sideways: keep it small and prefer holding course
+      let s = Math.hypot(nx - tgt.x, ny - tgt.y) + rand() * (unlimited ? 1.3 : 0.55) + (unlimited ? 0 : turn * 0.2);
       if (S.alert > 0 && S.noise) s -= 0.5 * Math.hypot(nx - S.noise.x, ny - S.noise.y);
       S.heard.forEach(h => { const d = Math.hypot(nx - h.x, ny - h.y); if (d < AVOID) s += (AVOID - d) * 1.5; });
       S.known.forEach(k => { const d = Math.hypot(nx - k.x, ny - k.y); if (d < 4) s += (4 - d) * 0.8; }); // keeps clear of buoys it heard splash
-      if (s < bs) { bs = s; best = [nx, ny]; }
+      if (s < bs) { bs = s; best = [nx, ny, di, turn]; }
     }
-    if (!best) return;
+    if (!best) { if (!unlimited && sub.turnLeft < 8) { sub.turnLeft = 8; return step(); } return; } // boxed in by rocks or the edge: swing round if it must
+    sub.hdg = best[2]; sub.turnLeft = Math.max(0, sub.turnLeft - best[3]);
     sub.x = best[0]; sub.y = best[1];
     S.trail.push([sub.x, sub.y]);
     if (S.dir < 0 ? sub.x < 0 : sub.x >= COLS) end('lose');
@@ -2244,6 +2342,14 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     log(`MAD: MADMAN — magnetic contact dead below, ${gridName(sub)}, ${sub.deep ? 'below' : 'above'} the layer.`, 'red', { k: 'xping', lvl: 0.4 });
     tone(240, 0.5, 0.08, 0, 'square');
   }
+  // a torpedo's run is over: keep its whole track, with the last leg to whatever it hit, for the replay
+  function ftEnd(t, kind, tx, ty, r, ACQ) {
+    const head = [t.x, t.y], dist = tx == null ? 0 : Math.hypot(tx - t.x, ty - t.y);
+    t.dead = true;
+    if (tx != null) { t.trail.push([tx, ty]); t.x = tx; t.y = ty; }
+    t.end = { kind, x: t.x, y: t.y, r: r || 0, dist, acq: ACQ, from: head };
+    S.ftEnded.push(t);
+  }
   function runFTorps() {
     const sub = S.sub;
     S.ftorps.forEach(t => {
@@ -2269,7 +2375,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         const surf = t.lwt ? null : [...huntersUp(), ...S.neutrals].filter(x => x && x.st === 'ok' && Math.hypot(x.x - t.x, x.y - t.y) <= FT_ACQ)
           .sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
         if (surf && (dsub > FT_ACQ || Math.hypot(surf.x - t.x, surf.y - t.y) < dsub) && rand() < (t.deep ? 0.25 : 0.9)) {
-          t.dead = true;
+          ftEnd(t, 'ship', surf.x, surf.y, TORP_BLAST, ACQ);
           anims.push({ k: 'boom', x: surf.x, y: surf.y, t0: performance.now() }); tone(70, 1.4, 0.45);
           if ((S.hunters || []).includes(surf)) {
             surf.st = 'sunk'; S.huntersSunk = (S.huntersSunk || 0) + 1; S.huntersTons = (S.huntersTons || 0) + surf.tons;
@@ -2283,26 +2389,28 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         }
         const acq = dsub <= ACQ && rand() < (t.deep === sub.deep ? 0.9 : 0.45);
         if (q && (!acq || rand() < 0.5)) {
-          t.dead = true; S.decoys = S.decoys.filter(x => x !== q);
+          ftEnd(t, 'decoy', q.x, q.y, TORP_BLAST, ACQ); S.decoys = S.decoys.filter(x => x !== q);
           anims.push({ k: 'boom', x: q.x, y: q.y, t0: performance.now() }); tone(80, 0.8, 0.3);
           log(`${t.id} took a decoy and detonated on it. The sub is still out there.`, 'red');
           return;
         }
         if (acq) {
-          t.dead = true;
-          if (rand() < FT_HIT) {
+          const hit = rand() < FT_HIT, dAcq = dsub;
+          ftEnd(t, hit ? 'hit' : 'miss', sub.x, sub.y, hit ? TORP_BLAST : 0, ACQ);
+          if (hit) {
             anims.push({ k: 'boom', x: sub.x, y: sub.y, t0: performance.now() });
-            log(`${t.id} has acquired… explosion! Breaking-up noises on the bearing.`, 'red');
+            addMark({ k: 'boom', x: sub.x, y: sub.y, precise: true, r: TORP_BLAST, hit: true });
+            log(`${t.id} acquired the sub at ${(dAcq * NM).toFixed(1)} nmi (seeker range ${(ACQ * NM).toFixed(1)} nmi), homed in and exploded. Breaking-up noises on the bearing.`, 'red');
             S.killRating = t.rating && t.rating[2] ? t.rating : S.killRating; S.ftKill = t.id;
             S.killSnork = sub.snork > 0; S.killSurf = !!sub.surf;
             end('win'); return;
           }
-          log(`${t.id} acquired but missed: the sub turned inside it.`, 'amber');
-          spook(t.x, t.y, 4); launchDecoy(); return;
+          log(`${t.id} acquired at ${(dAcq * NM).toFixed(1)} nmi but missed: the sub turned inside it.`, 'amber');
+          spook(t.end.from[0], t.end.from[1], 4); launchDecoy(); return;
         }
         if (dsub <= ACQ + 3) { spook(t.x, t.y, 3); if (rand() < 0.5) launchDecoy(); }
       }
-      if (t.run >= RUN || t.x < -1 || t.x > COLS || t.y < -1 || t.y > ROWS) { t.dead = true; log(`${t.id} ran out of fuel and sank.`, 'dim'); }
+      if (t.run >= RUN || t.x < -1 || t.x > COLS || t.y < -1 || t.y > ROWS) { ftEnd(t, 'fuel', null, null, 0, ACQ); log(`${t.id} ran out of fuel and sank.`, 'dim'); }
     });
     S.ftorps = S.ftorps.filter(t => !t.dead);
     if (!S.over && S.ownTorps <= 0 && !S.ftorps.length && !(S.ship && (S.standoff > 0 || S.charges > 0)) && !(S.heli && S.mag > 0)) end('lose', `${S.own.name} is out of ${S.ship ? 'weapons' : 'torpedoes'}. The ${S.hidden ? 'unknown contact' : S.T.name} slips away.`, 'torps');
@@ -2704,7 +2812,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   // ---------- command: navy and platform ----------
   function platformUnit(pl) {
     const N = navy();
-    return pl === 'ship' ? N.ship.cls : pl === 'sub' ? `${N.sub.cls} ${N.sub.tab === 'SSK' ? 'diesel-electric submarine' : 'nuclear submarine'}` : pl === 'classic' ? 'Task force commander' : '';
+    return pl === 'ship' ? N.ship.cls : pl === 'sub' ? `${N.sub.cls} ${N.sub.nuclear ? 'nuclear submarine' : ww2() ? 'fleet submarine' : 'diesel-electric submarine'}` : pl === 'classic' ? 'Task force commander' : '';
   }
   function renderCmd() {
     $('#cmd-chip').textContent = navyId && platform ? `${navy().name} vs ${realEnemy() ? NAV()[realEnemy()].name : (ww2() ? 'enemy U-boats' : 'a fictional opposing force')} · ${platformUnit(platform)}` : '';
@@ -2835,7 +2943,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   const mName = m => (ww2() && MEDALS_WW2[m.id]) ? MEDALS_WW2[m.id][0] : m.name;
   const mDesc = m => (ww2() && MEDALS_WW2[m.id]) ? MEDALS_WW2[m.id][1] : m.desc;
   const RANKS = [[0, 'Ensign'], [2, 'Lieutenant (jg)'], [5, 'Lieutenant'], [9, 'Lieutenant Commander'], [13, 'Commander'], [18, 'Captain'], [23, 'Commodore'], [29, 'Rear Admiral']];
-  const THEMES = [['', 'Sonar green', 0], ['red', 'Rig for red', 5], ['amber', 'Amber CRT', 13]];
+  const THEMES = [['', 'Sonar green', 0], ['red', 'Rig for red', 5], ['paper', 'Chart table', 9], ['amber', 'Amber CRT', 13]];
   const SEA_LIFE = ['whale', 'sperm', 'dolphins', 'shrimp'];
   // Approximate historical figures; sources differ, and warship displacement and merchant GRT are not the same measure.
   const HIST_TONS = [
@@ -3090,6 +3198,59 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
   // ---------- UI ----------
   function pips(n, cls) { return `<span class="pips ${cls}">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`; }
+  // ---------- gauges: battery (diesel boats) and fuel (helicopter) ----------
+  function gaugeBar(pct, cls, tickPct) {
+    return `<div class="gbar ${cls}"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i>${tickPct != null ? `<span class="tick" style="left:${tickPct}%"></span>` : ''}</div>`;
+  }
+  function updateGauges() {
+    const el = $('#gauges');
+    if (!S || RP || !(S.ssk || S.heli) || !S.own) { el.hidden = true; el.innerHTML = ''; return; }
+    const o = S.own;
+    let html = '';
+    if (S.ssk) {
+      const b = Math.round(S.ownBatt), lowAt = OWN_BATT.low;
+      const charging = !!S.charging, flank = o.speed === 'flank';
+      const drain = flank ? OWN_BATT.flank : OWN_BATT.quiet;
+      const toLow0 = 0;
+      const toLow = Math.max(0, Math.floor((b - lowAt) / drain));
+      const left = drain ? Math.floor(b / drain) : 99;
+      const flag = b <= 0 ? ['crit', 'FLAT: crawl until you snorkel']
+        : b <= lowAt ? ['crit', 'LOW: snorkel now']
+        : toLow <= 4 && !charging ? ['warn', toLow <= 1 ? 'Snorkel line next turn: plan to charge' : `Snorkel line in ${toLow} turns`]
+        : ['ok', charging && b >= OWN_BATT.cap ? 'Full' : charging ? 'Charging' : 'Battery good'];
+      const mode = charging && b >= OWN_BATT.cap ? `<b>Shallow and Quiet</b>: battery full. Going deep or fast starts it draining.`
+        : charging ? `<b>Snorkelling</b>: charging +${OWN_BATT.charge}% a turn (full in ${Math.ceil((OWN_BATT.cap - b) / OWN_BATT.charge)}), but you are loud and shallow.`
+        : `<b>${flank ? 'Flank' : 'Quiet'}</b> running uses ${drain}% a turn: ${left} turn${left === 1 ? '' : 's'} to flat${flank ? '' : `, or ${Math.floor(b / OWN_BATT.flank)} at Flank`}.`;
+      const cls = b <= 0 ? 'crit' : b <= lowAt ? 'crit' : flag[0] === 'warn' ? 'warn' : '';
+      html += `<div class="gauge" role="group" aria-label="Battery ${b} percent">
+        <div class="gh"><span>${ww2() ? 'Battery · surface to charge' : 'Battery'}</span><b>${b}%</b></div>
+        ${gaugeBar(b, cls, lowAt)}
+        <div class="gscale"><span style="left:0">0</span><span style="left:${lowAt}%">${lowAt}% snorkel line</span><span style="left:100%">100</span></div>
+        <span class="gflag ${flag[0]}" role="status">${flag[1]}</span>
+        <div class="gnote">${mode} To recharge set <b>Shallow</b> and <b>Quiet</b> (key D, then Quiet).</div>
+      </div>`;
+    }
+    if (S.heli) {
+      const fuel = S.fuel, max = S.fuelMax, base = S.base;
+      const dist = base ? Math.hypot(o.x - base.x, o.y - base.y) : 0;
+      const closing = HELI_W.fly - (base && base.convoy ? CONVOY_SPD : 0);
+      const home = o.landed ? 0 : Math.ceil(dist / Math.max(0.5, closing));
+      const margin = fuel - home;
+      const cls = o.landed ? '' : margin <= 0 ? 'crit' : margin <= 3 ? 'warn' : '';
+      const flag = o.landed ? ['ok', 'On deck: refuelled and rearmed']
+        : margin <= 0 ? ['crit', 'RETURN NOW']
+        : margin <= 3 ? ['warn', `Head home soon: ${margin} turn${margin === 1 ? '' : 's'} spare`]
+        : ['ok', `${margin} turns spare`];
+      html += `<div class="gauge" role="group" aria-label="Fuel ${fuel} of ${max} turns">
+        <div class="gh"><span>Fuel</span><b>${fuel}<small style="font-size:13px;color:var(--muted)"> / ${max} turns</small></b></div>
+        ${gaugeBar(100 * fuel / max, cls, 100 * 3 / max)}
+        <div class="gscale"><span style="left:0">empty</span><span style="left:${100 * 3 / max}%">bingo</span><span style="left:100%">full</span></div>
+        <span class="gflag ${flag[0]}" role="status">${flag[1]}</span>
+        <div class="gnote">${o.landed ? 'Fly out to start burning fuel.' : `<b>${S.base ? S.base.short : 'Ship'}</b> is ${(dist * NM).toFixed(0)} nmi away: ${home} turn${home === 1 ? '' : 's'} to fly home. Land on her to refuel.`}</div>
+      </div>`;
+    }
+    el.innerHTML = html; el.hidden = false;
+  }
   function updateUI() {
     const T = S.T, hid = S.hidden && !S.over;
     $('#d-name').textContent = hid ? 'Unknown contact' : T.name;
@@ -3117,6 +3278,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (S.air) $('#m-ping').title = 'Drop an active sonobuoy';
     renderLog();
     drawWF();
+    updateGauges();
   }
   function setDepth(deep) {
     buoyDeep = deep;
@@ -3128,6 +3290,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     ['ping', 'buoy', 'charge', 'plot', 'vector', 'torp', 'standoff'].forEach(k => $('#m-' + k).setAttribute('aria-pressed', String(k === m)));
     $('#spdseg').hidden = m !== 'vector' || !!(S && (S.heli || S.air));
     $('#plotbar').hidden = m !== 'plot';
+    cv.classList.toggle('plotting', m === 'plot'); if (m !== 'plot') plotStart = null; else $('#plot-hint').innerHTML = PLOT_HINTS[plotTool];
     $('#depthbar').hidden = !(m === 'ping' || m === 'buoy' || m === 'charge' || m === 'vector' || m === 'torp' || m === 'standoff') || (m === 'standoff' && isHedgehog());
     $('#spd-quiet').textContent = S && S.ship ? 'Slow' : 'Quiet'; $('#spd-flank').textContent = S && S.ship ? 'Fast' : 'Flank';
     $('#depth-hint').innerHTML = S && S.air && m === 'vector'
@@ -3368,7 +3531,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function replayView(t) {
     const h = S.hist[t] || S.hist[S.hist.length - 1];
     return Object.assign({}, S, {
-      turn: t, replaying: t < S.turn, sub: { x: h.sub[0], y: h.sub[1], deep: h.deep }, ships: h.ships, torps: h.torps, decoys: h.decoys || [], critters: h.critters || [], neutrals: h.neutrals || [], own: h.own || S.own, ftorps: h.ftorps || [], hunters: h.hunters || S.hunters,
+      turn: t, replaying: t < S.turn, sub: { x: h.sub[0], y: h.sub[1], deep: h.deep }, ships: h.ships, torps: h.torps, decoys: h.decoys || [], critters: h.critters || [], neutrals: h.neutrals || [], own: h.own || S.own, ftorps: h.ftorps || [], ftended: h.ftended || [], hunters: h.hunters || S.hunters,
       buoys: S.buoys.filter(b => b.born <= t),
       marks: S.allMarks.filter(m => m.born <= t && t - m.born <= MAX_AGE).map(m => Object.assign({}, m, { age: t - m.born })),
       trail: S.hist.slice(0, t + 1).filter(Boolean).map(x => x.sub),
@@ -3396,6 +3559,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (!S || !S.over) return;
     $('#overlay').hidden = true; $('.tools').hidden = true; $('#replay').hidden = false;
     RP = { t: 0, playing: false, timer: null };
+    updateGauges();
     $('#rp-slider').max = S.turn;
     setReplayTurn(0); playReplay();
   }
@@ -3403,6 +3567,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (!RP) return;
     clearInterval(RP.timer); RP = null;
     $('#replay').hidden = true; $('.tools').hidden = false;
+    updateGauges();
   }
   function closeReplay() { stopReplay(); $('#overlay').hidden = false; render(); drawWF(); }
 
@@ -3422,15 +3587,15 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     // WWII day/night: a cool wash over the sea at night, and a sun/moon clock in the corner
     const ww2era = ww2(), phase = ww2era && S.turn != null ? (S.turn + (S.todOffset || 0)) % DAYN.cycle : -1;
     const nite = phase >= 0 && phase < DAYN.night;
-    if (nite) { ctx.fillStyle = 'rgba(8,16,40,0.5)'; ctx.fillRect(px(0), py(0), cs * COLS, cs * ROWS); }
+    if (nite) { ctx.fillStyle = C.night; ctx.fillRect(px(0), py(0), cs * COLS, cs * ROWS); }
     if (phase >= 0) {
       const toNext = nite ? DAYN.night - phase : DAYN.cycle - phase;
       const ix = px(COLS) - cs * 1.3, iy = py(0) + cs * 0.9;
       ctx.save();
-      ctx.fillStyle = nite ? 'rgba(200,214,240,0.9)' : rgba(C.amber, 0.95);
+      ctx.fillStyle = nite ? rgba(C.moon, 0.95) : rgba(C.amber, 0.95);
       ctx.beginPath(); ctx.arc(ix, iy, cs * 0.3, 0, Math.PI * 2); ctx.fill();
-      if (nite) { ctx.fillStyle = nite ? 'rgba(8,16,40,0.9)' : C.bg; ctx.beginPath(); ctx.arc(ix + cs * 0.12, iy - cs * 0.06, cs * 0.26, 0, Math.PI * 2); ctx.fill(); }
-      ctx.fillStyle = nite ? 'rgba(200,214,240,0.95)' : rgba(C.amber, 0.95);
+      if (nite) { ctx.fillStyle = rgba(C.sea2, 0.95); ctx.beginPath(); ctx.arc(ix + cs * 0.12, iy - cs * 0.06, cs * 0.26, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = nite ? rgba(C.moon, 0.95) : rgba(C.amber, 0.95);
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.font = `700 ${Math.max(9, cs * 0.4)}px 'IBM Plex Mono', monospace`;
       ctx.fillText(`${nite ? 'NIGHT' : 'DAY'} · ${toNext}`, ix - cs * 0.5, iy);
       ctx.restore();
@@ -3526,11 +3691,21 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(m.ang - Math.PI / 2) * R, cy + Math.sin(m.ang - Math.PI / 2) * R); ctx.stroke();
         ctx.setLineDash([]);
       } else if (m.k === 'boom') {
-        ctx.strokeStyle = rgba(C.red, 0.7 * fade); ctx.lineWidth = 1.5;
-        if (m.precise) { ctx.beginPath(); ctx.arc(cx, cy, KILL_R * cs, 0, Math.PI * 2); ctx.stroke(); }
+        // a blast drawn to scale. A killing blast stays at full strength so the replay can show it
+        const f = m.hit ? 1 : fade, rad = (m.r || KILL_R) * cs;
+        ctx.strokeStyle = rgba(C.red, 0.8 * f); ctx.lineWidth = m.hit ? 2 : 1.5;
+        if (m.precise) { ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); if (m.hit) { ctx.fillStyle = rgba(C.red, 0.22); ctx.fill(); } ctx.stroke(); }
         else ctx.strokeRect(px(m.x - 1) + 1, py(m.y - 1) + 1, cs * 3 - 2, cs * 3 - 2);
         const r = cs * 0.3;
         ctx.beginPath(); ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r); ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r); ctx.stroke();
+        if (m.sx != null && (m.hit || RP || S.replaying)) {
+          const sd = Math.hypot(m.sx - m.x, m.sy - m.y);
+          ctx.setLineDash([3, 3]); ctx.strokeStyle = rgba(C.fg, 0.7 * f); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cxp(m.sx), cyp(m.sy)); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = rgba(C.fg, 0.9 * f); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+          ctx.font = `600 ${Math.max(9, cs * 0.36)}px 'IBM Plex Mono', monospace`;
+          ctx.fillText(`blast r ${(m.r * NM).toFixed(1)} nmi${sd > 0.05 ? ` · sub ${(sd * NM).toFixed(1)} nmi off` : ' · on the sub'}`, cx + rad * 0.7 + 4, cy + rad * 0.5);
+        }
       } else if (m.k === 'mad') {
         // a precise magnetic datum: a bright diamond at the exact spot, fading over a few turns
         const r = cs * 0.34;
@@ -3553,6 +3728,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         ctx.beginPath(); ctx.arc(cx, cy, cs * 0.3, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
         const r = cs * 0.16;
         ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r); ctx.stroke();
+        if (m.r) { ctx.setLineDash([2, 4]); ctx.strokeStyle = rgba(C.muted, 0.7 * fade); ctx.beginPath(); ctx.arc(cx, cy, m.r * cs, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+        if (m.sx != null && (RP || S.replaying)) {
+          ctx.setLineDash([3, 3]); ctx.strokeStyle = rgba(C.fg, 0.6 * fade); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cxp(m.sx), cyp(m.sy)); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = rgba(C.fg, 0.85 * fade); ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = `600 ${Math.max(9, cs * 0.36)}px 'IBM Plex Mono', monospace`;
+          ctx.fillText(`sub ${(Math.hypot(m.sx - m.x, m.sy - m.y) * NM).toFixed(1)} nmi off`, cx + 6, cy + 4);
+        }
       }
     });
 
@@ -3637,8 +3819,25 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       ctx.lineTo(X1 - Math.cos(ang + 0.45) * hl, Y1 - Math.sin(ang + 0.45) * hl); ctx.closePath(); ctx.fill();
       ctx.lineCap = 'butt';
     };
+    const plain = (x0, y0, x1, y1, col, a) => {
+      ctx.strokeStyle = rgba(col, a); ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cxp(x0), cyp(y0)); ctx.lineTo(cxp(x1), cyp(y1)); ctx.stroke();
+      [[x0, y0], [x1, y1]].forEach(([x, y]) => { ctx.fillStyle = rgba(col, a); ctx.beginPath(); ctx.arc(cxp(x), cyp(y), 3, 0, Math.PI * 2); ctx.fill(); });
+      ctx.lineCap = 'butt';
+    };
+    // length and bearing of a plotted line, written beside its middle
+    const seglabel = (x0, y0, x1, y1, col, a) => {
+      const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) * NM;
+      if (len < 0.5) return;
+      const br = Math.round(((Math.atan2(dx, -dy) * 180 / Math.PI) + 360) % 360);
+      const mx = cxp((x0 + x1) / 2), my = cyp((y0 + y1) / 2);
+      ctx.font = `600 ${Math.max(9, cs * 0.38)}px 'IBM Plex Mono', monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      const t = `${len.toFixed(len < 10 ? 1 : 0)} nmi · ${String(br).padStart(3, '0')}°`, tw = ctx.measureText(t).width;
+      ctx.fillStyle = rgba(C.bg, 0.75); ctx.fillRect(mx - tw / 2 - 3, my - cs * 0.5 - 2, tw + 6, cs * 0.45 + 3);
+      ctx.fillStyle = rgba(col, a); ctx.fillText(t, mx, my - 3 - cs * 0.04);
+    };
     S.plot.forEach(q => {
-      if (q.k === 'line') { arrow(q.x0, q.y0, q.x1, q.y1, C.pencil, 0.85); return; }
+      if (q.k === 'line' || q.k === 'arrow') { (q.k === 'arrow' ? arrow : plain)(q.x0, q.y0, q.x1, q.y1, C.pencil, 0.85); seglabel(q.x0, q.y0, q.x1, q.y1, C.pencil, 0.95); return; }
       const X = cxp(q.x), Y = cyp(q.y), rr = cs * 0.36;
       ctx.strokeStyle = C.pencil; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(X, Y, rr, 0, Math.PI * 2); ctx.stroke();
@@ -3647,7 +3846,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       ctx.font = `600 ${Math.max(9, cs * 0.38)}px 'IBM Plex Mono', monospace`;
       ctx.fillText('T' + q.t, X + rr * 0.8, Y - rr * 0.6);
     });
-    if (drag && (drag.b.x !== drag.a.x || drag.b.y !== drag.a.y)) arrow(drag.a.x, drag.a.y, drag.b.x, drag.b.y, C.pencil, 0.55);
+    if (mode === 'plot' && (plotTool === 'line' || plotTool === 'arrow')) {
+      const a0 = drag && drag.moved ? drag.a : plotStart, b0 = drag && drag.moved ? drag.b : (plotStart && hover ? hover : null);
+      if (a0 && b0 && (a0.x !== b0.x || a0.y !== b0.y)) { (plotTool === 'arrow' ? arrow : plain)(a0.x, a0.y, b0.x, b0.y, C.pencil, 0.55); seglabel(a0.x, a0.y, b0.x, b0.y, C.pencil, 0.8); }
+      else if (plotStart) { ctx.strokeStyle = rgba(C.pencil, 0.8); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cxp(plotStart.x), cyp(plotStart.y), cs * 0.3, 0, Math.PI * 2); ctx.stroke(); }
+    }
 
     // waterfall cursor preview
     if (wfHover) {
@@ -3708,7 +3911,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         ? `${o.short}${o.landed ? ' ⚓' : o.dipped ? ' dip' + (o.deep ? '↓' : '') : ''}${o.st !== 'ok' ? ' (ditched)' : ''}`
         : o.kind === 'air'
         ? `${o.short}${o.st !== 'ok' ? ' (down)' : ''}`
-        : `${o.short}${o.deep ? '↓' : ''}${o.speed === 'flank' ? ' ▸▸' : ''}${o.st !== 'ok' ? ' (lost)' : ''}`;
+        : `${o.short}${o.deep ? '↓' : ''}${o.speed === 'flank' ? ' ▸▸' : ''}${S.ssk && !S.replaying && o.st === 'ok' ? ` ${Math.round(S.ownBatt)}%` : ''}${o.st !== 'ok' ? ' (lost)' : ''}`;
       ctx.fillText(tag2, X, Y + cs * 0.34);
     }
     (S.ftorps || []).forEach(t => {
@@ -3718,6 +3921,30 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       else { ctx.strokeStyle = rgba(C.phos, 0.45); ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.arc(cxp(t.x), cyp(t.y), (t.acq || FT_ACQ) * cs, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
       ctx.fillStyle = C.phos; ctx.beginPath(); ctx.arc(cxp(t.x), cyp(t.y), Math.max(3, cs * 0.16), 0, Math.PI * 2); ctx.fill();
       ctx.font = `600 ${Math.max(8, cs * 0.34)}px 'IBM Plex Mono', monospace`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(t.id, cxp(t.x) + 4, cyp(t.y) - 3);
+    });
+
+    // torpedoes whose run ended this turn: the whole track, the seeker ring where it picked up its target,
+    // the last leg in, and the blast to scale, so a kill can be checked against the range it really had
+    (S.ftended || []).forEach(t => {
+      const e = t.end; if (!e) return;
+      ctx.strokeStyle = rgba(C.phos, 0.9); ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); t.trail.forEach(([x, y], i) => { const X = cxp(x), Y = cyp(y); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = `600 ${Math.max(9, cs * 0.36)}px 'IBM Plex Mono', monospace`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      if (e.kind === 'fuel') {
+        const X = cxp(e.x), Y = cyp(e.y), r = cs * 0.2;
+        ctx.strokeStyle = rgba(C.muted, 0.9); ctx.beginPath(); ctx.moveTo(X - r, Y - r); ctx.lineTo(X + r, Y + r); ctx.moveTo(X + r, Y - r); ctx.lineTo(X - r, Y + r); ctx.stroke();
+        ctx.fillStyle = rgba(C.muted, 0.95); ctx.fillText(`${t.id} out of fuel`, X + 6, Y + 4); return;
+      }
+      const fx = cxp(e.from[0]), fy = cyp(e.from[1]), X = cxp(e.x), Y = cyp(e.y);
+      ctx.strokeStyle = rgba(C.phos, 0.55); ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.arc(fx, fy, e.acq * cs, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = rgba(C.phos, 1); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(X, Y); ctx.stroke();
+      ctx.fillStyle = C.phos; ctx.beginPath(); ctx.arc(fx, fy, Math.max(3, cs * 0.16), 0, Math.PI * 2); ctx.fill();
+      if (e.r) { ctx.fillStyle = rgba(C.red, 0.28); ctx.strokeStyle = rgba(C.red, 0.95); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y, e.r * cs, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      else { const r = cs * 0.22; ctx.strokeStyle = rgba(C.amber, 0.95); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X - r, Y - r); ctx.lineTo(X + r, Y + r); ctx.moveTo(X + r, Y - r); ctx.lineTo(X - r, Y + r); ctx.stroke(); }
+      const what = { hit: 'hit the sub', miss: 'missed: the sub turned inside it', decoy: 'took a decoy', ship: 'hit a surface ship' }[e.kind];
+      ctx.fillStyle = rgba(C.phos, 1);
+      ctx.fillText(`${t.id} ${what}`, fx + 6, fy + 5);
+      ctx.fillText(`homed ${(e.dist * NM).toFixed(1)} nmi · seeker ${(e.acq * NM).toFixed(1)} nmi${e.r ? ` · blast r ${(e.r * NM).toFixed(1)} nmi` : ''}`, fx + 6, fy + 5 + Math.max(10, cs * 0.42));
     });
 
     // hover preview
@@ -3831,26 +4058,65 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
   // ---------- events ----------
   const canPlot = () => S && !S.over && !RP && mode === 'plot';
+  function setPlotTool(t) {
+    plotTool = t; plotStart = null;
+    ['point', 'line', 'arrow', 'erase'].forEach(k => $('#pt-' + k).setAttribute('aria-pressed', String(k === t)));
+    $('#plot-hint').innerHTML = PLOT_HINTS[t]; if (S) render();
+  }
+  const plotPos = e => {
+    const r = cv.getBoundingClientRect();
+    return { x: Math.max(-0.4, Math.min(COLS - 0.6, (e.clientX - r.left - LM) / cs - 0.5)), y: Math.max(-0.4, Math.min(ROWS - 0.6, (e.clientY - r.top - TM) / cs - 0.5)) };
+  };
+  const segDist = (q, p) => {
+    const x0 = q.x0, y0 = q.y0, dx = q.x1 - x0, dy = q.y1 - y0, L2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((p.x - x0) * dx + (p.y - y0) * dy) / L2));
+    return Math.hypot(p.x - (x0 + t * dx), p.y - (y0 + t * dy));
+  };
+  function plotErase(p) {
+    let bi = -1, bd = 0.7;
+    S.plot.forEach((q, i) => { const d = q.k === 'x' ? Math.hypot(q.x - p.x, q.y - p.y) : segDist(q, p); if (d < bd) { bd = d; bi = i; } });
+    if (bi >= 0) S.plot.splice(bi, 1);
+    return bi >= 0;
+  }
+  function plotDone(a, b) {
+    S.plot.push({ k: plotTool, x0: a.x, y0: a.y, x1: b.x, y1: b.y, t: S.turn });
+    plotStart = null; render();
+  }
   cv.addEventListener('pointerdown', e => {
     if (!canPlot()) return;
-    const c = cellAt(e); if (!c) return;
-    drag = { a: c, b: c };
+    const p = plotPos(e);
+    drag = { a: p, b: p, moved: false };
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* not supported */ }
     e.preventDefault();
   });
   cv.addEventListener('pointermove', e => {
     const c = cellAt(e);
-    if (drag) { if (c && (c.x !== drag.b.x || c.y !== drag.b.y)) { drag.b = c; hover = c; render(); } return; }
+    if (drag) {
+      const p = plotPos(e); drag.b = p;
+      if (Math.hypot(p.x - drag.a.x, p.y - drag.a.y) > 0.3) drag.moved = true;
+      hover = c || hover; render(); return;
+    }
+    if (plotStart) { hover = c; render(); return; }
     if (!hover || !c || c.x !== hover.x || c.y !== hover.y) { hover = c; render(); }
   });
-  cv.addEventListener('pointerup', () => {
+  cv.addEventListener('pointerup', e => {
     if (!drag) return;
-    const { a, b } = drag; drag = null;
+    const d = drag; drag = null;
     if (!canPlot()) return render();
-    if (a.x === b.x && a.y === b.y) {
-      const i = S.plot.findIndex(q => q.k === 'x' && q.x === a.x && q.y === a.y);
-      if (i >= 0) S.plot.splice(i, 1); else S.plot.push({ k: 'x', x: a.x, y: a.y, t: S.turn });
-    } else S.plot.push({ k: 'line', x0: a.x, y0: a.y, x1: b.x, y1: b.y, t: S.turn });
+    const p = plotPos(e), line = plotTool === 'line' || plotTool === 'arrow';
+    if (plotTool === 'erase') { plotErase(p); }
+    else if (line && d.moved) { plotDone(d.a, p); return; }
+    else if (line) {
+      const c = { x: Math.round(d.a.x), y: Math.round(d.a.y) };
+      if (plotStart) { plotDone(plotStart, c); return; }
+      plotStart = c;
+    } else {
+      const c = { x: Math.round(d.a.x), y: Math.round(d.a.y) };
+      if (c.x >= 0 && c.x < COLS && c.y >= 0 && c.y < ROWS) {
+        const i = S.plot.findIndex(q => q.k === 'x' && q.x === c.x && q.y === c.y);
+        if (i >= 0) S.plot.splice(i, 1); else S.plot.push({ k: 'x', x: c.x, y: c.y, t: S.turn });
+      }
+    }
     render();
   });
   cv.addEventListener('pointercancel', () => { drag = null; render(); });
@@ -3892,8 +4158,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       hover = kcur; render(); srSay(kdescribe(kcur), '#sr-cursor');
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (mode === 'plot') flash('Plotting is done by dragging with a pointer. Choose another tool to use the keyboard.');
-      else act(mode, { x: kcell().x, y: kcell().y });
+      if (mode === 'plot') {
+        const c = { x: kcell().x, y: kcell().y };
+        if (plotTool === 'point') { const i = S.plot.findIndex(q => q.k === 'x' && q.x === c.x && q.y === c.y); if (i >= 0) S.plot.splice(i, 1); else S.plot.push({ k: 'x', x: c.x, y: c.y, t: S.turn }); render(); srSay(`${i >= 0 ? 'Removed' : 'Marked'} ${gridName(c)}`, '#sr-cursor'); }
+        else if (plotTool === 'erase') { srSay(plotErase(c) ? 'Erased' : 'Nothing there', '#sr-cursor'); render(); }
+        else if (plotStart) { plotDone(plotStart, c); srSay(`${plotTool} drawn`, '#sr-cursor'); }
+        else { plotStart = c; render(); srSay(`${plotTool} starts at ${gridName(c)}. Move the cursor and press Enter for the end.`, '#sr-cursor'); }
+      } else act(mode, { x: kcell().x, y: kcell().y });
     }
   });
   cv.addEventListener('click', e => { if (mode === 'plot') return; const c = cellAt(e); if (c) act(mode, c); });
@@ -3910,6 +4181,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   $('#spd-flank').addEventListener('click', () => setSpeed('flank'));
   $('#dep-shallow').addEventListener('click', () => setDepth(false));
   $('#dep-deep').addEventListener('click', () => setDepth(true));
+  ['point', 'line', 'arrow', 'erase'].forEach(k => $('#pt-' + k).addEventListener('click', () => setPlotTool(k)));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && plotStart) { plotStart = null; if (S) render(); } });
   $('#plot-undo').addEventListener('click', () => { if (canPlot() && S.plot.length) { S.plot.pop(); render(); } });
   $('#plot-clear').addEventListener('click', () => { if (canPlot() && S.plot.length) { S.plot = []; render(); } });
   $('#m-ping').addEventListener('click', () => { if (S && S.heli) act(S.own.dipped ? 'oping' : 'dip'); else if (S && S.air) setMode('ping'); else if (S && S.unit) act('oping'); else setMode('ping'); });

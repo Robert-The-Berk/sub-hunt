@@ -101,6 +101,13 @@ Note: the P-8A Poseidon really has no magnetic boom and relies on multistatic ac
 ## Play online
 Once GitHub Pages is switched on for this repository, the game is at **https://robert-the-berk.github.io/sub-hunt/**. To switch it on: on GitHub open the repository's **Settings → Pages**, set *Source* to **Deploy from a branch**, pick **main** and **/ (root)**, and save. The site updates on every push to `main`. (On a free GitHub account the repository has to be public for Pages.)
 
+## Gauges and layout
+The live information sits beside the plot, so it all stays on screen: the **Watch** counters, the **Sonar log** and the **Sonar waterfall**. Mission, the target dossier and your service record are underneath. On a phone the log comes straight after the map.
+
+Two gauges appear above the tool buttons when they matter:
+- **Battery** (submarine commanders with a diesel boat, including every WWII boat): the charge, a marker at the **snorkel line** (25%), how many turns you have at your current speed (and at Flank), what is happening right now, and a warning that turns amber then red and pulses. To recharge set Shallow and Quiet. The percentage also sits on your boat's label on the map.
+- **Fuel** (helicopter): turns of fuel left, the **bingo** mark, how far the ship is and how many turns it takes to fly home, and the margin you will have when you arrive. It goes red when the margin hits zero.
+
 ## Sensors
 - **Active buoys** (6): drop one and it takes a turn to deploy, then pings every turn for 5 turns. A ping returns a range ring only if the sub is within 10 nmi, and only as often as the sub's size allows.
 - **Counter-detection**: the sub hears pings out to 24 nmi, much further than you can hear its echo. When it does, it sprints and steers to stay out of that buoy's range, so lay active buoys where it has to go.
@@ -160,14 +167,20 @@ When a ping catches it or a depth charge lands close, the sub may drop a noisema
 The waterfall shows what one passive buoy hears: bearing across, time going down, newest at the top. Pick the buoy from the tabs. Convoy ships, torpedoes and whales all leave traces, and white ticks mark the friendly bearings. The sub's trace appears even when it is too faint for a logged contact, so a weak line holding a steady bearing is worth acting on. Hover to read a bearing, and click to plot it on the map.
 
 ## Plot pencil
-Press **4** or pick **Plot** to mark up the table yourself. It's free and doesn't use a turn. Click a square to drop a guess mark labelled with the current turn, and click it again to erase it. Drag to draw a course line with an arrowhead. **Undo** and **Clear plot** tidy up. Bearings plotted from the waterfall use the same pencil colour, and the replay shows your plot alongside the sub's real track.
+Press **4** or pick **Plot** to mark up the table yourself. It's free and doesn't use a turn. Pick a pencil in the bar under the table:
+- **Point**: click a square to drop a guess mark labelled with the current turn; click it again to erase it.
+- **Line**: draw a straight line by dragging, or by clicking the start and then the end (which also works on a touch screen and from the keyboard: arrow keys and Enter, twice). Its length in nmi and its bearing are written beside it.
+- **Arrow**: the same, with a head on it, for a course.
+- **Erase**: click a mark, line or arrow to rub it out. Esc cancels a line you have started.
+
+**Undo** and **Clear plot** tidy up. Bearings plotted from the waterfall use the same pencil colour, and the replay shows your plot alongside the sub's real track.
 
 ## Replay
-When a hunt ends, **Watch replay** plays it back turn by turn: the sub's course, every buoy drop, ping return, bearing, torpedo and depth charge, with that turn's events underneath. Scrub with the slider or pause.
+When a hunt ends, **Watch replay** plays it back turn by turn: the sub's course, every buoy drop, ping return, bearing, torpedo and depth charge, with that turn's events underneath. Scrub with the slider or pause. To check a kill against the range it really had, the replay draws each torpedo's whole run, a ring for its **seeker range** where it picked up its target, the last leg it homed in on, and the **blast to scale**, labelled with how far it homed (a heavyweight torpedo's seeker reaches 5 nmi, a lightweight's 3). Depth charges and Hedgehog patterns show their blast radius and how far off the sub was.
 
 ## How the sub thinks
 - **It hears splashes.** A buoy dropped within about 8 nmi (5 nmi if the sub is below the layer) may alert it. It remembers roughly where the buoy went in and steers around it. Drop buoys well ahead of it or off its track.
-- **It weaves.** It runs to the escape line in zigzag legs and changes its escape point now and then, more often after a scare.
+- **It weaves, but it cannot spin on the spot.** It runs to the escape line in legs and changes its escape point now and then, more often after a scare. A boat turns about 45 degrees a turn when cruising and 90 when evading, never a sudden reversal (the Crazy Ivan is the one deliberate hard turn).
 - **It flanks the convoy.** It comes in from one side, aiming ahead of the ships, then closes for the shot.
 - **It reacts in character.** When spooked by a splash, a ping or a charge, the quiet boats (Whisper, Minnow, Silent Dawn) usually go silent and creep away; Leviathan and Mako usually sprint in a short, loud burst.
 - **Diesel boats snorkel.** A diesel-electric boat (Whisper, and any real diesel opponent such as the Sōryū, Kilo, Collins, Victoria or Yuan) runs silent on its battery, but the battery drains — faster when it hurries — and every so often it must **snorkel**: come shallow, slow down and run its diesels to recharge. While it does it is **loud and shallow** for a few turns — a passive buoy in range reports a "loud diesel — snorkelling" contact, and a ping or MAD finds it easily. Catch it in that window. If you spook it while it snorkels it crash-dives, but its battery is still low, so it will have to try again soon.
@@ -296,7 +309,7 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | Grand Slam | Complete the Grand Campaign |
 | Two secret medals | Keep hunting |
 
-Medals promote you: Ensign, Lieutenant (jg) at 2, Lieutenant at 5, Lieutenant Commander at 9, Commander at 13, Captain at 18, Commodore at 23 and Rear Admiral at 29. **Lieutenant** unlocks the *Rig for red* lighting for the plotting table, and **Commander** unlocks *Amber CRT*. **Reset service record** (two clicks) wipes medals, best scores and the theme.
+Medals promote you: Ensign, Lieutenant (jg) at 2, Lieutenant at 5, Lieutenant Commander at 9, Commander at 13, Captain at 18, Commodore at 23 and Rear Admiral at 29. Four lightings, each with its own colours and style: *Sonar green* (the default), **Lieutenant** unlocks *Rig for red* (night-vision red only, square and stern, and the night wash goes dark rather than blue), **Lieutenant Commander** unlocks *Chart table* (a daylight paper chart: navy ink, pencil blue, tan land) and **Commander** unlocks *Amber CRT* (one amber phosphor, monospaced, scanlines and glow). **Reset service record** (two clicks) wipes medals, best scores and the theme.
 
 ### Silent Service
 Four hunter-killer missions in SSN Trident against a growing screen of hunters, drawing torpedoes from one pool (12 to start, up to 4 per mission, +2 per win). Run out of torpedoes and the campaign is over.
