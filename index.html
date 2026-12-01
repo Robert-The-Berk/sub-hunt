@@ -2358,7 +2358,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       const tx = t.searching ? t.x + t.dx : t.aim.x, ty = t.searching ? t.y + t.dy : t.aim.y;
       const SPD = t.spd || FT_SPD, ACQ = t.acq || FT_ACQ, RUN = t.runMax || FT_RUN;
       const dx = tx - t.x, dy = ty - t.y, d = Math.hypot(dx, dy) || 1, st = Math.min(SPD, t.searching ? SPD : d);
-      const ux = dx / d, uy = dy / d;
+      const ux = dx / d, uy = dy / d, wasSearching = t.searching, ox0 = t.x, oy0 = t.y;
       t.x += ux * st; t.y += uy * st; t.run += st; t.trail.push([t.x, t.y]);
       if (!t.searching && Math.hypot(t.aim.x - t.x, t.aim.y - t.y) < 0.05) {
         t.searching = true; t.dx = ux * SPD; t.dy = uy * SPD;
@@ -2369,7 +2369,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (t.searching) {
         // seduced by a decoy?
         const q = S.decoys.find(q => Math.hypot(q.x - t.x, q.y - t.y) <= ACQ);
-        const dsub = Math.hypot(sub.x - t.x, sub.y - t.y);
+        // swept check: a seeker sees everything along the leg it just flew, not only where it ended up. (A torpedo
+        // that moved 3 squares before it first looked, with a seeker under 2, could never hit a sub it was dropped on.)
+        let dsub = Math.hypot(sub.x - t.x, sub.y - t.y);
+        if (wasSearching) { const sx = t.x - ox0, sy = t.y - oy0, L2 = sx * sx + sy * sy || 1, u = Math.max(0, Math.min(1, ((sub.x - ox0) * sx + (sub.y - oy0) * sy) / L2)); dsub = Math.hypot(sub.x - (ox0 + u * sx), sub.y - (oy0 + u * sy)); }
         // surface ships: a shallow-set torpedo takes them readily, a deep one rarely; nearest first
         // lightweight ASW torpedoes run deep and ignore surface ships
         const surf = t.lwt ? null : [...huntersUp(), ...S.neutrals].filter(x => x && x.st === 'ok' && Math.hypot(x.x - t.x, x.y - t.y) <= FT_ACQ)
