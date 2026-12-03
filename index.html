@@ -167,6 +167,71 @@ canvas#map { display: block; border: 1px solid var(--line); border-radius: 6px; 
 .gflag.ok { color: var(--phos); } .gflag.warn { color: var(--amber); } .gflag.crit { color: var(--red); }
 @media (prefers-reduced-motion: no-preference) { .gflag.crit { animation: gpulse 1s ease-in-out infinite; } }
 @keyframes gpulse { 50% { opacity: .45; } }
+
+/* ---------- app shell: a bar, a board, a dock of tabs, and a menu over it all ---------- */
+.appbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 12; display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  padding: 7px max(10px, env(safe-area-inset-left, 0px)) 7px max(10px, env(safe-area-inset-right, 0px));
+  background: var(--panel); border-bottom: 1px solid var(--line); }
+.app-name { font: 700 17px var(--f-display); letter-spacing: .02em; }
+.app-mission { font: 600 12px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30ch; }
+.appbar .grow { flex: 1; min-width: 0; }
+.chip { font: 500 11px var(--f-mono); color: var(--muted); background: var(--sea2); border: 1px solid var(--line); border-radius: var(--radius); padding: 3px 7px; white-space: nowrap; }
+.chip.ph { color: var(--phos); } .chip.amb { color: var(--amber); } .chip.red { color: var(--red); border-color: var(--red); }
+.iconbtn { display: grid; place-items: center; min-width: 34px; height: 30px; padding: 0 8px; background: var(--sea2); color: var(--fg);
+  border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; font-size: 15px; line-height: 1; }
+.iconbtn:hover { border-color: var(--phos); color: var(--phos); }
+.iconbtn:focus-visible { outline: 2px solid var(--phos); outline-offset: 2px; }
+
+.dock { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.tabs { display: flex; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+.tabs button { flex: 1; font: 600 11px var(--f-display); letter-spacing: .09em; text-transform: uppercase; padding: 9px 2px;
+  background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--muted); cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--phos); border-bottom-color: var(--phos); background: var(--sea1); }
+.tabs button:focus-visible { outline: 2px solid var(--phos); outline-offset: -3px; }
+@media (pointer: coarse) { .tabs button { padding: 13px 2px; } }
+.pane { padding: 11px; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow: auto; }
+.pane[hidden] { display: none; }
+.pane > h2 { display: none; } /* the tab already names the panel */
+.paneh { font: 600 11px var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 2px 0 0; }
+.stores { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; font-size: 13px; }
+.stores span:nth-child(even) { font-family: var(--f-mono); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* the board fills the window; only the panes scroll */
+@media (min-width: 921px) {
+  .layout { height: calc(100vh - 118px); min-height: 520px; align-items: stretch; }
+  .board { min-height: 0; }
+  .mapbox { min-height: 0; }
+  aside { min-height: 0; height: 100%; }
+  .dock { height: 100%; }
+}
+
+/* ---------- menu ---------- */
+.menu { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 94%, transparent); overflow-y: auto;
+  padding: max(14px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
+.menu-box { max-width: 1060px; margin: 0 auto; display: grid; grid-template-columns: 234px minmax(0, 1fr); gap: 16px; align-items: start; }
+.menu-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; }
+.menu-nav h2 { font: 600 12px var(--f-display); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.mnav { text-align: left; font: 600 15px var(--f-display); padding: 9px 12px; background: transparent; border: 0;
+  border-left: 2px solid var(--line); color: var(--fg); cursor: pointer; border-radius: 0 var(--radius) var(--radius) 0; }
+.mnav small { display: block; font: 400 11.5px var(--f-body); color: var(--muted); margin-top: 1px; }
+.mnav:hover { background: var(--sea1); }
+.mnav[aria-pressed="true"] { border-left-color: var(--phos); color: var(--phos); background: var(--sea1); }
+.mnav:focus-visible { outline: 2px solid var(--phos); outline-offset: -2px; }
+.menu-body { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 16px 16px; min-width: 0; }
+.menu-body > .mscreen > :first-child { padding-right: 42px; }
+.menu-x { position: absolute; top: 10px; right: 10px; }
+.mscreen { display: none; flex-direction: column; gap: 11px; min-width: 0; }
+.mscreen.on { display: flex; }
+.mscreen .tagline { margin: 0; color: var(--muted); max-width: 64ch; }
+.mscreen .help { display: block; }
+.mscreen .help > summary { display: none; }
+@media (max-width: 760px) {
+  .menu-box { grid-template-columns: minmax(0, 1fr); }
+  .menu-nav { position: static; flex-direction: row; flex-wrap: wrap; }
+  .mnav { flex: 1 1 140px; border-left: 0; border-bottom: 2px solid var(--line); border-radius: var(--radius); }
+  .mnav[aria-pressed="true"] { border-bottom-color: var(--phos); }
+  .menu-nav h2 { width: 100%; }
+}
 .ops { display: flex; flex-direction: column; gap: 12px; }
 .ops-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 @media (max-width: 1100px) { .ops-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -174,16 +239,9 @@ canvas#map { display: block; border: 1px solid var(--line); border-radius: 6px; 
 .live { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 @media (min-width: 921px) {
   aside { position: relative; }
-  .live { position: sticky; top: 8px; height: calc(100vh - 195px); min-height: 520px; }
-  .live .card { flex: 0 0 auto; }
-  .live .logcard { flex: 1 1 0; min-height: 150px; overflow: hidden; }
-  .live .logcard .log { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
-  .live .wfcard canvas#wf { height: 130px; }
-  .live .wfcard .wf-read { display: none; }
-  .live .wfcard .wf-row { justify-content: flex-end; }
 }
-@media (min-width: 921px) and (max-height: 820px) { .live .wfcard canvas#wf { height: 90px; } .live .card.watch { padding: 6px 14px; } }
-.card.logcard .log { max-height: 380px; }
+.pane .log { max-height: none; flex: 1 1 auto; min-height: 110px; }
+.pane canvas#wf { height: 150px; }
 aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .card h2 { font-family: var(--f-display); font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0; }
@@ -311,7 +369,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   .layout { grid-template-columns: minmax(0, 1fr); display: flex; flex-direction: column; gap: 10px; }
   .board, aside { display: contents; }
   .layout > *, .board > *, aside > * { min-width: 0; max-width: 100%; }
-  .live { order: 1; } .ops { order: 3; } aside > .card { order: 4; }
+  aside { order: 1; } .ops { order: 3; }
 </style>
 </head>
 <body>
@@ -341,14 +399,18 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 <div class="sr-only" id="sr-live" aria-live="polite" role="log" aria-label="Game events"></div>
 <div class="sr-only" id="sr-cursor" aria-live="polite" aria-atomic="true"></div>
 <div class="wrap">
-  <header>
-    <div class="brand">
-      <span class="eyebrow">ASW plotting table · 2 nmi grid</span>
-      <h1>Sub Hunt</h1>
-      <div class="cmd"><span id="cmd-chip"></span> <button class="small" id="cmd-change">Change navy or platform</button></div>
-      <p class="tagline" id="tagline">An enemy submarine is stalking a friendly convoy on its way west to the escape line. Find it, sink it, and keep the convoy afloat.</p>
-    </div>
-  </header>
+  <div class="appbar">
+    <button class="iconbtn" id="menu-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="Menu">☰</button>
+    <span class="app-name">Sub Hunt</span>
+    <span class="app-mission" id="app-mission">Convoy escort</span>
+    <span class="chip" id="chip-cmd"></span>
+    <span class="chip ph" id="chip-turn">T0</span>
+    <span class="chip amb" id="chip-tod" hidden></span>
+    <span class="chip" id="chip-power" hidden></span>
+    <span class="grow"></span>
+    <span class="chip" id="chip-ships" hidden></span>
+    <button class="iconbtn" id="mute" aria-pressed="false" title="Sound is on. Click to mute." aria-label="Sound on">🔊</button>
+  </div>
 
   <div class="layout">
     <section class="board" aria-label="Plotting table" role="main">
@@ -373,7 +435,6 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         </div>
         <div class="overlay" id="overlay" hidden><div class="box" id="overlayBox"></div></div>
       </div>
-      <div class="gauges" id="gauges" hidden></div>
       <div class="tools">
         <button class="tool ping" id="m-ping" aria-pressed="true" title="One ping, for range."><span class="k">1</span><span id="ping-label">Active buoy</span> <span class="n" id="n-ping">6</span></button>
         <button class="tool buoy" id="m-buoy" aria-pressed="false"><span class="k">2</span>Passive buoy <span class="n" id="n-buoy">8</span></button>
@@ -384,7 +445,6 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <button class="tool torp" id="m-standoff" aria-pressed="false" hidden><span class="k">6</span><span id="standoff-label">Stand-off</span> <span class="n" id="n-standoff">4</span></button>
         <span class="spacer"></span>
         <button class="tool" id="wait" title="Wait and listen: let a turn pass with all buoys listening"><span class="k">W</span>Wait</button>
-        <button class="tool" id="mute" aria-pressed="false" title="Sound is on. Click to mute." aria-label="Sound on">🔊</button>
       </div>
       <div class="depthbar" id="depthbar">
         <div class="seg" role="group" aria-label="Buoy depth">
@@ -417,9 +477,85 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <div class="rp-events" id="rp-events" aria-live="polite"></div>
       </div>
       <div class="flash" id="flash" role="status" aria-live="polite"></div>
-      <div class="ops" id="ops">
-        <div class="ops-grid">
-      <div class="card">
+    </section>
+
+    <aside>
+      <div class="dock" id="dock">
+        <div class="tabs" id="dock-tabs" role="tablist" aria-label="Panels">
+          <button id="tab-log" role="tab" aria-selected="true" aria-controls="pane-log">Log</button>
+          <button id="tab-boat" role="tab" aria-selected="false" aria-controls="pane-boat">Boat</button>
+          <button id="tab-sonar" role="tab" aria-selected="false" aria-controls="pane-sonar">Sonar</button>
+          <button id="tab-target" role="tab" aria-selected="false" aria-controls="pane-target">Target</button>
+        </div>
+        <div class="pane on" id="pane-log" role="tabpanel" aria-labelledby="tab-log">
+        <h2>Sonar log</h2>
+        <div class="log-opts">
+          <label><input type="checkbox" id="opt-auto"> Play contacts as they come in</label>
+          <label><input type="checkbox" id="opt-desc"> Describe sounds in text</label>
+        </div>
+        <ul class="log" id="log"></ul>
+      
+        </div>
+        <div class="pane" id="pane-boat" role="tabpanel" aria-labelledby="tab-boat" hidden>
+          <div class="gauges" id="gauges" hidden></div>
+        <h2>Watch</h2>
+        <div class="status">
+          <div><b id="s-turn">0</b><span id="s-turn-l">Turn</span></div>
+          <div><b id="s-pings">0</b><span>Pings</span></div>
+          <div><b id="s-contacts">0</b><span>Contacts</span></div>
+          <div><b id="s-convoy">–</b><span>Ships</span></div>
+          <div><b id="s-last">–</b><span>Last</span></div>
+        </div>
+      
+          <h3 class="paneh">Stores</h3>
+          <div class="stores" id="stores"></div>
+        </div>
+        <div class="pane" id="pane-sonar" role="tabpanel" aria-labelledby="tab-sonar" hidden>
+        <h2>Sonar waterfall</h2>
+        <div class="wf-tabs" id="wf-tabs" role="group" aria-label="Choose a passive buoy"></div>
+        <div class="wf-wrap"><canvas id="wf" aria-label="Sonar waterfall: bearing across, time going down, newest at the top. Click a trace to plot that bearing on the map."></canvas></div>
+        <div class="wf-row"><div class="wf-read" id="wf-read">Bearing across, newest at the top. Click a trace to plot it.</div><button class="small" id="wf-listen" title="Hear everything this buoy picked up last turn">Listen</button></div>
+      
+        </div>
+        <div class="pane" id="pane-target" role="tabpanel" aria-labelledby="tab-target" hidden>
+        <h2>Target dossier</h2>
+        <div>
+          <div class="dossier-name" id="d-name"></div>
+          <div class="dossier-cls" id="d-cls"></div>
+        </div>
+        <p class="dossier-blurb" id="d-blurb"></p>
+        <dl class="stats">
+          <dt>Size</dt><dd id="d-size"></dd>
+          <dt>Speed</dt><dd id="d-speed"></dd>
+          <dt>Active sonar</dt><dd id="d-active"></dd>
+          <dt>Passive sonar</dt><dd id="d-passive"></dd>
+          <dt>Decoys</dt><dd id="d-decoys"></dd>
+          <dt>Prefers</dt><dd id="d-depth"></dd>
+          <dt>Displacement</dt><dd id="d-tons"></dd>
+        </dl>
+      
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+
+<div class="menu" id="menu" hidden role="dialog" aria-modal="true" aria-labelledby="menu-h">
+  <div class="menu-box">
+    <div class="menu-nav">
+      <h2 id="menu-h">Menu</h2>
+      <button class="mnav" id="mn-resume">Resume hunt<small id="mn-resume-sub">Back to the plotting table</small></button>
+      <button class="mnav" id="mn-hunt" aria-pressed="true">New hunt<small>Opponent, difficulty, campaign</small></button>
+      <button class="mnav" id="mn-command">Your command<small id="mn-command-sub">Navy, era, platform</small></button>
+      <button class="mnav" id="mn-record">Service record<small id="mn-record-sub"></small></button>
+      <button class="mnav" id="mn-help">How to play<small>Every rule, in order</small></button>
+      <button class="mnav" id="mn-close-b">Close<small>Esc</small></button>
+    </div>
+    <div class="menu-body">
+      <button class="iconbtn menu-x" id="menu-close" aria-label="Close menu">✕</button>
+      <section class="mscreen on" id="ms-hunt">
+        <p class="tagline" id="tagline">An enemy submarine is stalking a friendly convoy on its way west to the escape line. Find it, sink it, and keep the convoy afloat.</p>
         <h2>Mission</h2>
         <div class="seg" role="group" aria-label="Game mode">
           <button id="mode-quick" aria-pressed="true">Quick hunt</button>
@@ -461,25 +597,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             <button class="small" id="camp-reset">Restart campaign</button>
           </div>
         </div>
-      </div>
-      <div class="card" id="dossier">
-        <h2>Target dossier</h2>
-        <div>
-          <div class="dossier-name" id="d-name"></div>
-          <div class="dossier-cls" id="d-cls"></div>
-        </div>
-        <p class="dossier-blurb" id="d-blurb"></p>
-        <dl class="stats">
-          <dt>Size</dt><dd id="d-size"></dd>
-          <dt>Speed</dt><dd id="d-speed"></dd>
-          <dt>Active sonar</dt><dd id="d-active"></dd>
-          <dt>Passive sonar</dt><dd id="d-passive"></dd>
-          <dt>Decoys</dt><dd id="d-decoys"></dd>
-          <dt>Prefers</dt><dd id="d-depth"></dd>
-          <dt>Displacement</dt><dd id="d-tons"></dd>
-        </dl>
-      </div>
-      <div class="card" id="record">
+      
+      </section>
+      <section class="mscreen" id="ms-record">
         <h2>Service record</h2>
         <div class="rank"><span class="rank-name" id="rank-name">Ensign</span><span class="rank-sub" id="rank-sub"></span></div>
         <div class="rank-bar" aria-hidden="true"><i id="rank-bar"></i></div>
@@ -490,10 +610,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           <button class="small" id="jonesy-btn" hidden aria-pressed="false">Ears on watch</button>
         </div>
         <div class="row"><button class="small" id="record-reset">Reset service record</button></div>
-      </div>
-
-      <div class="card">
-        <details class="help">
+      
+      </section>
+      <section class="mscreen" id="ms-help">
+        <details class="help" open>
           <summary>How to play</summary>
           <ul>
             <li><b>Active buoys</b> (amber): drop one on a square and it takes a turn to deploy, then pings every turn for 5 turns. Its ring shows faint until the first ping. If the sub is within 10 nmi (5 squares) of it, you may get a return showing its range as a ring. Big subs echo reliably; small ones often don't.</li>
@@ -521,39 +641,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             <li>When the hunt ends you can watch a replay of the sub's course, your buoys and every contact, turn by turn.</li>
           </ul>
         </details>
-      </div>
-        </div>
-      </div>
-    </section>
-
-    <aside>
-      <div class="live" id="live">
-      <div class="card watch">
-        <h2>Watch</h2>
-        <div class="status">
-          <div><b id="s-turn">0</b><span id="s-turn-l">Turn</span></div>
-          <div><b id="s-pings">0</b><span>Pings</span></div>
-          <div><b id="s-contacts">0</b><span>Contacts</span></div>
-          <div><b id="s-convoy">–</b><span>Ships</span></div>
-          <div><b id="s-last">–</b><span>Last</span></div>
-        </div>
-      </div>
-      <div class="card logcard">
-        <h2>Sonar log</h2>
-        <div class="log-opts">
-          <label><input type="checkbox" id="opt-auto"> Play contacts as they come in</label>
-          <label><input type="checkbox" id="opt-desc"> Describe sounds in text</label>
-        </div>
-        <ul class="log" id="log"></ul>
-      </div>
-      <div class="card wfcard">
-        <h2>Sonar waterfall</h2>
-        <div class="wf-tabs" id="wf-tabs" role="group" aria-label="Choose a passive buoy"></div>
-        <div class="wf-wrap"><canvas id="wf" aria-label="Sonar waterfall: bearing across, time going down, newest at the top. Click a trace to plot that bearing on the map."></canvas></div>
-        <div class="wf-row"><div class="wf-read" id="wf-read">Bearing across, newest at the top. Click a trace to plot it.</div><button class="small" id="wf-listen" title="Hear everything this buoy picked up last turn">Listen</button></div>
-      </div>
-      </div>
-    </aside>
+      
+      </section>
+    </div>
   </div>
 </div>
 
@@ -1363,6 +1453,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       }
       li.append(t, m); ul.append(li);
     });
+    ul.scrollTop = 0;
     // tell screen readers only what is new since the last render, not the whole log again
     // the log is newest-first and capped, so count how many entries were added since the last render
     if (S.srTot == null) S.srTot = 0;
@@ -2818,7 +2909,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     return pl === 'ship' ? N.ship.cls : pl === 'sub' ? `${N.sub.cls} ${N.sub.nuclear ? 'nuclear submarine' : ww2() ? 'fleet submarine' : 'diesel-electric submarine'}` : pl === 'classic' ? 'Task force commander' : '';
   }
   function renderCmd() {
-    $('#cmd-chip').textContent = navyId && platform ? `${navy().name} vs ${realEnemy() ? NAV()[realEnemy()].name : (ww2() ? 'enemy U-boats' : 'a fictional opposing force')} · ${platformUnit(platform)}` : '';
+    const full = navyId && platform ? `${navy().name} vs ${realEnemy() ? NAV()[realEnemy()].name : (ww2() ? 'enemy U-boats' : 'a fictional opposing force')} · ${platformUnit(platform)}` : '';
+    $('#mn-command-sub').textContent = full || 'Navy, era, platform';
+    if (S) updateChips();
   }
   function openStart(step) {
     const g = $('#navy-grid'); g.innerHTML = '';
@@ -3254,6 +3347,101 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     }
     el.innerHTML = html; el.hidden = false;
   }
+
+  // ---------- app shell: dock tabs, the menu, and the status chips in the bar ----------
+  const DOCK = ['log', 'boat', 'sonar', 'target'];
+  let dockTab = 'log';
+  function setTab(t) {
+    if (!DOCK.includes(t)) return;
+    dockTab = t;
+    DOCK.forEach(k => {
+      $('#tab-' + k).setAttribute('aria-selected', String(k === t));
+      const p = $('#pane-' + k); p.hidden = k !== t; p.classList.toggle('on', k === t);
+    });
+    if (t === 'sonar') drawWF();
+  }
+  DOCK.forEach(k => $('#tab-' + k).addEventListener('click', () => setTab(k)));
+  $('#dock-tabs').addEventListener('keydown', e => {
+    const i = DOCK.indexOf(dockTab);
+    if (e.key === 'ArrowRight') { e.preventDefault(); const n = DOCK[(i + 1) % DOCK.length]; setTab(n); $('#tab-' + n).focus(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); const n = DOCK[(i + DOCK.length - 1) % DOCK.length]; setTab(n); $('#tab-' + n).focus(); }
+  });
+
+  const MSCREENS = { hunt: 'ms-hunt', record: 'ms-record', help: 'ms-help' };
+  let menuReturn = null;
+  function showScreen(k) {
+    Object.entries(MSCREENS).forEach(([key, id]) => $('#' + id).classList.toggle('on', key === k));
+    ['hunt', 'command', 'record', 'help'].forEach(key => { const b = $('#mn-' + key); if (b) b.setAttribute('aria-pressed', String(key === k)); });
+    $('#menu-body-scroll') && ($('#menu-body-scroll').scrollTop = 0);
+  }
+  function openMenu(screen) {
+    menuReturn = document.activeElement;
+    $('#menu').hidden = false;
+    $('#menu-btn').setAttribute('aria-expanded', 'true');
+    showScreen(screen || 'hunt');
+    renderRecord();
+    $('#mn-resume').focus({ preventScroll: true });
+  }
+  function closeMenu() {
+    if ($('#menu').hidden) return;
+    $('#menu').hidden = true;
+    $('#menu-btn').setAttribute('aria-expanded', 'false');
+    if (menuReturn && menuReturn.focus) menuReturn.focus({ preventScroll: true }); else $('#menu-btn').focus({ preventScroll: true });
+    menuReturn = null;
+  }
+  $('#menu-btn').addEventListener('click', () => $('#menu').hidden ? openMenu() : closeMenu());
+  $('#menu-close').addEventListener('click', closeMenu);
+  $('#mn-close-b').addEventListener('click', closeMenu);
+  $('#mn-resume').addEventListener('click', closeMenu);
+  $('#mn-hunt').addEventListener('click', () => showScreen('hunt'));
+  $('#mn-record').addEventListener('click', () => { showScreen('record'); renderRecord(); });
+  $('#mn-help').addEventListener('click', () => showScreen('help'));
+  $('#mn-command').addEventListener('click', () => { closeMenu(); openStart(navyId ? (enemyId ? 'platform' : 'enemy') : 'navy'); });
+  $('#menu').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...$('#menu').querySelectorAll('button, select, input, summary, [href], [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  // starting a mission from the menu drops you straight back on the table
+  ['#go', '#camp-go', '#again', '#watch'].forEach(sel => { const b = $(sel); if (b) b.addEventListener('click', () => closeMenu()); });
+
+  // the bar carries what you must see every turn; the rest lives in the Boat tab
+  function updateChips() {
+    if (!S) return;
+    const MT = MTYPES[S.mtype];
+    $('#app-mission').textContent = S.camp != null && camp ? `${CM().name} · ${CM().missions[S.camp].name}` : (MT ? MT.name : '');
+    $('#chip-cmd').textContent = `${S.own ? S.own.short : PLATFORMS[platform || 'classic'].name} · ${DIFFS[S.diff] ? DIFFS[S.diff].label : ''}`;
+    $('#chip-turn').textContent = S.limit ? `T${S.turn} · ${Math.max(0, S.limit - S.turn)} left` : 'T' + S.turn;
+    const tod = $('#chip-tod');
+    if (ww2() && S.turn != null) {
+      const phase = (S.turn + (S.todOffset || 0)) % DAYN.cycle, nite = phase < DAYN.night;
+      tod.hidden = false; tod.textContent = `${nite ? 'NIGHT' : 'DAY'} · ${nite ? DAYN.night - phase : DAYN.cycle - phase}`;
+    } else tod.hidden = true;
+    const ships = $('#chip-ships');
+    if (S.ships.length) { ships.hidden = false; ships.textContent = `${S.ships.filter(x => x.st !== 'sunk').length}/${S.ships.length} ships`; }
+    else ships.hidden = true;
+    const pw = $('#chip-power');
+    if (S.ssk && S.own) {
+      const b = Math.round(S.ownBatt);
+      pw.hidden = false; pw.textContent = `⚡ ${b}%`;
+      pw.className = 'chip ' + (b <= OWN_BATT.low ? 'red' : b <= OWN_BATT.low * 2 ? 'amb' : '');
+    } else if (S.heli && S.own) {
+      pw.hidden = false; pw.textContent = `⛽ ${S.fuel}`;
+      pw.className = 'chip ' + (S.fuel <= 3 ? 'red' : S.fuel <= 6 ? 'amb' : '');
+    } else pw.hidden = true;
+    // Stores: whatever this platform actually carries
+    const st = [];
+    if (S.hk || S.heli || S.air) st.push([S.own && S.own.prof.torpName ? S.own.prof.torpName : 'Torpedoes', S.ownTorps + (S.mag ? ' (+' + S.mag + ')' : '')]);
+    if (S.ship) { if (S.ownTorps) st.push([S.own.prof.torpName, S.ownTorps]); if (S.standoff) st.push([S.own.prof.standoffName, S.standoff]); if (S.charges) st.push([S.own.prof.rocketName || 'Charges', S.charges]); }
+    if (!S.unit) st.push([S.tid === 'october' ? 'Hails' : 'Depth charges', S.charges]);
+    if (!S.unit || S.air) st.push(['Active buoys', S.activeLeft]);
+    if (!S.unit || S.air || S.heli) st.push(['Passive buoys', S.buoysLeft]);
+    $('#stores').innerHTML = st.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
+  }
   function updateUI() {
     const T = S.T, hid = S.hidden && !S.over;
     $('#d-name').textContent = hid ? 'Unknown contact' : T.name;
@@ -3280,23 +3468,19 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (S.heli) { $('#ping-label').textContent = S.own.dipped ? 'Ping' : 'Dip'; $('#m-ping').title = S.own.dipped ? 'Ping the dipping sonar' : 'Lower the dipping sonar and listen'; }
     if (S.air) $('#m-ping').title = 'Drop an active sonobuoy';
     renderLog();
-    drawWF();
+    if (dockTab === 'sonar') drawWF(); else wfTabs();
     updateGauges();
+    updateChips();
+    $('#depth-hint').innerHTML = depthHint(mode);
   }
   function setDepth(deep) {
     buoyDeep = deep;
     $('#dep-shallow').setAttribute('aria-pressed', String(!deep));
     $('#dep-deep').setAttribute('aria-pressed', String(deep));
   }
-  function setMode(m) {
-    mode = m;
-    ['ping', 'buoy', 'charge', 'plot', 'vector', 'torp', 'standoff'].forEach(k => $('#m-' + k).setAttribute('aria-pressed', String(k === m)));
-    $('#spdseg').hidden = m !== 'vector' || !!(S && (S.heli || S.air));
-    $('#plotbar').hidden = m !== 'plot';
-    cv.classList.toggle('plotting', m === 'plot'); if (m !== 'plot') plotStart = null; else $('#plot-hint').innerHTML = PLOT_HINTS[plotTool];
-    $('#depthbar').hidden = !(m === 'ping' || m === 'buoy' || m === 'charge' || m === 'vector' || m === 'torp' || m === 'standoff') || (m === 'standoff' && isHedgehog());
-    $('#spd-quiet').textContent = S && S.ship ? 'Slow' : 'Quiet'; $('#spd-flank').textContent = S && S.ship ? 'Fast' : 'Flank';
-    $('#depth-hint').innerHTML = S && S.air && m === 'vector'
+  // the hint under the tools, kept as a function so live numbers (battery, fuel) can be refreshed each turn
+  function depthHint(m) {
+    return S && S.air && m === 'vector'
       ? `<b>Fly ${S.own.short}</b>: click to range there (${AIR_W.fly * NM} nmi a turn, over islands and all).${S.own.prof.mad ? ` Fly straight over a submerged boat and the MAD boom paints an exact, silent datum.` : ` Hunt by acoustics: your active sonobuoys reach further than most.`}`
       : S && S.air && m === 'ping'
       ? `<b>Active sonobuoy</b> (key 1): click open water within ${AIR_W.dropR * NM} nmi of the aircraft. It deploys, then pings for ${ACTIVE_LIFE} turns; the sub hears it. Set it above or below the layer.`
@@ -3328,7 +3512,17 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       ? `<b>Torpedo</b>: click an aim point within ${FT_RANGE * NM} nmi. It runs out, switches on there, then searches ahead and homes on anything within ${FT_ACQ * NM} nmi; it acquires best at the depth you set.`
       : m === 'charge'
       ? '<b>Charge depth</b> (key D): only a charge on the sub’s side of the layer can sink it. Active returns tell you which side it is on.'
-      : '<b>Buoy depth</b> (key D): a buoy hears and pings best on its own side of the thermal layer. Deep buoys hear less of the convoy.';
+      : '<b>Buoy depth</b> (key D): a buoy hears and pings best on its own side of the thermal layer. Deep buoys hear less of the convoy.';;
+  }
+  function setMode(m) {
+    mode = m;
+    ['ping', 'buoy', 'charge', 'plot', 'vector', 'torp', 'standoff'].forEach(k => $('#m-' + k).setAttribute('aria-pressed', String(k === m)));
+    $('#spdseg').hidden = m !== 'vector' || !!(S && (S.heli || S.air));
+    $('#plotbar').hidden = m !== 'plot';
+    cv.classList.toggle('plotting', m === 'plot'); if (m !== 'plot') plotStart = null; else $('#plot-hint').innerHTML = PLOT_HINTS[plotTool];
+    $('#depthbar').hidden = !(m === 'ping' || m === 'buoy' || m === 'charge' || m === 'vector' || m === 'torp' || m === 'standoff') || (m === 'standoff' && isHedgehog());
+    $('#spd-quiet').textContent = S && S.ship ? 'Slow' : 'Quiet'; $('#spd-flank').textContent = S && S.ship ? 'Fast' : 'Flank';
+    $('#depth-hint').innerHTML = depthHint(m);
     cv.style.touchAction = m === 'plot' ? 'none' : 'manipulation';
     render();
   }
@@ -4285,8 +4479,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     else if (e.key === 'w' || e.key === 'W' || e.key === ' ') { if (e.key === ' ') e.preventDefault(); act('wait'); }
   });
 
-  $('#cmd-change').addEventListener('click', () => openStart(navyId ? (enemyId ? 'platform' : 'enemy') : 'navy'));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#start').hidden && navyId && enemyId && platform) { $('#start').hidden = true; $('#cmd-change').focus(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#start').hidden && navyId && enemyId && platform) { $('#start').hidden = true; $('#menu-btn').focus(); } });
   setTheme(store('subhunt.theme') || '', false);
   readColors();
   renderRecord();

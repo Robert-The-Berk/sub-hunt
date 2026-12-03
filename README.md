@@ -101,12 +101,23 @@ Note: the P-8A Poseidon really has no magnetic boom and relies on multistatic ac
 ## Play online
 Once GitHub Pages is switched on for this repository, the game is at **https://robert-the-berk.github.io/sub-hunt/**. To switch it on: on GitHub open the repository's **Settings → Pages**, set *Source* to **Deploy from a branch**, pick **main** and **/ (root)**, and save. The site updates on every push to `main`. (On a free GitHub account the repository has to be public for Pages.)
 
-## Gauges and layout
-The live information sits beside the plot, so it all stays on screen: the **Watch** counters, the **Sonar log** and the **Sonar waterfall**. Mission, the target dossier and your service record are underneath. On a phone the log comes straight after the map.
+## The screen
+A bar across the top carries what you need every turn: the menu, the mission, your platform and difficulty, the turn, the day/night clock in WWII, your battery or fuel, and ships left. Under it the plotting table takes the room it needs and never scrolls during a hunt.
 
-Two gauges appear above the tool buttons when they matter:
-- **Battery** (submarine commanders with a diesel boat, including every WWII boat): the charge, a marker at the **snorkel line** (25%), how many turns you have at your current speed (and at Flank), what is happening right now, and a warning that turns amber then red and pulses. To recharge set Shallow and Quiet. The percentage also sits on your boat's label on the map.
-- **Fuel** (helicopter): turns of fuel left, the **bingo** mark, how far the ship is and how many turns it takes to fly home, and the margin you will have when you arrive. It goes red when the margin hits zero.
+Beside the table is a dock of four tabs:
+
+| Tab | What's in it |
+| --- | --- |
+| **Log** | The sonar log, newest first, with the two listening options. |
+| **Boat** | Your battery or fuel gauge, the watch counters, and what you have left to drop or fire. |
+| **Sonar** | The waterfall for the selected passive buoy. |
+| **Target** | The dossier for whatever you are hunting. |
+
+Everything you don't need mid-hunt is behind the **☰ menu**: starting a hunt or campaign, changing navy and platform, your service record, and this whole rulebook. Esc closes it. On a phone the dock drops below the table, so the order is table, tools, then tabs.
+
+Two gauges appear in the **Boat** tab when they matter:
+- **Battery** (submarine commanders with a diesel boat, including every WWII boat): the charge, a marker at the **snorkel line** (25%), how many turns you have at your current speed (and at Flank), what is happening right now, and a warning that turns amber then red and pulses. To recharge set Shallow and Quiet. The percentage also sits on your boat's label on the map and in the top bar.
+- **Fuel** (helicopter): turns of fuel left, the **bingo** mark, how far the ship is and how many turns it takes to fly home, and the margin you will have when you arrive. It goes red when the margin hits zero. Turns left also sit in the top bar.
 
 ## Sensors
 - **Active buoys** (6): drop one and it takes a turn to deploy, then pings every turn for 5 turns. A ping returns a range ring only if the sub is within 10 nmi, and only as often as the sub's size allows.
