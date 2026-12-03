@@ -378,7 +378,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <button class="tool ping" id="m-ping" aria-pressed="true" title="One ping, for range."><span class="k">1</span><span id="ping-label">Active buoy</span> <span class="n" id="n-ping">6</span></button>
         <button class="tool buoy" id="m-buoy" aria-pressed="false"><span class="k">2</span>Passive buoy <span class="n" id="n-buoy">8</span></button>
         <button class="tool charge" id="m-charge" aria-pressed="false"><span class="k">3</span><span id="charge-label">Depth charge</span> <span class="n" id="n-charge">6</span></button>
-        <button class="tool vector" id="m-vector" aria-pressed="false" hidden><span class="k">3</span>Vector</button>
+        <button class="tool vector" id="m-vector" aria-pressed="false" hidden title="Set a course: click where you want to go. Free, takes no turn."><span class="k">3</span>Set course</button>
         <button class="tool plot" id="m-plot" aria-pressed="false" title="Plot your own marks. Free, takes no turn."><span class="k">4</span>Plot</button>
         <button class="tool torp" id="m-torp" aria-pressed="false" hidden><span class="k">5</span>Torpedo <span class="n" id="n-torp">4</span></button>
         <button class="tool torp" id="m-standoff" aria-pressed="false" hidden><span class="k">6</span><span id="standoff-label">Stand-off</span> <span class="n" id="n-standoff">4</span></button>
@@ -435,7 +435,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             <option value="convoy">Convoy escort: protect the ships</option>
             <option value="barrier">Barrier patrol: stop it crossing east</option>
             <option value="strike">Time strike: sink it within 30 turns</option>
-            <option value="hk">Hunter-killer: vector your sub to torpedo it</option>
+            <option value="hk">Hunter-killer: steer your sub in to torpedo it</option>
           </select>
           <div class="row">
             <select id="mission" aria-label="Choose a target"></select>
@@ -479,6 +479,49 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           <dt>Displacement</dt><dd id="d-tons"></dd>
         </dl>
       </div>
+      <div class="card" id="record">
+        <h2>Service record</h2>
+        <div class="rank"><span class="rank-name" id="rank-name">Ensign</span><span class="rank-sub" id="rank-sub"></span></div>
+        <div class="rank-bar" aria-hidden="true"><i id="rank-bar"></i></div>
+        <div class="tonnage" id="tonnage"></div>
+        <details class="medals"><summary id="medal-sum">Medals</summary><div class="medal-grid" id="medal-grid"></div></details>
+        <div class="unlocks">
+          <label>Table lighting <select id="theme" aria-label="Table lighting"></select></label>
+          <button class="small" id="jonesy-btn" hidden aria-pressed="false">Ears on watch</button>
+        </div>
+        <div class="row"><button class="small" id="record-reset">Reset service record</button></div>
+      </div>
+
+      <div class="card">
+        <details class="help">
+          <summary>How to play</summary>
+          <ul>
+            <li><b>Active buoys</b> (amber): drop one on a square and it takes a turn to deploy, then pings every turn for 5 turns. Its ring shows faint until the first ping. If the sub is within 10 nmi (5 squares) of it, you may get a return showing its range as a ring. Big subs echo reliably; small ones often don't.</li>
+            <li><b>The sub hears pings much further away</b> than you can hear echoes: out to 24 nmi (12 squares, the faint outer ring when you aim). When it hears one it speeds up and steers to stay out of that buoy's range, so drop them where it has to go, not where it is.</li>
+            <li><b>No return</b> doesn't prove the sub isn't there. A small sub can sit inside the circle and still not echo.</li>
+            <li><b>Sonobuoys</b> (teal) listen silently every turn up to 16 nmi away and report a bearing, not a range. Fast subs are loud; slow ones are hard to hear.</li>
+            <li><b>The sub is smart</b>: it hears a buoy splash within about 8 nmi (less if it is deep), remembers where it went in and steers around it, so drop buoys well ahead of it or off its track. It weaves toward the escape line, changes its escape point, and comes at the convoy from a flank. When spooked, quiet boats usually go silent and creep off; loud ones sprint in short bursts.</li>
+            <li><b>Thermal layer</b>: the ocean has a layer that bends sound. Each buoy is set shallow or deep (key D). Across the layer, passive buoys hear only about a third as well, and active pings reach only 6 nmi with a weaker echo. Every active return reports whether the contact is above or below the layer. The sub picks a side and may slip across the layer when it is pinged, and a nearby buoy may hear its hull pop as it changes depth. Shallow buoys hear the convoy loudly; deep ones much less.</li>
+            <li><b>Listen</b>: the log doesn't tell you what a passive contact is. Press ▶ on a contact, or <b>Listen</b> under the waterfall, and use your ears. A submarine's screws thump in a steady rhythm with a machinery hum (faster boat, faster beat); a merchant ship churns slower and deeper; a decoy is a flat hiss with no rhythm; whales moan and sweep; a sperm whale clicks slowly; dolphins whistle and buzz; shrimp crackle. Weak contacts sit low in the sea noise. If you play without sound, switch on <i>Describe sounds in text</i>.</li>
+            <li><b>Mission types</b>: <i>Convoy escort</i> protects the convoy while the sub runs west. <i>Barrier patrol</i> has no convoy: the sub starts in the west and tries to cross the barrier line on the east edge. <i>Time strike</i> has no convoy and a turn limit: sink the sub before the clock runs out (turns left show in the Watch panel and count toward your score).</li>
+            <li><b>Surface ship</b> platform: you command your navy's frigate or destroyer (teal). <i>Steer</i> (key 3) sets a course at Slow or Fast; orders are free. You hear through the <b>hull sonar</b> (short range, shallow) and, if fitted, a <b>towed array</b> streamed deep astern (long range, but nearly deaf at Fast); each has its own waterfall tab. <i>Ping</i> (key 1) uses the hull sonar, or the variable-depth sonar if your ship has one and you set Deep. Weapons: <i>Torpedo</i> (key 5) within 8 nmi of the ship, a stand-off rocket-torpedo (key 6) out to 20 nmi if your ship carries one, and close-in ASW rockets (key 2) for Russian and Chinese ships. You see the surface picture, but the sub hears you, especially at Fast, and may torpedo you; your ship streams a torpedo decoy twice.</li>
+            <li><b>Hunter-killer</b> (Submarine platform): you are dived in your navy's attack submarine (teal), so there is no surface picture: neutral ships, sea life, the enemy sub and <b>two enemy warships hunting you</b> are all just sounds until the hunt ends. Plot bearings as you move to work out where things are. <i>Ping</i> (key 1, as often as you like) gives range and depth, but everyone hears it, and the hunters come for you. The hunters (H1, a frigate escorting the sub: fast bright screws and a turbine whine; H2, a corvette sweeping between you: a buzzing diesel beat) listen for your boat on passive sonar every turn and ping every few turns. They are unknown contacts until one goes active: then your boat designates it, labels its contacts and draws its bearings in red. If one hears or pings you it speeds up and comes for you, pinging every turn, and depth-charges your boat if it gets over her. Stay deep and quiet; Flank speed, pings and torpedo launches give you away. Torpedoes home on whatever they find first: the sub wins the mission, a hunter is a bonus, a neutral is a diplomatic incident. Set them deep to ignore surface ships. <i>Set course</i> (key 3) steers her to the chosen spot at the chosen depth and Quiet or Flank speed; orders are free and she moves each turn. Her towed sonar has its own waterfall tab ("SSN" for nuclear boats, "SSK" for diesel-electric) on the waterfall, and it goes half-deaf at Flank. <i>Fire torpedo</i> (key 5) aims at a point within 28 nmi: the torpedo runs out, switches on there and homes on anything within 5 nmi ahead, best at the depth you set; decoys can seduce it. The enemy can hear your boat (much more at Flank), evades when it does, and may shoot back if you are close: noisemakers and Flank speed help you dodge. You lose if your boat is sunk or you run out of torpedoes.</li>
+            <li><b>Neutral ships</b> (grey outlined hulls): fishing trawlers wander and stop to fish, and neutral freighters cross the area. They are loud, so buoys log them as contacts, and a trawler's diesel beats close to a slow sub's screws: listen for its rattle, wandering tempo and winch clanks. The sub hides under them, where their noise masks it. A charge that catches a neutral is a diplomatic incident (−600 points); a second gets you relieved of command. The aiming box turns amber when a neutral is inside it.</li>
+            <li><b>Sea life</b>: whales, dolphins and snapping shrimp make noise too. Each sounds different in the log and looks different on the waterfall: whale song comes and goes in broad bands, dolphins flicker and move fast, shrimp crackle steadily near rocks, and a sperm whale clicks in a broken line. Whales can even return an echo. With Ears on watch, they name them.</li>
+            <li><b>Decoys</b>: when a ping catches it or a charge lands close, the sub may drop a noisemaker and creep away deep and slow. A decoy echoes like a hull, but passive buoys hear broadband noise with no blade rate, its waterfall trace is broad and smeared, and it barely moves. A short mechanical transient on a buoy can mean one was just launched.</li>
+            <li><b>Sonar waterfall</b>: shows what one passive buoy hears, bearing across and time going down. A steady line is something making noise. It shows the sub even when it is too faint for a logged contact, so look for a weak line that keeps the same bearing turn after turn. Small marks at the top show where the friendly ships are. Click a line to plot that bearing on the map.</li>
+            <li><b>Depth charges</b> (red): click a square to start an <b>attack run</b>. A close-up window opens with your attack sonar sweeping the area in real time; if it picks the sub up, its blip moves along the track it is really taking. Click exactly where the sub <i>will be</i> when the charge goes off (it sinks while the sub finishes its move). Echoes from one contact are joined into a dotted track with an arrow, so aim a little ahead of the newest echo. <b>Stand down</b> (or Esc) closes the window and keeps the charge, but the turn still passes and the sub may hear your attack sonar. The charge kills within about 2 nmi of your aim, and every attack is rated: Bullseye, Excellent, Good, Close or Wide. The killing shot's rating earns bonus points. Decoys and whales can show as blips too.  Each is set shallow or deep (key D): only a charge on the sub's side of the layer can sink it. Active returns report which side the contact is on; a charge in the right place at the wrong depth tells you. You can't drop one on top of a friendly ship.</li>
+            <li><b>The convoy</b> (white hulls) sails east along the dashed route. The sub will close to within 8 nmi and fire torpedoes. A launch is loud: the targeted ship reports a red bearing and you can see the torpedo run, so you get one turn to answer. A sub that has just been pinged or charged is more cautious about firing.</li>
+            <li>You lose if every ship is sunk, if you run out of charges, or if the sub reaches the escape line on the west edge.</li>
+            <li><b>Plot pencil</b> (key 4): mark where you think the sub is and draw its likely course. It's free and doesn't use a turn. Guess marks show the turn you made them, so a row of them traces a course.</li>
+            <li>Every action takes one turn. After each turn the sub moves.</li>
+            <li><b>Debrief</b>: each hunt is scored for sinking the sub, ships saved, speed and gear left over, with bonuses for using few active buoys and for not wasting charges on decoys. Up to 3 stars, and your best score for each target is saved.</li>
+            <li><b>Campaigns</b>: <i>Fleet ASW</i> (Task force platform) and <i>Silent Service</i> (Submarine platform). Fleet ASW is five missions drawing from one supply pool. Gear you don't use goes back in the pool, and each win adds a small resupply. You can retry a failed mission, but the gear you spent is gone. Run out of depth charges and the campaign is over. Silent Service (Submarine platform) is four hunter-killer missions in your navy's submarine against a growing screen of hunters (one corvette, then a frigate, then both, then a frigate and two corvettes), drawing torpedoes from a pool of 12; run out of torpedoes and it is over.</li>
+            <li><b>Service record</b>: earn medals for how you win, how you protect the convoy and how well you know the sea. Medals promote you, and promotions unlock new lighting for the plotting table. Some medals are secret.</li>
+            <li>When the hunt ends you can watch a replay of the sub's course, your buoys and every contact, turn by turn.</li>
+          </ul>
+        </details>
+      </div>
         </div>
       </div>
     </section>
@@ -509,49 +552,6 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <div class="wf-wrap"><canvas id="wf" aria-label="Sonar waterfall: bearing across, time going down, newest at the top. Click a trace to plot that bearing on the map."></canvas></div>
         <div class="wf-row"><div class="wf-read" id="wf-read">Bearing across, newest at the top. Click a trace to plot it.</div><button class="small" id="wf-listen" title="Hear everything this buoy picked up last turn">Listen</button></div>
       </div>
-      </div>
-      <div class="card" id="record">
-        <h2>Service record</h2>
-        <div class="rank"><span class="rank-name" id="rank-name">Ensign</span><span class="rank-sub" id="rank-sub"></span></div>
-        <div class="rank-bar" aria-hidden="true"><i id="rank-bar"></i></div>
-        <div class="tonnage" id="tonnage"></div>
-        <details class="medals"><summary id="medal-sum">Medals</summary><div class="medal-grid" id="medal-grid"></div></details>
-        <div class="unlocks">
-          <label>Table lighting <select id="theme" aria-label="Table lighting"></select></label>
-          <button class="small" id="jonesy-btn" hidden aria-pressed="false">Ears on watch</button>
-        </div>
-        <div class="row"><button class="small" id="record-reset">Reset service record</button></div>
-      </div>
-
-      <div class="card">
-        <details class="help">
-          <summary>How to play</summary>
-          <ul>
-            <li><b>Active buoys</b> (amber): drop one on a square and it takes a turn to deploy, then pings every turn for 5 turns. Its ring shows faint until the first ping. If the sub is within 10 nmi (5 squares) of it, you may get a return showing its range as a ring. Big subs echo reliably; small ones often don't.</li>
-            <li><b>The sub hears pings much further away</b> than you can hear echoes: out to 24 nmi (12 squares, the faint outer ring when you aim). When it hears one it speeds up and steers to stay out of that buoy's range, so drop them where it has to go, not where it is.</li>
-            <li><b>No return</b> doesn't prove the sub isn't there. A small sub can sit inside the circle and still not echo.</li>
-            <li><b>Sonobuoys</b> (teal) listen silently every turn up to 16 nmi away and report a bearing, not a range. Fast subs are loud; slow ones are hard to hear.</li>
-            <li><b>The sub is smart</b>: it hears a buoy splash within about 8 nmi (less if it is deep), remembers where it went in and steers around it, so drop buoys well ahead of it or off its track. It weaves toward the escape line, changes its escape point, and comes at the convoy from a flank. When spooked, quiet boats usually go silent and creep off; loud ones sprint in short bursts.</li>
-            <li><b>Thermal layer</b>: the ocean has a layer that bends sound. Each buoy is set shallow or deep (key D). Across the layer, passive buoys hear only about a third as well, and active pings reach only 6 nmi with a weaker echo. Every active return reports whether the contact is above or below the layer. The sub picks a side and may slip across the layer when it is pinged, and a nearby buoy may hear its hull pop as it changes depth. Shallow buoys hear the convoy loudly; deep ones much less.</li>
-            <li><b>Listen</b>: the log doesn't tell you what a passive contact is. Press ▶ on a contact, or <b>Listen</b> under the waterfall, and use your ears. A submarine's screws thump in a steady rhythm with a machinery hum (faster boat, faster beat); a merchant ship churns slower and deeper; a decoy is a flat hiss with no rhythm; whales moan and sweep; a sperm whale clicks slowly; dolphins whistle and buzz; shrimp crackle. Weak contacts sit low in the sea noise. If you play without sound, switch on <i>Describe sounds in text</i>.</li>
-            <li><b>Mission types</b>: <i>Convoy escort</i> protects the convoy while the sub runs west. <i>Barrier patrol</i> has no convoy: the sub starts in the west and tries to cross the barrier line on the east edge. <i>Time strike</i> has no convoy and a turn limit: sink the sub before the clock runs out (turns left show in the Watch panel and count toward your score).</li>
-            <li><b>Surface ship</b> platform: you command your navy's frigate or destroyer (teal). <i>Steer</i> (key 3) sets a course at Slow or Fast; orders are free. You hear through the <b>hull sonar</b> (short range, shallow) and, if fitted, a <b>towed array</b> streamed deep astern (long range, but nearly deaf at Fast); each has its own waterfall tab. <i>Ping</i> (key 1) uses the hull sonar, or the variable-depth sonar if your ship has one and you set Deep. Weapons: <i>Torpedo</i> (key 5) within 8 nmi of the ship, a stand-off rocket-torpedo (key 6) out to 20 nmi if your ship carries one, and close-in ASW rockets (key 2) for Russian and Chinese ships. You see the surface picture, but the sub hears you, especially at Fast, and may torpedo you; your ship streams a torpedo decoy twice.</li>
-            <li><b>Hunter-killer</b> (Submarine platform): you are dived in your navy's attack submarine (teal), so there is no surface picture: neutral ships, sea life, the enemy sub and <b>two enemy warships hunting you</b> are all just sounds until the hunt ends. Plot bearings as you move to work out where things are. <i>Ping</i> (key 1, as often as you like) gives range and depth, but everyone hears it, and the hunters come for you. The hunters (H1, a frigate escorting the sub: fast bright screws and a turbine whine; H2, a corvette sweeping between you: a buzzing diesel beat) listen for your boat on passive sonar every turn and ping every few turns. They are unknown contacts until one goes active: then your boat designates it, labels its contacts and draws its bearings in red. If one hears or pings you it speeds up and comes for you, pinging every turn, and depth-charges your boat if it gets over her. Stay deep and quiet; Flank speed, pings and torpedo launches give you away. Torpedoes home on whatever they find first: the sub wins the mission, a hunter is a bonus, a neutral is a diplomatic incident. Set them deep to ignore surface ships. <i>Vector sub</i> (key 3) sets a waypoint at the chosen depth and Quiet or Flank speed; orders are free and she moves each turn. Her towed sonar has its own waterfall tab ("SSN" for nuclear boats, "SSK" for diesel-electric) on the waterfall, and it goes half-deaf at Flank. <i>Fire torpedo</i> (key 5) aims at a point within 28 nmi: the torpedo runs out, switches on there and homes on anything within 5 nmi ahead, best at the depth you set; decoys can seduce it. The enemy can hear your boat (much more at Flank), evades when it does, and may shoot back if you are close: noisemakers and Flank speed help you dodge. You lose if your boat is sunk or you run out of torpedoes.</li>
-            <li><b>Neutral ships</b> (grey outlined hulls): fishing trawlers wander and stop to fish, and neutral freighters cross the area. They are loud, so buoys log them as contacts, and a trawler's diesel beats close to a slow sub's screws: listen for its rattle, wandering tempo and winch clanks. The sub hides under them, where their noise masks it. A charge that catches a neutral is a diplomatic incident (−600 points); a second gets you relieved of command. The aiming box turns amber when a neutral is inside it.</li>
-            <li><b>Sea life</b>: whales, dolphins and snapping shrimp make noise too. Each sounds different in the log and looks different on the waterfall: whale song comes and goes in broad bands, dolphins flicker and move fast, shrimp crackle steadily near rocks, and a sperm whale clicks in a broken line. Whales can even return an echo. With Ears on watch, they name them.</li>
-            <li><b>Decoys</b>: when a ping catches it or a charge lands close, the sub may drop a noisemaker and creep away deep and slow. A decoy echoes like a hull, but passive buoys hear broadband noise with no blade rate, its waterfall trace is broad and smeared, and it barely moves. A short mechanical transient on a buoy can mean one was just launched.</li>
-            <li><b>Sonar waterfall</b>: shows what one passive buoy hears, bearing across and time going down. A steady line is something making noise. It shows the sub even when it is too faint for a logged contact, so look for a weak line that keeps the same bearing turn after turn. Small marks at the top show where the friendly ships are. Click a line to plot that bearing on the map.</li>
-            <li><b>Depth charges</b> (red): click a square to start an <b>attack run</b>. A close-up window opens with your attack sonar sweeping the area in real time; if it picks the sub up, its blip moves along the track it is really taking. Click exactly where the sub <i>will be</i> when the charge goes off (it sinks while the sub finishes its move). Echoes from one contact are joined into a dotted track with an arrow, so aim a little ahead of the newest echo. <b>Stand down</b> (or Esc) closes the window and keeps the charge, but the turn still passes and the sub may hear your attack sonar. The charge kills within about 2 nmi of your aim, and every attack is rated: Bullseye, Excellent, Good, Close or Wide. The killing shot's rating earns bonus points. Decoys and whales can show as blips too.  Each is set shallow or deep (key D): only a charge on the sub's side of the layer can sink it. Active returns report which side the contact is on; a charge in the right place at the wrong depth tells you. You can't drop one on top of a friendly ship.</li>
-            <li><b>The convoy</b> (white hulls) sails east along the dashed route. The sub will close to within 8 nmi and fire torpedoes. A launch is loud: the targeted ship reports a red bearing and you can see the torpedo run, so you get one turn to answer. A sub that has just been pinged or charged is more cautious about firing.</li>
-            <li>You lose if every ship is sunk, if you run out of charges, or if the sub reaches the escape line on the west edge.</li>
-            <li><b>Plot pencil</b> (key 4): mark where you think the sub is and draw its likely course. It's free and doesn't use a turn. Guess marks show the turn you made them, so a row of them traces a course.</li>
-            <li>Every action takes one turn. After each turn the sub moves.</li>
-            <li><b>Debrief</b>: each hunt is scored for sinking the sub, ships saved, speed and gear left over, with bonuses for using few active buoys and for not wasting charges on decoys. Up to 3 stars, and your best score for each target is saved.</li>
-            <li><b>Campaigns</b>: <i>Fleet ASW</i> (Task force platform) and <i>Silent Service</i> (Submarine platform). Fleet ASW is five missions drawing from one supply pool. Gear you don't use goes back in the pool, and each win adds a small resupply. You can retry a failed mission, but the gear you spent is gone. Run out of depth charges and the campaign is over. Silent Service (Submarine platform) is four hunter-killer missions in your navy's submarine against a growing screen of hunters (one corvette, then a frigate, then both, then a frigate and two corvettes), drawing torpedoes from a pool of 12; run out of torpedoes and it is over.</li>
-            <li><b>Service record</b>: earn medals for how you win, how you protect the convoy and how well you know the sea. Medals promote you, and promotions unlock new lighting for the plotting table. Some medals are secret.</li>
-            <li>When the hunt ends you can watch a replay of the sub's course, your buoys and every contact, turn by turn.</li>
-          </ul>
-        </details>
       </div>
     </aside>
   </div>
@@ -1303,13 +1303,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       convoy: 'An enemy submarine is stalking a friendly convoy on its way west to the escape line. Find it, sink it, and keep the convoy afloat.',
       barrier: 'An enemy submarine is trying to slip east through your barrier. Find it and sink it before it crosses the line.',
       strike: 'An enemy submarine is moving to a launch position. You have 30 turns to find it and sink it.',
-      hk: 'Command a friendly attack submarine: vector her into position, get a firing solution and put a torpedo into the enemy.'
+      hk: 'Command a friendly attack submarine: steer her into position, get a firing solution and put a torpedo into the enemy.'
     }[S.mtype] || '';
     $('#m-charge').hidden = !!S.hk || !!S.heli || !!S.air || (S.ship && !S.charges); $('#m-vector').hidden = !S.unit; $('#m-torp').hidden = !S.unit || (S.ship && !S.ownTorps);
     $('#m-standoff').hidden = !(S.ship && S.standoff);
     $('#m-buoy').hidden = !!S.unit && !S.heli && !S.air;
     $('#ping-label').textContent = S.heli ? 'Dip' : S.air ? 'Active buoy' : S.unit ? 'Ping' : 'Active buoy';
-    $('#m-vector').childNodes[1] && ($('#m-vector').lastChild.textContent = (S.heli || S.air) ? 'Fly' : 'Vector');
+    $('#m-vector').childNodes[1] && ($('#m-vector').lastChild.textContent = (S.heli || S.air) ? 'Fly' : 'Set course');
     if (S.ship) { $('#charge-label').textContent = S.own.prof.rocketName || 'Rockets'; $('#standoff-label').textContent = S.own.prof.standoffName || 'Stand-off'; }
     $('#m-charge').querySelector('.k').textContent = S.ship ? '2' : '3';
     if (S.camp != null) {
@@ -3323,7 +3323,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       : S && S.ship && m === 'charge'
       ? `<b>${S.own.prof.rocketName} rockets</b>: close-in only, within ${SHIP_W.rocketR * NM} nmi of the ship. Opens an attack run; set the depth to the sub's.`
       : m === 'vector'
-      ? `<b>Vector ${S.own.name}</b> (free, no turn used): click to set a waypoint at the chosen depth and speed. Quiet is slow and hard to hear; Flank is twice as fast but loud, and deafens its own sonar.${S && S.ssk ? ` Diesel boat: Flank drains the battery (now ${Math.round(S.ownBatt)}%); snorkel shallow and Quiet to recharge.` : ''}`
+      ? `<b>Set ${S.own.name}'s course</b> (free, no turn used): click where you want to go, at the chosen depth and speed. Quiet is slow and hard to hear; Flank is twice as fast but loud, and deafens its own sonar.${S && S.ssk ? ` Diesel boat: Flank drains the battery (now ${Math.round(S.ownBatt)}%); snorkel shallow and Quiet to recharge.` : ''}`
       : m === 'torp'
       ? `<b>Torpedo</b>: click an aim point within ${FT_RANGE * NM} nmi. It runs out, switches on there, then searches ahead and homes on anything within ${FT_ACQ * NM} nmi; it acquires best at the depth you set.`
       : m === 'charge'
