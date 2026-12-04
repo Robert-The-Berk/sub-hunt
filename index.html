@@ -670,6 +670,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 <script>
 (() => {
   const COLS = 40, ROWS = 26, ACTIVE_R = 5, PASSIVE_R = 8, NM = 2, MAX_AGE = 6;
+  // bearings fade slower than other marks: a single reading is rarely enough to localise a contact, so a
+  // few readings from different buoys need to stay on the plot long enough to cross and triangulate.
+  const BRG_MAX_AGE = 12;
+  const markMaxAge = m => (m.k === 'brg' || m.k === 'ret') ? BRG_MAX_AGE : MAX_AGE;
   const BUOYS = 8, ACTIVE_BUOYS = 6, ACTIVE_LIFE = 5, ACTIVE_DELAY = 1, COUNTER_R = 12, CHARGES = 6, ATTACK_R = 4, TORP_SPD = 3, TORP_HIT = 0.7, CONVOY_SPD = 0.8, MOVE_SCALE = 1.5, CONVOY_N = 4, MIN_CS = 15;
   const SHIP_NAMES = ['MV Aurora', 'MV Kestrel', 'SS Halcyon', 'MV Northern Star', 'MV Saltire', 'SS Meridian', 'MV Bluebell', 'MV Cormorant'];
   const LM = 24, TM = 18;
@@ -1562,7 +1566,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
     S.turn++;
     S.marks.forEach(m => m.age++);
-    S.marks = S.marks.filter(m => m.age <= MAX_AGE);
+    S.marks = S.marks.filter(m => m.age <= markMaxAge(m));
 
     if (kind === 'ping' || kind === 'buoy') splash(c);
     if (kind === 'ping') dropActive(c);
@@ -2096,7 +2100,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         const p = Math.min(0.95, L * lf * (maskedBy() ? 0.4 : 1) * (1 - d / PR) * (jonesy ? 1.3 : 1) + (d < 1 ? 0.3 : 0));
         if (rand() < p) {
           const trueAng = Math.atan2(sub.x - b.x, -(sub.y - b.y));
-          const errDeg = (4 + 14 * (1 - p)) * (jonesy ? 0.5 : 1);
+          const errDeg = (3 + 8 * (1 - p)) * (jonesy ? 0.5 : 1);
           const ang = trueAng + gauss() * errDeg * Math.PI / 180;
           addMark({ k: 'brg', x: b.x, y: b.y, ang, err: errDeg * 1.6 * Math.PI / 180 });
           const strength = p > 0.6 ? 'strong' : p > 0.3 ? 'moderate' : 'weak';
@@ -2861,7 +2865,9 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const bestKey = (S.mission === 'random' ? 'random' : S.tid) + (S.mtype !== 'convoy' ? ':' + S.mtype : '');
     const best = loadBest(), prevBest = best[bestKey] || 0;
     const bl = document.createElement('div'); bl.className = 'best';
-    if (S.camp == null) {
+    // best-score tracking only counts a win: a loss that happens to score well (the convoy got lucky, say)
+    // shouldn't set or overwrite the record for a target you never actually caught.
+    if (S.camp == null && result === 'win') {
       if (sc.total > prevBest) { best[bestKey] = sc.total; store('subhunt.best', JSON.stringify(best)); }
       bl.textContent = sc.total > prevBest && prevBest > 0 ? `New best for this target! Previous best ${prevBest.toLocaleString()}.`
         : sc.total > prevBest ? 'First score on record for this target.' : `Best for this target: ${prevBest.toLocaleString()}.`;
@@ -3239,6 +3245,14 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (S.decoysUsed > 0 && S.decoyHits === 0) rows.push(['Not fooled by decoys', 150]);
     }
     if (win && S.killRating && S.killRating[2]) rows.push([`Killing shot: ${S.killRating[1]}`, S.killRating[2]]);
+    // a loss still earns something for having actually pressed the attack home, scaled by how close the
+    // nearest one came — so a tense near-miss reads as a better hunt than one where nothing was ever fired,
+    // instead of both scoring the same as "ships saved" alone.
+    if (!win && S.attacks.length) {
+      const bestAtt = S.attacks.reduce((a, x) => x.d < a.d ? x : a);
+      const closeBonus = Math.max(0, Math.round(300 - bestAtt.d * NM * 40));
+      if (closeBonus > 0) rows.push([`Closest attack: ${bestAtt.r}, ${(bestAtt.d * NM).toFixed(1)} nmi off`, closeBonus]);
+    }
     if (S.neutralHits) rows.push([`Neutral ships hit: ${S.neutralHits}`, -NEUTRAL_HIT * S.neutralHits]);
     const base = Math.max(0, rows.reduce((a, r) => a + r[1], 0));
     const dm = (DIFFS[S.diff] || DIFFS.normal).score;
@@ -3759,7 +3773,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     return Object.assign({}, S, {
       turn: t, replaying: t < S.turn, sub: { x: h.sub[0], y: h.sub[1], deep: h.deep }, ships: h.ships, torps: h.torps, decoys: h.decoys || [], critters: h.critters || [], neutrals: h.neutrals || [], own: h.own || S.own, ftorps: h.ftorps || [], ftended: h.ftended || [], hunters: h.hunters || S.hunters,
       buoys: S.buoys.filter(b => b.born <= t),
-      marks: S.allMarks.filter(m => m.born <= t && t - m.born <= MAX_AGE).map(m => Object.assign({}, m, { age: t - m.born })),
+      marks: S.allMarks.filter(m => m.born <= t && t - m.born <= markMaxAge(m)).map(m => Object.assign({}, m, { age: t - m.born })),
       trail: S.hist.slice(0, t + 1).filter(Boolean).map(x => x.sub),
       plot: S.plot.filter(q => q.t <= t)
     });
@@ -3881,7 +3895,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
     // marks
     S.marks.forEach(m => {
-      const fade = 1 - m.age / (MAX_AGE + 1);
+      const fade = 1 - m.age / (markMaxAge(m) + 1);
       const cx = cxp(m.x), cy = cyp(m.y);
       if (m.k === 'ret') {
         if (m.r === 0) { ctx.fillStyle = rgba(C.amber, 0.5 * fade); ctx.fillRect(px(m.x), py(m.y), cs, cs); }

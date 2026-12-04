@@ -134,6 +134,7 @@ Two gauges appear in the **Boat** tab when they matter:
 - **Depth readout**: every active return says whether the contact is above or below the thermal layer, and the map tags the ring. Passive buoys give bearings only.
 - **Depth charges** (6): aimed in an attack run (below). A charge sinks while the sub makes its move, then goes off. Set it shallow or deep (key D). Only a charge on the sub's side of the layer can sink it. One in the right place at the wrong depth reports a heavy shock and says whether the contact is above or below. Silent Dawn hails ignore depth.
 - **Passive buoys** (8): silent, report a bearing up to 16 nmi. Fast subs are loud; slow subs are quiet.
+- **Bearings and returns stay on the plot** well after other marks fade, so two or three readings from different buoys can still be on the table together to cross and triangulate — don't rush to charge off a single old line.
 
 ## Mission types
 - **Convoy escort**: protect the convoy while the sub runs west for the escape line.
@@ -234,7 +235,7 @@ Every hunt ends with a scored debrief:
 | Silent hunter / Single ping | 200 / 150 |
 | Not fooled by decoys (sub used decoys, you never charged one) | 150 |
 
-A win earns 1 star, 2 stars from 2,000 points and 3 stars from 2,600 (1,250 and 1,500 on missions with no convoy). Your best quick-hunt score for each target is saved.
+A win earns 1 star, 2 stars from 2,000 points and 3 stars from 2,600 (1,250 and 1,500 on missions with no convoy). A loss earns no stars, but if you actually pressed an attack home, the closest one still earns up to 300 points on a sliding scale — a near-miss scores meaningfully better than a hunt where nothing was ever fired, instead of both reading the same as "ships saved" alone. Your best quick-hunt score for each target is saved, but only from a win: a lucky loss never sets or overwrites the record for a target you didn't actually catch.
 
 ## Campaigns
 Pick a campaign in the Campaign panel; each keeps its own progress, saved in the browser and resumed when you come back. Every platform has one, and the classic task-force commander also runs the cross-platform **Grand Campaign**.
