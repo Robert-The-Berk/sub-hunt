@@ -195,6 +195,9 @@ Press **4** or pick **Plot** to mark up the table yourself. It's free and doesn'
 
 **Undo** and **Clear plot** tidy up. Bearings plotted from the waterfall use the same pencil colour, and the replay shows your plot alongside the sub's real track.
 
+## Fast-forward
+Press **F** or **Fast-forward**, next to Wait, to let turns pass on their own until something happens — a contact, a ship hit, bingo fuel, the hunt ending — instead of clicking Wait over and over through a quiet stretch. It plays out exactly the turns it skips, just without making you click through each one; a message says how many passed. It stops the moment anything worth your attention shows up in the log, so you never lose a beat you'd have caught by hand.
+
 ## Replay
 When a hunt ends, **Watch replay** plays it back turn by turn: the sub's course, every buoy drop, ping return, bearing, torpedo and depth charge, with that turn's events underneath. Scrub with the slider or pause. To check a kill against the range it really had, the replay draws each torpedo's whole run, a ring for its **seeker range** where it picked up its target, the last leg it homed in on, and the **blast to scale**, labelled with how far it homed (a heavyweight torpedo's seeker reaches 5 nmi, a lightweight's 3). Depth charges and Hedgehog patterns show their blast radius and how far off the sub was.
 

@@ -445,6 +445,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <button class="tool torp" id="m-standoff" aria-pressed="false" hidden><span class="k">6</span><span id="standoff-label">Stand-off</span> <span class="n" id="n-standoff">4</span></button>
         <span class="spacer"></span>
         <button class="tool" id="wait" title="Wait and listen: let a turn pass with all buoys listening"><span class="k">W</span>Wait</button>
+        <button class="tool" id="ffwd" title="Keep waiting and listening, turn after turn, until something changes"><span class="k">F</span>Fast-forward</button>
       </div>
       <div class="tools" id="tg-units" hidden>
         <div class="seg" role="group" aria-label="Unit">
@@ -653,6 +654,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             <li>You lose if every ship is sunk, if you run out of charges, or if the sub reaches the escape line on the west edge.</li>
             <li><b>Plot pencil</b> (key 4): mark where you think the sub is and draw its likely course. It's free and doesn't use a turn. Guess marks show the turn you made them, so a row of them traces a course.</li>
             <li>Every action takes one turn. After each turn the sub moves.</li>
+            <li><b>Fast-forward</b> (key F): let turns pass on their own until something happens — a contact, a ship hit, bingo fuel, the hunt ending — instead of clicking Wait through a quiet stretch. It plays out the same turns, just without the clicking, and stops the moment anything shows up in the log.</li>
             <li><b>Debrief</b>: each hunt is scored for sinking the sub, ships saved, speed and gear left over, with bonuses for using few active buoys and for not wasting charges on decoys. Up to 3 stars, and your best score for each target is saved.</li>
             <li><b>Campaigns</b>: <i>Fleet ASW</i> (Task force platform) and <i>Silent Service</i> (Submarine platform). Fleet ASW is five missions drawing from one supply pool. Gear you don't use goes back in the pool, and each win adds a small resupply. You can retry a failed mission, but the gear you spent is gone. Run out of depth charges and the campaign is over. Silent Service (Submarine platform) is four hunter-killer missions in your navy's submarine against a growing screen of hunters (one corvette, then a frigate, then both, then a frigate and two corvettes), drawing torpedoes from a pool of 12; run out of torpedoes and it is over.</li>
             <li><b>Service record</b>: earn medals for how you win, how you protect the convoy and how well you know the sea. Medals promote you, and promotions unlock new lighting for the plotting table. Some medals are secret.</li>
@@ -4420,6 +4422,25 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   $('#m-buoy').addEventListener('click', () => setMode('buoy'));
   $('#m-charge').addEventListener('click', () => setMode('charge'));
   $('#wait').addEventListener('click', () => act('wait'));
+  // Fast-forward: repeat Wait on the player's behalf until a turn produces something beyond the routine
+  // "nothing to report" line (a contact, a ship lost, a decoy, bingo fuel, the hunt ending...), or a safety
+  // cap. Long silent stretches were the single biggest drag found in playtesting; this compresses them
+  // without changing what actually happens turn to turn.
+  const FF_ROUTINE = new Set(['Holding position. All buoys listening.', 'Holding course. Sonar listening.']);
+  const FF_MAX_STEPS = 50;
+  function fastForward() {
+    if (!S || S.over || ATK || TG) return;
+    let steps = 0;
+    while (steps < FF_MAX_STEPS) {
+      act('wait');
+      steps++;
+      if (!S || S.over || ATK) break;
+      const added = S.log.filter(e => e.t === S.turn);
+      if (added.length !== 1 || !FF_ROUTINE.has(added[0].text)) break;
+    }
+    if (S && !S.over) flash(steps === 1 ? '1 turn passes.' : `${steps} turns pass.`);
+  }
+  $('#ffwd').addEventListener('click', fastForward);
   $('#new').addEventListener('click', () => newGame());
   $('#mtype').addEventListener('change', () => { setPlayMode('quick'); newGame(); });
   $('#theme').addEventListener('change', e => setTheme(e.target.value));
@@ -4510,6 +4531,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     else if (e.key === '4') setMode('plot');
     else if (e.key === 'd' || e.key === 'D') setDepth(!buoyDeep);
     else if (e.key === 'w' || e.key === 'W' || e.key === ' ') { if (e.key === ' ') e.preventDefault(); act('wait'); }
+    else if (e.key === 'f' || e.key === 'F') fastForward();
   });
 
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#start').hidden && navyId && enemyId && platform) { $('#start').hidden = true; $('#menu-btn').focus(); } });
