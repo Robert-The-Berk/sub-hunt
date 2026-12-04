@@ -446,6 +446,21 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <span class="spacer"></span>
         <button class="tool" id="wait" title="Wait and listen: let a turn pass with all buoys listening"><span class="k">W</span>Wait</button>
       </div>
+      <div class="tools" id="tg-units" hidden>
+        <div class="seg" role="group" aria-label="Unit">
+          <button id="tg-u-ship" aria-pressed="true">Clematis (ship)</button>
+          <button id="tg-u-heli" aria-pressed="false">Wildcat (heli)</button>
+          <button id="tg-u-air" aria-pressed="false">Catalina (aircraft)</button>
+        </div>
+      </div>
+      <div class="tools" id="tg-tools" hidden></div>
+      <div class="tools" id="tg-orders" hidden style="justify-content:space-between">
+        <div class="cmd" id="tg-chips"></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="hint" id="tg-hint" aria-live="polite"></span>
+          <button class="small" id="tg-resolve">Resolve turn</button>
+        </div>
+      </div>
       <div class="depthbar" id="depthbar">
         <div class="seg" role="group" aria-label="Buoy depth">
           <button id="dep-shallow" aria-pressed="true">Shallow</button>
@@ -497,6 +512,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       
         </div>
         <div class="pane" id="pane-boat" role="tabpanel" aria-labelledby="tab-boat" hidden>
+          <div id="boat-native">
           <div class="gauges" id="gauges" hidden></div>
         <h2>Watch</h2>
         <div class="status">
@@ -506,9 +522,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           <div><b id="s-convoy">–</b><span>Ships</span></div>
           <div><b id="s-last">–</b><span>Last</span></div>
         </div>
-      
+
           <h3 class="paneh">Stores</h3>
           <div class="stores" id="stores"></div>
+          </div>
+          <div id="tg-status" hidden></div>
         </div>
         <div class="pane" id="pane-sonar" role="tabpanel" aria-labelledby="tab-sonar" hidden>
         <h2>Sonar waterfall</h2>
@@ -932,7 +950,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     ship: { name: 'Surface ship', note: 'Command a frigate or destroyer: steer it, listen on its hull sonar and towed array, and attack with its weapons. The sub can torpedo you.' },
     sub: { name: 'Submarine', note: 'Hunt by ear in your own attack submarine. No surface picture, enemy warships hunting you.' },
     heli: { name: 'Helicopter', note: 'Fly ASW sorties from a ship: hunt with a dipping sonar and sonobuoys, attack with lightweight torpedoes, and watch your fuel.' },
-    air: { name: 'Patrol aircraft', note: 'Range the whole map fast: seed sonobuoy fields, confirm with MAD or multistatic acoustics, and drop torpedoes. No rearming.' }
+    air: { name: 'Patrol aircraft', note: 'Range the whole map fast: seed sonobuoy fields, confirm with MAD or multistatic acoustics, and drop torpedoes. No rearming.' },
+    group: { name: 'Task group', note: 'Command a frigate, her helicopter and a shore-based patrol aircraft together against one sub. Declare an order for all three, then resolve the turn and watch it play out at once.' }
   };
   let navyId = NAVIES[store('subhunt.navy')] ? store('subhunt.navy') : null;
   let platform = PLATFORMS[store('subhunt.platform')] && !PLATFORMS[store('subhunt.platform')].soon && !(ww2() && store('subhunt.platform') === 'heli') ? store('subhunt.platform') : null;
@@ -1266,6 +1285,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
   // cfg: { mission, loadout: {a, p, c}, camp: stage index } — quick hunts read the select
   function newGame(cfg) {
+    if (TG) {
+      TG = null;
+      $('#tg-units').hidden = true; $('#tg-tools').hidden = true; $('#tg-orders').hidden = true;
+      $('#boat-native').hidden = false; $('#tg-status').hidden = true;
+      $('#tab-sonar').hidden = false; $('#tab-target').hidden = false;
+      $('.tools').hidden = false; $('#depthbar').hidden = false; $('#plotbar').hidden = true;
+    }
     if (!cfg || cfg instanceof Event) cfg = { mission: $('#mission').value, mtype: $('#mtype').value };
     // a campaign mission may command a different platform than the one selected (the grand campaign)
     const plat = cfg.plat || platform;
@@ -2906,7 +2932,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   // ---------- command: navy and platform ----------
   function platformUnit(pl) {
     const N = navy();
-    return pl === 'ship' ? N.ship.cls : pl === 'sub' ? `${N.sub.cls} ${N.sub.nuclear ? 'nuclear submarine' : ww2() ? 'fleet submarine' : 'diesel-electric submarine'}` : pl === 'classic' ? 'Task force commander' : '';
+    return pl === 'ship' ? N.ship.cls : pl === 'sub' ? `${N.sub.cls} ${N.sub.nuclear ? 'nuclear submarine' : ww2() ? 'fleet submarine' : 'diesel-electric submarine'}` : pl === 'classic' ? 'Task force commander' : pl === 'group' ? 'Task group commander' : '';
   }
   function renderCmd() {
     const full = navyId && platform ? `${navy().name} vs ${realEnemy() ? NAV()[realEnemy()].name : (ww2() ? 'enemy U-boats' : 'a fictional opposing force')} · ${platformUnit(platform)}` : '';
@@ -2946,7 +2972,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     $('#plat-step').hidden = !(step === 'platform' && navyId && enemyId);
     if (navyId) {
       const pg = $('#plat-grid'); pg.innerHTML = '';
-      Object.entries(PLATFORMS).filter(([id]) => !(ww2() && id === 'heli')).forEach(([id, P]) => {
+      Object.entries(PLATFORMS).filter(([id]) => !(ww2() && (id === 'heli' || id === 'group'))).forEach(([id, P]) => {
         const b = document.createElement('button'); b.className = 'pick'; b.disabled = !!P.soon; b.setAttribute('aria-pressed', String(id === platform));
         const N = navy(), unit = id === 'ship' ? N.ship : id === 'sub' ? N.sub : null;
         b.innerHTML = `<b></b><span class="cls"></span><span class="nt"></span>`;
@@ -2962,6 +2988,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   }
   function closeStart() {
     $('#start').hidden = true;
+    if (platform === 'group') { renderCmd(); startGroup(); return; }
     applyPlatform();
     buildMissions();
     setPlayMode('quick'); newGame();
@@ -3769,6 +3796,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function closeReplay() { stopReplay(); $('#overlay').hidden = false; render(); drawWF(); }
 
   function render() {
+    if (TG) return tgRender();
     const S = view();
     if (!S) return;
     const w = cv.clientWidth, h = parseFloat(cv.style.height) || 400;
@@ -4280,6 +4308,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     plotStart = null; render();
   }
   cv.addEventListener('pointerdown', e => {
+    if (TG) return;
     if (!canPlot()) return;
     const p = plotPos(e);
     drag = { a: p, b: p, moved: false };
@@ -4287,6 +4316,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     e.preventDefault();
   });
   cv.addEventListener('pointermove', e => {
+    if (TG) { const c = tgCellAt(e); if (!tgHoverC || !c || c.x !== tgHoverC.x || c.y !== tgHoverC.y) { tgHoverC = c; render(); } return; }
     const c = cellAt(e);
     if (drag) {
       const p = plotPos(e); drag.b = p;
@@ -4297,6 +4327,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (!hover || !c || c.x !== hover.x || c.y !== hover.y) { hover = c; render(); }
   });
   cv.addEventListener('pointerup', e => {
+    if (TG) return;
     if (!drag) return;
     const d = drag; drag = null;
     if (!canPlot()) return render();
@@ -4316,8 +4347,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     }
     render();
   });
-  cv.addEventListener('pointercancel', () => { drag = null; render(); });
-  cv.addEventListener('pointerleave', () => { if (!drag) { hover = null; render(); } });
+  cv.addEventListener('pointercancel', () => { if (TG) return; drag = null; render(); });
+  cv.addEventListener('pointerleave', () => { if (TG) { tgHoverC = null; render(); return; } if (!drag) { hover = null; render(); } });
 
   // keyboard play: focus the plotting table, arrow keys move a cursor, Enter uses the selected tool
   let kcur = null, kcurS = null;
@@ -4339,12 +4370,14 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     return bits.join(', ');
   };
   cv.addEventListener('focus', () => {
+    if (TG) return;
     if (!S) return;
     const c = kcell(); hover = c; render();
     srSay(`Plotting table. Cursor at ${kdescribe(c)}. Arrow keys move it, Shift for five squares, Enter uses the selected tool, W waits.`, '#sr-cursor');
   });
-  cv.addEventListener('blur', () => { hover = null; if (S) render(); });
+  cv.addEventListener('blur', () => { if (TG) return; hover = null; if (S) render(); });
   cv.addEventListener('keydown', e => {
+    if (TG) return;
     if (!S || ATK) return;
     const st = e.shiftKey ? 5 : 1;
     const d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
@@ -4364,7 +4397,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       } else act(mode, { x: kcell().x, y: kcell().y });
     }
   });
-  cv.addEventListener('click', e => { if (mode === 'plot') return; const c = cellAt(e); if (c) act(mode, c); });
+  cv.addEventListener('click', e => { if (TG) { const c = tgCellAt(e); if (c) tgClick(c); return; } if (mode === 'plot') return; const c = cellAt(e); if (c) act(mode, c); });
   $('#m-plot').addEventListener('click', () => setMode('plot'));
   $('#m-vector').addEventListener('click', () => setMode('vector'));
   $('#m-torp').addEventListener('click', () => setMode('torp'));
@@ -4457,7 +4490,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     $('#mute').setAttribute('aria-pressed', String(muted));
   });
   document.addEventListener('keydown', e => {
-    if (ATK || !$('#start').hidden) return;
+    if (TG || ATK || !$('#start').hidden) return;
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'SELECT' || tag === 'INPUT') return;
     if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
@@ -4480,6 +4513,420 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   });
 
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#start').hidden && navyId && enemyId && platform) { $('#start').hidden = true; $('#menu-btn').focus(); } });
+
+  // ================= Task Group (combined-arms mission) =================
+  // A frigate, its helicopter and a shore-based patrol aircraft hunt together against one sub.
+  // Each turn you declare an order for all three, then Resolve turn plays them out together —
+  // the appeal the design study proved out: coordination, not platform choice, is the game.
+  // Self-contained: its own state (TG), its own drawing, its own input. Modern era only (the
+  // helicopter has no WWII counterpart in this game). Single stand-alone mission for now, not
+  // wired into the campaign system.
+  const TG_TURN_LIMIT = 22;
+  const TG_SHIP_SPD = 1.1, TG_HELI_SPD = 2.2, TG_AIR_SPD = AIR_W.fly, TG_SUB_TORP_R = 4;
+  let TG = null, tgTool = null, tgHoverC = null;
+
+  function tgDist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+  function tgLog(text, kind = '') {
+    TG.log.unshift({ t: TG.turn, text, kind }); TG.logTot = (TG.logTot || 0) + 1;
+    if (TG.log.length > 400) TG.log.pop();
+  }
+  function tgRenderLog() {
+    const ul = $('#log'); ul.innerHTML = '';
+    TG.log.forEach(e => {
+      const li = document.createElement('li');
+      const t = document.createElement('span'); t.className = 't'; t.textContent = 'T' + String(e.t).padStart(2, '0');
+      const m = document.createElement('span'); m.className = e.kind; m.textContent = e.text;
+      li.append(t, m); ul.append(li);
+    });
+    ul.scrollTop = 0;
+    if (TG.srTot == null) TG.srTot = 0;
+    const added = Math.min(TG.log.length, TG.logTot - TG.srTot); TG.srTot = TG.logTot;
+    if (added > 0) srSay(TG.log.slice(0, Math.min(added, 6)).reverse().map(e => `Turn ${e.t}. ${e.text}`).join(' '));
+  }
+  function tgAddMark(m) { TG.marks.push(Object.assign({ age: 0 }, m)); }
+
+  function startGroup() {
+    stopReplay(); if (ATK) { ATK.done = true; ATK = null; $('#attack').hidden = true; }
+    $('#overlay').hidden = true;
+    S = null;
+    const lane = 5 + Math.floor(rand() * (ROWS - 10));
+    const { rocks, label } = genRocks(lane);
+    const names = SHIP_NAMES.slice().sort(() => rand() - 0.5).slice(0, CONVOY_N);
+    const ships = names.map((name, i) => ({ name, x: 11 + i * 3, y: lane, st: 'ok' }));
+    const d = diff();
+    const pool = enemyArchs(), tid = resolveArch(pool[Math.floor(rand() * pool.length)]);
+    const T = Object.assign({}, enemyType(tid));
+    T.noise *= d.subNoise; T.activeP = Math.min(0.98, T.activeP * d.subEcho); T.aggr *= d.aggr; T.cruise *= d.spd; T.sprint *= d.spd;
+    let sx, sy; do { sx = COLS - 3 - Math.floor(rand() * 5); sy = 1 + Math.floor(rand() * (ROWS - 2)); } while (rocks.has(key(sx, sy)));
+    const SH = navy().ship, HE = heli(), AC = airplane();
+    TG = {
+      T, tid, rocks, label, lane, ships, dir: -1,
+      turn: 0, over: null, marks: [], log: [], logTot: 0, srTot: 0,
+      sub: { x: sx, y: sy, deep: T.deep, spooked: 0, torps: T.torps, cool: 0, alive: true },
+      ship: { x: 7, y: lane + 2, name: SH.cls, short: SH.short, torps: SH.torps, torpName: SH.torpName || 'torpedoes',
+        standoff: SH.standoff || 0, standoffName: SH.standoffName, rockets: SH.rockets || 0, rocketName: SH.rocketName,
+        order: { kind: 'hold' } },
+      heli: { x: 8.8, y: lane + 1.7, flying: false, landed: true, lost: false, fuel: HE.fuel, fuelMax: HE.fuel,
+        torps: HE.torps, torpsMax: HE.torps, name: HE.cls, short: HE.short, order: { kind: 'onDeck' } },
+      air: { x: COLS - 3, y: lane, torps: AC.torps, buoys: AC.buoys, actives: AC.actives, mad: AC.mad,
+        name: AC.cls, short: AC.short, order: { kind: 'hold' } },
+      unit: 'ship'
+    };
+    $('#overlayBox').innerHTML = '';
+    tgLog(`Task group: ${SH.cls}, her ${HE.cls} and a land-based ${AC.cls} are hunting one contact together. Declare an order for each unit, then Resolve turn to play them out at once.`, 'quote');
+    tgLog(`A ${T.cls.toLowerCase()} is working the convoy lane. Find it and sink it before it guts the convoy or the hunt runs long.`, 'dim');
+    tgShowUI();
+    tgSelectUnit('ship');
+    tgUpdateChips();
+    tgRenderLog();
+    render();
+  }
+
+  function tgShowUI() {
+    $('.tools').hidden = true; $('#depthbar').hidden = true; $('#plotbar').hidden = true; $('#replay').hidden = true;
+    $('#tg-units').hidden = false; $('#tg-tools').hidden = false; $('#tg-orders').hidden = false;
+    $('#boat-native').hidden = true; $('#tg-status').hidden = false;
+    $('#tab-sonar').hidden = true; $('#tab-target').hidden = true;
+    if ($('#tab-sonar').getAttribute('aria-selected') === 'true' || $('#tab-target').getAttribute('aria-selected') === 'true') tgSwitchTab('log');
+    $('#app-mission').textContent = 'Task group';
+    $('#maphint').classList.remove('on');
+  }
+  function tgSwitchTab(key) {
+    ['log', 'boat'].forEach(k => {
+      $('#tab-' + k).setAttribute('aria-selected', String(k === key));
+      $('#pane-' + k).hidden = k !== key;
+      $('#pane-' + k).classList.toggle('on', k === key);
+    });
+  }
+
+  function tgUpdateChips() {
+    $('#chip-cmd').textContent = `Task group · ${DIFFS[diffId] ? DIFFS[diffId].label : ''}`;
+    $('#chip-turn').textContent = `T${TG.turn} · ${Math.max(0, TG_TURN_LIMIT - TG.turn)} left`;
+    $('#chip-tod').hidden = true; $('#chip-power').hidden = true;
+    const ships = $('#chip-ships'), n = TG.ships.filter(s => s.st !== 'sunk').length;
+    ships.hidden = false; ships.textContent = `${n}/${TG.ships.length} ships`;
+  }
+
+  function tgUnitTools(u) {
+    if (u === 'ship') {
+      const t = [['course', 'Set course', 'vector'], ['ping', 'Ping', 'ping']];
+      t.push(['torp', TG.ship.torpName, 'torp']);
+      if (TG.ship.standoff > 0) t.push(['standoff', TG.ship.standoffName || 'Stand-off', 'torp']);
+      if (TG.ship.rockets > 0) t.push(['rockets', TG.ship.rocketName || 'Rockets', 'charge']);
+      return t;
+    }
+    if (u === 'heli') {
+      if (TG.heli.lost) return [['hold', 'Lost — out of the fight', '']];
+      if (!TG.heli.flying) return [['launch', 'Launch', 'vector'], ['hold', 'Hold on deck', '']];
+      return [['vector', 'Fly to', 'vector'], ['land', 'Return to ship', 'vector'], ['dip', 'Dip sonar', 'ping'], ['torp', 'Torpedo', 'torp']];
+    }
+    // air
+    const t = [['vector', 'Fly to', 'vector'], ['buoy', 'Sonobuoy', 'buoy'], ['abuoy', 'Active buoy', 'ping'], ['torp', 'Torpedo', 'torp']];
+    return t;
+  }
+  function tgAmmoText(u, kind) {
+    if (u === 'ship') { if (kind === 'torp') return ' ' + TG.ship.torps; if (kind === 'standoff') return ' ' + TG.ship.standoff; if (kind === 'rockets') return ' ' + TG.ship.rockets; }
+    if (u === 'heli' && kind === 'torp') return ' ' + TG.heli.torps;
+    if (u === 'air') { if (kind === 'torp') return ' ' + TG.air.torps; if (kind === 'buoy') return ' ' + TG.air.buoys; if (kind === 'abuoy') return ' ' + TG.air.actives; }
+    return '';
+  }
+  function tgRenderTools() {
+    ['ship', 'heli', 'air'].forEach(u => $('#tg-u-' + u).setAttribute('aria-pressed', String(u === TG.unit)));
+    const box = $('#tg-tools'); box.innerHTML = '';
+    const opts = tgUnitTools(TG.unit);
+    if (!tgTool || !opts.some(o => o[0] === tgTool)) tgTool = opts[0][0];
+    opts.forEach(([kind, label, cls]) => {
+      const b = document.createElement('button');
+      b.className = 'tool' + (cls ? ' ' + cls : ''); b.setAttribute('aria-pressed', String(kind === tgTool));
+      b.textContent = label + tgAmmoText(TG.unit, kind);
+      const disabled = (kind === 'torp' && ((TG.unit === 'ship' && TG.ship.torps <= 0) || (TG.unit === 'heli' && TG.heli.torps <= 0) || (TG.unit === 'air' && TG.air.torps <= 0)))
+        || (kind === 'standoff' && TG.ship.standoff <= 0) || (kind === 'rockets' && TG.ship.rockets <= 0)
+        || (kind === 'buoy' && TG.air.buoys <= 0) || (kind === 'abuoy' && TG.air.actives <= 0);
+      b.disabled = disabled;
+      b.addEventListener('click', () => {
+        if (['course', 'torp', 'standoff', 'rockets', 'ping', 'vector', 'dip', 'buoy', 'abuoy'].includes(kind)) { tgTool = kind; tgRenderTools(); render(); return; }
+        tgStageOrder(TG.unit, { kind }); // launch / land / hold: no aim point needed
+      });
+      box.append(b);
+    });
+    $('#tg-hint').textContent = {
+      ship: 'Click the plot to set a course, ping for a range, or aim a weapon.',
+      heli: TG.heli.lost ? 'She ditched when the fuel ran out.' : !TG.heli.flying ? 'Launch her, then fly, dip and attack.' : 'Click the plot to fly, dip or aim a torpedo.',
+      air: 'Click the plot to fly, seed a buoy, or aim a torpedo.'
+    }[TG.unit];
+  }
+  function tgSelectUnit(u) { TG.unit = u; tgTool = null; tgRenderTools(); tgRenderStatus(); tgRenderChips(); render(); }
+
+  function tgStageOrder(u, order) {
+    TG[u].order = order;
+    tgRenderChips();
+    render();
+  }
+  function tgOrderLabel(u) {
+    const o = TG[u].order || { kind: 'hold' };
+    const names = { course: 'Course set', ping: 'Ping ordered', torp: 'Torpedo ordered', standoff: TG.ship.standoffName, rockets: TG.ship.rocketName,
+      launch: 'Launching', land: 'Returning to ship', vector: 'Flying to point', dip: 'Dip ordered', buoy: 'Sonobuoy ordered', abuoy: 'Active buoy ordered',
+      hold: u === 'heli' && TG.heli.lost ? 'Out of the fight' : u === 'heli' && !TG.heli.flying ? 'Holding on deck' : 'Holding / listening', onDeck: 'On deck' };
+    return names[o.kind] || 'Holding';
+  }
+  function tgRenderChips() {
+    const wrap = $('#tg-chips'); wrap.innerHTML = '';
+    [['ship', 'Clematis'], ['heli', 'Wildcat'], ['air', 'Catalina']].forEach(([u, nm]) => {
+      const c = document.createElement('span'); c.className = 'chip' + (u === TG.unit ? ' ph' : '');
+      c.textContent = `${nm}: ${tgOrderLabel(u)}`; wrap.append(c);
+    });
+  }
+  function tgRenderStatus() {
+    const box = $('#tg-status'); box.innerHTML = '';
+    const row = (label, val) => `<div style="display:flex;flex-direction:column;gap:2px;min-width:72px"><b style="font-family:var(--f-mono);font-size:16px;font-variant-numeric:tabular-nums">${val}</b><span style="font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">${label}</span></div>`;
+    const card = (title, body) => `<div class="gauge"><div class="gh">${title}</div><div style="display:flex;flex-wrap:wrap;gap:10px">${body}</div></div>`;
+    box.innerHTML =
+      card('Clematis — frigate', row('Torpedoes', TG.ship.torps) + (TG.ship.standoff ? row(TG.ship.standoffName, TG.ship.standoff) : '') + (TG.ship.rockets ? row(TG.ship.rocketName, TG.ship.rockets) : '')) +
+      card('Wildcat — helicopter', row('Status', TG.heli.lost ? 'ditched' : TG.heli.flying ? 'flying' : 'on deck') + row('Fuel', TG.heli.fuel + '/' + TG.heli.fuelMax) + row('Torpedoes', TG.heli.torps)) +
+      card('Catalina — patrol aircraft', row('Torpedoes', TG.air.torps) + row('Sonobuoys', TG.air.buoys) + row('Active buoys', TG.air.actives));
+  }
+
+  function tgCellAt(e) {
+    const r = cv.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left - LM) / cs), y = Math.floor((e.clientY - r.top - TM) / cs);
+    return x >= 0 && x < COLS && y >= 0 && y < ROWS ? { x, y } : null;
+  }
+  function tgClick(c) {
+    if (!TG || TG.over) return;
+    const u = TG.unit;
+    if (u === 'ship') {
+      if (tgTool === 'course') { tgStageOrder('ship', { kind: 'course', cell: c }); return; }
+      const rr = tgTool === 'torp' ? SHIP_W.torpR : tgTool === 'standoff' ? SHIP_W.standoffR : tgTool === 'rockets' ? SHIP_W.rocketR : 6;
+      if (tgDist(TG.ship, c) > rr) return flash(`Out of range: reaches ${rr * NM} nmi.`);
+      tgStageOrder('ship', { kind: tgTool, cell: c });
+    } else if (u === 'heli') {
+      if (!TG.heli.flying || TG.heli.lost) return;
+      if (tgTool === 'vector' || tgTool === 'dip') { tgStageOrder('heli', { kind: tgTool, cell: c }); return; }
+      if (tgTool === 'torp') { if (tgDist(TG.heli, c) > HELI_W.dropR) return flash(`Out of range: drop within ${HELI_W.dropR * NM} nmi.`); tgStageOrder('heli', { kind: 'torp', cell: c }); }
+    } else {
+      if (tgTool === 'vector') { tgStageOrder('air', { kind: 'vector', cell: c }); return; }
+      if (tgTool === 'buoy' || tgTool === 'abuoy') { if (tgDist(TG.air, c) > AIR_W.dropR) return flash(`Out of range: drop within ${AIR_W.dropR * NM} nmi.`); tgStageOrder('air', { kind: tgTool, cell: c }); return; }
+      if (tgTool === 'torp') { if (tgDist(TG.air, c) > AIR_W.dropR) return flash(`Out of range: drop within ${AIR_W.dropR * NM} nmi.`); tgStageOrder('air', { kind: 'torp', cell: c }); }
+    }
+  }
+
+  function tgSinkSub(by) {
+    TG.sub.alive = false; TG.over = 'win';
+    tgAddMark({ k: 'boom', x: TG.sub.x, y: TG.sub.y, hit: true, precise: true });
+    tgLog(`${by} puts the pattern right on her — breaking-up noises, then nothing. The ${TG.T.cls.toLowerCase()} is sunk.`, 'red');
+    tone(160, 0.8, 0.12, 0, 'sawtooth'); tone(90, 1.1, 0.1, 0.1, 'sawtooth');
+    tgEndMission(true);
+  }
+  function tgTryHit(cell, acq) { return TG.sub.alive && tgDist(cell, TG.sub) <= acq; }
+
+  function tgResolveTurn() {
+    if (!TG || TG.over) return;
+    TG.turn++;
+    TG.marks.forEach(m => m.age++); TG.marks = TG.marks.filter(m => m.age <= MAX_AGE);
+    const sub = TG.sub, live = TG.ships.filter(s => s.st === 'ok');
+
+    // sub AI: close on the nearest live ship, or flee the nearest threat if spooked; fire when in range
+    if (sub.alive) {
+      const threats = [TG.ship, TG.heli.flying ? TG.heli : null, TG.air].filter(Boolean);
+      if (sub.spooked > 0) {
+        let near = threats[0], bd = Infinity; threats.forEach(t => { const dd = tgDist(t, sub); if (dd < bd) { bd = dd; near = t; } });
+        const dx = sub.x - near.x, dy = sub.y - near.y, d = Math.hypot(dx, dy) || 1, spd = sub.T_sprint || TG.T.sprint;
+        sub.x = Math.max(0, Math.min(COLS - 1, sub.x + dx / d * spd)); sub.y = Math.max(0, Math.min(ROWS - 1, sub.y + dy / d * spd));
+        sub.spooked--;
+      } else if (live.length) {
+        let near = live[0], bd = Infinity; live.forEach(s => { const dd = tgDist(s, sub); if (dd < bd) { bd = dd; near = s; } });
+        const dx = near.x - sub.x, dy = near.y - sub.y, d = Math.hypot(dx, dy) || 1, spd = TG.T.cruise;
+        sub.x = Math.max(0, Math.min(COLS - 1, sub.x + dx / d * spd)); sub.y = Math.max(0, Math.min(ROWS - 1, sub.y + dy / d * spd));
+        if (bd < TG_SUB_TORP_R && sub.cool <= 0 && sub.torps > 0) {
+          sub.torps--; sub.cool = 2; near.st = 'sunk';
+          tgAddMark({ k: 'boom', x: near.x, y: near.y }); tgLog(`Torpedo strikes the ${near.name} — she is going down.`, 'red');
+          tone(110, 0.6, 0.1, 0, 'sawtooth');
+        }
+      }
+      if (sub.cool > 0) sub.cool--;
+    }
+
+    // ---- ship ----
+    const so = TG.ship.order || { kind: 'hold' };
+    if (so.kind === 'course' && so.cell) { const d = tgDist(TG.ship, so.cell) || 1; TG.ship.x += (so.cell.x - TG.ship.x) / d * TG_SHIP_SPD; TG.ship.y += (so.cell.y - TG.ship.y) / d * TG_SHIP_SPD; }
+    if (sub.alive) { const dd = tgDist(TG.ship, sub); if (dd < 7 && rand() < 0.5 * (1 - dd / 7)) tgAddMark({ k: 'brg', x: TG.ship.x, y: TG.ship.y, ang: Math.atan2(sub.x - TG.ship.x, -(sub.y - TG.ship.y)), err: 0.35 }); }
+    if (so.kind === 'ping' && sub.alive) {
+      const dd = tgDist(TG.ship, sub);
+      if (dd < 5) { tgAddMark({ k: 'ret', x: TG.ship.x, y: TG.ship.y, r: dd }); if (dd < 1.3) tgAddMark({ k: 'fix', x: sub.x + gauss() * 0.3, y: sub.y + gauss() * 0.3 }); tgLog(`Clematis: ASDIC return, range ${(dd * NM).toFixed(1)} nmi.`); tone(700, 0.4, 0.08); }
+      else { tgLog('Clematis: ping, no return.'); tone(700, 0.4, 0.05); }
+    }
+    if ((so.kind === 'torp' || so.kind === 'standoff' || so.kind === 'rockets') && so.cell) {
+      const isT = so.kind === 'torp', isS = so.kind === 'standoff', acq = isT ? SHIP_W.lwt.acq : isS ? SHIP_W.lwt.acq : KILL_R;
+      const name = isT ? TG.ship.torpName : isS ? (TG.ship.standoffName || 'Stand-off') : (TG.ship.rocketName || 'Rockets');
+      if (isT) TG.ship.torps--; else if (isS) TG.ship.standoff--; else TG.ship.rockets--;
+      if (tgTryHit(so.cell, acq)) { tgSinkSub('Clematis'); return tgAfterResolve(); }
+      tgAddMark({ k: 'boom', x: so.cell.x, y: so.cell.y, r: acq }); tgLog(`${name} fired: no hit.`); if (sub.alive) sub.spooked = 3;
+      tone(300, 0.3, 0.09, 0, 'sawtooth');
+    }
+
+    // ---- helicopter ----
+    const ho = TG.heli.order || { kind: 'hold' };
+    if (ho.kind === 'launch' && !TG.heli.flying && !TG.heli.lost) { TG.heli.flying = true; TG.heli.order = { kind: 'hold' }; tgLog('Wildcat away.'); }
+    if (TG.heli.flying) {
+      TG.heli.fuel--;
+      if (ho.kind === 'vector' && ho.cell) { const d = tgDist(TG.heli, ho.cell) || 1; TG.heli.x += (ho.cell.x - TG.heli.x) / d * TG_HELI_SPD; TG.heli.y += (ho.cell.y - TG.heli.y) / d * TG_HELI_SPD; }
+      if (ho.kind === 'land') {
+        const d = tgDist(TG.heli, TG.ship) || 1;
+        TG.heli.x += (TG.ship.x - TG.heli.x) / d * TG_HELI_SPD; TG.heli.y += (TG.ship.y - TG.heli.y) / d * TG_HELI_SPD;
+        if (d < 1) { TG.heli.flying = false; TG.heli.fuel = TG.heli.fuelMax; TG.heli.torps = TG.heli.torpsMax; TG.heli.order = { kind: 'onDeck' }; tgLog('Wildcat recovered, refuelled and rearmed.', 'phos'); }
+      }
+      if (ho.kind === 'dip' && sub.alive) {
+        const dd = tgDist(TG.heli, sub);
+        if (dd < 6) { tgAddMark({ k: 'brg', x: TG.heli.x, y: TG.heli.y, ang: Math.atan2(sub.x - TG.heli.x, -(sub.y - TG.heli.y)), err: 0.3 }); if (dd < 4.5 && rand() < 0.55) { tgAddMark({ k: 'ret', x: TG.heli.x, y: TG.heli.y, r: dd }); tgLog(`Wildcat: dipping sonar return, range ${(dd * NM).toFixed(1)} nmi.`); tone(900, 0.35, 0.08); } }
+      }
+      if (ho.kind === 'torp' && ho.cell && TG.heli.torps > 0) {
+        TG.heli.torps--;
+        if (tgTryHit(ho.cell, HELI_W.torp.acq)) { tgSinkSub('Wildcat'); return tgAfterResolve(); }
+        tgAddMark({ k: 'boom', x: ho.cell.x, y: ho.cell.y, r: HELI_W.torp.acq }); tgLog('Wildcat: torpedo away, no hit.'); if (sub.alive) sub.spooked = 3;
+        tone(320, 0.3, 0.09, 0, 'sawtooth');
+      }
+      if (TG.heli.fuel <= 0) { TG.heli.flying = false; TG.heli.lost = true; TG.heli.order = { kind: 'hold' }; tgLog('Wildcat ran dry and ditched. She is out of the fight.', 'red'); }
+      if (TG.heli.fuel === 3) tgLog('Wildcat: bingo fuel — three turns to get back aboard.', 'amber');
+    }
+
+    // ---- aircraft ----
+    const ao = TG.air.order || { kind: 'hold' };
+    if (ao.kind === 'vector' && ao.cell) { const d = tgDist(TG.air, ao.cell) || 1; TG.air.x += (ao.cell.x - TG.air.x) / d * TG_AIR_SPD; TG.air.y += (ao.cell.y - TG.air.y) / d * TG_AIR_SPD; }
+    if (TG.air.mad && sub.alive && tgDist(TG.air, sub) <= TG.air.mad) {
+      tgAddMark({ k: 'mad', x: sub.x, y: sub.y }); tgLog(`Catalina: MAD contact dead below, ${gridName(sub)}.`, 'red'); tone(240, 0.5, 0.08, 0, 'square');
+    }
+    if (ao.kind === 'buoy' && ao.cell && TG.air.buoys > 0) {
+      TG.air.buoys--;
+      if (sub.alive) { const dd = tgDist(ao.cell, sub); if (dd < 4 && rand() < 0.5) { tgAddMark({ k: 'brg', x: ao.cell.x, y: ao.cell.y, ang: Math.atan2(sub.x - ao.cell.x, -(sub.y - ao.cell.y)), err: 0.3 }); tgLog('Sonobuoy: contact.'); } else tgLog('Sonobuoy away: no contact yet.'); }
+    }
+    if (ao.kind === 'abuoy' && ao.cell && TG.air.actives > 0) {
+      TG.air.actives--;
+      if (sub.alive) { const dd = tgDist(ao.cell, sub); if (dd < 5) { tgAddMark({ k: 'ret', x: ao.cell.x, y: ao.cell.y, r: dd }); if (dd < 1.3) tgAddMark({ k: 'fix', x: sub.x + gauss() * 0.3, y: sub.y + gauss() * 0.3 }); tgLog(`Catalina: active buoy return, range ${(dd * NM).toFixed(1)} nmi.`); } else tgLog('Catalina: active buoy, no return.'); }
+    }
+    if (ao.kind === 'torp' && ao.cell && TG.air.torps > 0) {
+      TG.air.torps--;
+      if (tgTryHit(ao.cell, AIR_W.torp.acq)) { tgSinkSub('Catalina'); return tgAfterResolve(); }
+      tgAddMark({ k: 'boom', x: ao.cell.x, y: ao.cell.y, r: AIR_W.torp.acq }); tgLog('Catalina: torpedo away, no hit.'); if (sub.alive) sub.spooked = 3;
+      tone(320, 0.3, 0.09, 0, 'sawtooth');
+    }
+
+    if (TG.ships.every(s => s.st !== 'ok')) { TG.over = 'lose'; tgLog('Every ship in the convoy is lost.', 'red'); tgEndMission(false); return tgAfterResolve(); }
+    if (TG.turn >= TG_TURN_LIMIT) { TG.over = 'timeout'; tgLog('The contact slips away. The convoy presses on, this time.', 'red'); tgEndMission(false); return tgAfterResolve(); }
+    tgAfterResolve();
+  }
+  function tgAfterResolve() {
+    tgRenderStatus(); tgRenderTools(); tgRenderChips(); tgUpdateChips(); tgRenderLog(); render();
+  }
+
+  function tgEndMission(won) {
+    const box = $('#overlayBox'); box.innerHTML = '';
+    const h = document.createElement('h3'); h.className = won ? 'win' : 'lose';
+    h.textContent = won ? 'Target destroyed' : TG.over === 'timeout' ? 'Contact lost' : 'Convoy lost';
+    const p = document.createElement('p');
+    const saved = TG.ships.filter(s => s.st === 'ok').length;
+    p.textContent = won ? `The ${TG.T.cls.toLowerCase()} is sunk at ${gridName(TG.sub)} on turn ${TG.turn}. ${saved}/${TG.ships.length} ships of the convoy made it through.`
+      : `${saved}/${TG.ships.length} ships survived. The hunt is over on turn ${TG.turn}.`;
+    const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = `Turns ${TG.turn} · Ships saved ${saved}/${TG.ships.length}`;
+    box.append(h, p, meta);
+    const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px';
+    const again = document.createElement('button'); again.className = 'small'; again.textContent = 'Fly another mission';
+    again.addEventListener('click', () => { $('#overlay').hidden = true; startGroup(); });
+    const change = document.createElement('button'); change.className = 'small'; change.textContent = 'Change command';
+    change.addEventListener('click', () => { $('#overlay').hidden = true; openStart('platform'); });
+    row.append(again, change); box.append(row);
+    $('#overlay').hidden = false;
+  }
+
+  function tgRender() {
+    const w = cv.clientWidth, h = parseFloat(cv.style.height) || 400;
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+    const g = ctx.createRadialGradient(px(COLS * 0.55), py(ROWS * 0.45), cs * 2, px(COLS * 0.55), py(ROWS * 0.45), cs * COLS * 0.7);
+    g.addColorStop(0, C.sea1); g.addColorStop(1, C.sea2);
+    ctx.fillStyle = g; ctx.fillRect(px(0), py(0), cs * COLS, cs * ROWS);
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = 0; x <= COLS; x++) { ctx.moveTo(Math.round(px(x)) + .5, py(0)); ctx.lineTo(Math.round(px(x)) + .5, py(ROWS)); }
+    for (let y = 0; y <= ROWS; y++) { ctx.moveTo(px(0), Math.round(py(y)) + .5); ctx.lineTo(px(COLS), Math.round(py(y)) + .5); }
+    ctx.stroke();
+    ctx.fillStyle = C.muted; ctx.font = `500 ${Math.max(8, Math.min(11, cs * 0.45))}px ${getComputedStyle(document.body).getPropertyValue('--f-mono') || 'monospace'}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let x = 0; x < COLS; x++) ctx.fillText(colName(x), cxp(x), TM / 2);
+    ctx.textAlign = 'right'; for (let y = 0; y < ROWS; y++) ctx.fillText(String(y + 1), LM - 5, cyp(y));
+
+    TG.rocks.forEach(k => { const [x, y] = k.split(',').map(Number); ctx.fillStyle = C.rock; ctx.fillRect(px(x) + 1, py(y) + 1, cs - 1, cs - 1); });
+    ctx.fillStyle = C.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = `600 ${Math.max(9, cs * 0.42)}px 'Chakra Petch', sans-serif`;
+    ctx.fillText('TWIN SISTERS', px(TG.label.x), py(TG.label.y) - 2);
+
+    // convoy route + ships
+    ctx.save(); ctx.strokeStyle = rgba(C.fg, 0.16); ctx.setLineDash([3, 7]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(px(0), cyp(TG.lane)); ctx.lineTo(px(COLS), cyp(TG.lane)); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+    TG.ships.forEach(s => {
+      const X = cxp(s.x), Y = cyp(s.y), L = cs * 0.75, W = cs * 0.24;
+      ctx.font = `500 ${Math.max(8, cs * 0.36)}px 'IBM Plex Mono', monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      if (s.st === 'sunk') {
+        const r = cs * 0.28; ctx.strokeStyle = rgba(C.red, 0.75); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(X - r, Y - r); ctx.lineTo(X + r, Y + r); ctx.moveTo(X + r, Y - r); ctx.lineTo(X - r, Y + r); ctx.stroke();
+        ctx.fillStyle = rgba(C.red, 0.6); ctx.fillText(s.name.replace(/^\S+ /, ''), X, Y + cs * 0.4); return;
+      }
+      ctx.fillStyle = C.fg; ctx.beginPath();
+      ctx.moveTo(X + L, Y); ctx.lineTo(X + L * 0.45, Y - W); ctx.lineTo(X - L * 0.8, Y - W); ctx.lineTo(X - L * 0.8, Y + W); ctx.lineTo(X + L * 0.45, Y + W); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = C.sea2; ctx.fillRect(X - L * 0.35, Y - W * 0.45, L * 0.45, W * 0.9);
+      ctx.fillStyle = rgba(C.fg, 0.7); ctx.fillText(s.name.replace(/^\S+ /, ''), X, Y + cs * 0.38);
+    });
+
+    // marks (reusing the same visual grammar as the single-platform game)
+    TG.marks.forEach(m => {
+      const fade = 1 - m.age / (MAX_AGE + 1), cx = cxp(m.x), cy = cyp(m.y);
+      if (m.k === 'ret') {
+        ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(C.amber, 0.85 * fade); ctx.beginPath(); ctx.arc(cx, cy, m.r * cs, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = rgba(C.amber, fade); ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+      } else if (m.k === 'fix') {
+        ctx.strokeStyle = rgba(C.red, 0.9 * fade); ctx.lineWidth = 2; const r = cs * 0.22;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      } else if (m.k === 'brg') {
+        const R = PASSIVE_R * cs, a0 = m.ang - m.err - Math.PI / 2, a1 = m.ang + m.err - Math.PI / 2, bf = fade * fade;
+        ctx.fillStyle = rgba(C.phos, 0.2 * bf); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = rgba(C.phos, 0.9 * bf); ctx.lineWidth = m.age === 0 ? 1.75 : 1.25;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(m.ang - Math.PI / 2) * R, cy + Math.sin(m.ang - Math.PI / 2) * R); ctx.stroke();
+      } else if (m.k === 'boom') {
+        const f = m.hit ? 1 : fade, rad = (m.r || KILL_R) * cs;
+        ctx.strokeStyle = rgba(C.red, 0.8 * f); ctx.lineWidth = m.hit ? 2 : 1.5;
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); if (m.hit) { ctx.fillStyle = rgba(C.red, 0.22); ctx.fill(); } ctx.stroke();
+        const r = cs * 0.3; ctx.beginPath(); ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r); ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r); ctx.stroke();
+      } else if (m.k === 'mad') {
+        const r = cs * 0.34; ctx.strokeStyle = rgba(C.red, 0.9 * fade); ctx.lineWidth = 1.75;
+        ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy); ctx.closePath(); ctx.stroke();
+        ctx.fillStyle = rgba(C.red, 0.95 * fade); ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    const unitIcon = (o, col, label, heading) => {
+      const X = cxp(o.x), Y = cyp(o.y), L = cs * 0.5;
+      ctx.save(); ctx.translate(X, Y); ctx.rotate(heading || 0);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(L, 0); ctx.lineTo(-L * 0.6, -L * 0.55); ctx.lineTo(-L * 0.6, L * 0.55); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = `600 ${Math.max(8, cs * 0.34)}px 'IBM Plex Mono', monospace`;
+      ctx.fillText(label, X, Y + cs * 0.38);
+    };
+    unitIcon(TG.ship, C.phos, 'Clematis');
+    if (TG.heli.flying) unitIcon(TG.heli, C.bio, 'Wildcat');
+    else { ctx.fillStyle = rgba(C.phos, 0.5); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = `600 ${Math.max(8, cs * 0.3)}px 'IBM Plex Mono', monospace`; ctx.fillText(TG.heli.lost ? 'Wildcat ✕' : 'Wildcat (deck)', cxp(TG.heli.x), cyp(TG.heli.y) + cs * 0.55); }
+    unitIcon(TG.air, C.amber, 'Catalina');
+    if (TG.over) unitIcon(TG.sub, C.red, TG.T.name, 0);
+
+    // hover crosshair
+    if (tgHoverC) {
+      const X = cxp(tgHoverC.x), Y = cyp(tgHoverC.y);
+      ctx.strokeStyle = rgba(C.fg, 0.5); ctx.lineWidth = 1;
+      ctx.strokeRect(px(tgHoverC.x) + 1, py(tgHoverC.y) + 1, cs - 2, cs - 2);
+    }
+  }
+
+  $('#tg-u-ship').addEventListener('click', () => tgSelectUnit('ship'));
+  $('#tg-u-heli').addEventListener('click', () => tgSelectUnit('heli'));
+  $('#tg-u-air').addEventListener('click', () => tgSelectUnit('air'));
+  $('#tg-resolve').addEventListener('click', tgResolveTurn);
+
   setTheme(store('subhunt.theme') || '', false);
   readColors();
   renderRecord();

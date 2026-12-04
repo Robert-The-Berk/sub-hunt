@@ -61,6 +61,7 @@ Platforms:
 - **Submarine**: your navy's attack submarine in the hunter-killer mission (below). Its campaign is Silent Service. Diesel-electric boats are the quietest but slower at speed.
 - **Helicopter**: fly your navy's ASW helicopter from a ship (below). Convoy escort, barrier patrol and time strike. Its campaign is Flight Quarters.
 - **Patrol aircraft**: fly your navy's land-based maritime patrol aircraft (below). Convoy escort, barrier patrol and time strike. Its campaign is Maritime Patrol.
+- **Task group** (below): command the frigate, her helicopter and a land-based patrol aircraft together in one mission, one turn at a time. A single stand-alone hunt, not yet part of the campaign system. Modern era only.
 
 ## Surface ship
 You command your navy's frigate or destroyer (teal; a dotted line astern is its towed array). You see the surface picture, but the sub can hear you and may torpedo you.
@@ -97,6 +98,14 @@ You fly your navy's land-based maritime patrol aircraft (teal, with wings), airb
 - **Torpedo** (key 5): drop a lightweight torpedo within 8 nmi; it lands already searching. No rearming, so make them count. You lose if you spend every torpedo, or by the mission's own conditions.
 
 Note: the P-8A Poseidon really has no magnetic boom and relies on multistatic acoustics; the game reflects that by giving its sonobuoys extra reach instead. Endurance and exact loads are game balance, not published figures.
+
+## Task group
+Command all three ASW platforms in one mission: your navy's frigate, her helicopter and a land-based patrol aircraft, against one submarine defending a convoy. Each turn you declare an order for every unit — a course, a ping, a launch, a weapon — then click **Resolve turn** to play all three out together, the sub included. A tab above the plot switches between units; the chips below it show what each one is about to do.
+- **Clematis (ship)**: set course, ping, and fire her torpedoes, stand-off weapon (if her navy carries one) or close-in rockets (Russia and China).
+- **Wildcat (heli)**: launch from the ship, fly, dip for a contact, and drop torpedoes. Watch her fuel — run it dry airborne and she ditches for the rest of the hunt. Land her on the ship to refuel and rearm.
+- **Catalina (aircraft)**: fly the whole map fast, seed active or passive sonobuoys, and drop torpedoes. Aircraft with a magnetic anomaly detector get an automatic, silent fix whenever they pass directly over the sub.
+- Sink the sub to win. Lose if every ship in the convoy goes down, or if the hunt runs past its turn limit with the contact still at large.
+- This is a single stand-alone mission for now — not yet wired into a campaign, and modern era only (the helicopter has no WWII counterpart in this game). The fundamentals (sensors, weapon ranges, fuel) are simplified versions of the single-platform numbers above, not the full attack-run or multi-leg torpedo simulation those modes use.
 
 ## Play online
 Once GitHub Pages is switched on for this repository, the game is at **https://robert-the-berk.github.io/sub-hunt/**. To switch it on: on GitHub open the repository's **Settings → Pages**, set *Source* to **Deploy from a branch**, pick **main** and **/ (root)**, and save. The site updates on every push to `main`. (On a free GitHub account the repository has to be public for Pages.)
