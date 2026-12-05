@@ -25,6 +25,9 @@ Escorts with a Hedgehog (most of them — Japan, Australia, the Soviet Union and
 
 **Huff-Duff** (HF/DF, high-frequency direction-finding) catches the U-boat's own radio traffic. It's most likely to come through while the boat is **surfaced and running by night**, or **snorkelling to report in by day** — and unlike radar, it only ever gives a **bearing, never a range or an exact position**: a line on the plot, not a box around the boat.
 
+## Title screen
+Opening the game lands on a title screen, not straight into a hunt: **New hunt** (first time, this leads into choosing your command below; after that it jumps straight back into a fresh quick hunt with your last settings), **Continue campaign** (only shown when a campaign is actually under way), **Service record** and **How to play**. The in-hunt menu's **Resume hunt** becomes **Back to title** whenever no hunt is currently running, so you're never stuck looking at an empty plotting table.
+
 ## Choose your command
 The first time you play, pick a **navy** and a **platform** (change them any time with **Change navy or platform**). Platforms are real types in service with each navy; in the game their numbers are rounded traits based on public descriptions, not real performance figures. The enemy is always a fictional opposing force.
 

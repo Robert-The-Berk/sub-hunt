@@ -102,6 +102,18 @@ h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(26px, 4vw
 .pick .cls { font: 500 12px var(--f-mono); color: var(--amber); }
 .pick .nt { color: var(--muted); font-size: 12px; }
 .start-note { font-size: 12px; color: var(--muted); margin: 0; }
+.title-hero { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: clamp(10px, 6vh, 48px) 0 6px; }
+.title-hero h1 { font-size: clamp(32px, 7vw, 54px); }
+.title-hero .tagline { max-width: 56ch; margin: 0; }
+.title-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; margin-top: 16px; }
+.title-go { font: 700 17px var(--f-display); letter-spacing: .03em; padding: 15px 18px; border-radius: 8px; border: 1px solid var(--phos); background: var(--sea1); color: var(--phos); cursor: pointer; }
+.title-go:hover { background: color-mix(in srgb, var(--phos) 14%, var(--sea1)); }
+.title-go:focus-visible { outline: 2px solid var(--phos); outline-offset: 2px; }
+.title-go.ghost { border-color: var(--line); color: var(--fg); background: var(--panel); font-weight: 600; }
+.title-links { display: flex; gap: 8px 16px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+.title-links button { background: none; border: 0; padding: 4px; color: var(--muted); font: 600 13px var(--f-display); letter-spacing: .03em; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.title-links button:hover { color: var(--phos); }
+.title-links button:focus-visible { outline: 2px solid var(--phos); outline-offset: 2px; }
 .cmd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; font: 500 12px var(--f-mono); color: var(--phos); }
 .tagline { color: var(--muted); margin: 2px 0 0; max-width: 90ch; font-size: 13px; }
 
@@ -376,7 +388,20 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
 <div class="start" id="start" hidden role="dialog" aria-modal="true" aria-labelledby="start-title">
   <div class="start-box">
-    <div class="eyebrow">Sub Hunt · choose your command</div>
+    <div class="title-hero" id="title-step">
+      <div class="eyebrow">A turn-based submarine hunt</div>
+      <h1>Sub Hunt</h1>
+      <p class="tagline">Lay sonobuoys and listen for the enemy by ear, protect a convoy or run the barrier line — or take the enemy's own boat, where there's no surface picture and everything is just sound.</p>
+      <div class="title-actions">
+        <button class="title-go" id="title-new">New hunt</button>
+        <button class="title-go ghost" id="title-continue" hidden>Continue campaign</button>
+      </div>
+      <div class="title-links">
+        <button id="title-record">Service record</button>
+        <button id="title-help">How to play</button>
+      </div>
+    </div>
+    <div class="eyebrow" id="cmd-eyebrow">Sub Hunt · choose your command</div>
     <div class="seg" role="group" aria-label="Era" id="eraseg" style="margin:0 0 14px">
       <button id="era-modern" aria-pressed="true">Modern</button>
       <button id="era-ww2" aria-pressed="false">World War II</button>
@@ -391,7 +416,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       <h2>Choose your platform</h2>
       <div class="plat-grid" id="plat-grid"></div>
     </div>
-    <p class="start-note">Platforms are real types in service with each navy. Their numbers in the game are rounded traits based on public descriptions, not real performance figures. A real opponent fields only the kinds of submarine it actually operates; the fictional force has all four, including a midget sub.</p>
+    <p class="start-note" id="start-note">Platforms are real types in service with each navy. Their numbers in the game are rounded traits based on public descriptions, not real performance figures. A real opponent fields only the kinds of submarine it actually operates; the fictional force has all four, including a midget sub.</p>
   </div>
 </div>
 
@@ -2955,7 +2980,34 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     $('#mn-command-sub').textContent = full || 'Navy, era, platform';
     if (S) updateChips();
   }
+  function renderTitle() {
+    const saved = loadCamp();
+    const btn = $('#title-continue');
+    if (saved && !saved.done) {
+      btn.hidden = false;
+      btn.textContent = `Continue campaign — mission ${saved.stage + 1} of ${CM().missions.length}`;
+    } else btn.hidden = true;
+  }
+  function continueCampaign() {
+    const saved = loadCamp();
+    if (!saved) return;
+    applyPlatform(); buildMissions();
+    camp = saved;
+    $('#start').hidden = true;
+    startCampMission();
+  }
   function openStart(step) {
+    $('#title-step').hidden = step !== 'title';
+    $('#cmd-eyebrow').hidden = step === 'title'; $('#eraseg').hidden = step === 'title';
+    $('#start-title').hidden = step === 'title'; $('#navy-grid').hidden = step === 'title';
+    $('#start-note').hidden = step === 'title';
+    if (step === 'title') {
+      $('#enemy-step').hidden = true; $('#plat-step').hidden = true;
+      renderTitle();
+      $('#start').hidden = false;
+      $('#title-new').focus();
+      return;
+    }
     const g = $('#navy-grid'); g.innerHTML = '';
     Object.entries(NAV()).forEach(([id, N]) => {
       const b = document.createElement('button'); b.className = 'pick'; b.setAttribute('aria-pressed', String(id === navyId));
@@ -3009,6 +3061,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     buildMissions();
     setPlayMode('quick'); newGame();
   }
+  $('#title-new').addEventListener('click', () => {
+    if (navyId && enemyId && platform) closeStart();
+    else openStart(!navyId ? 'navy' : !enemyId ? 'enemy' : 'platform');
+  });
+  $('#title-continue').addEventListener('click', continueCampaign);
+  $('#title-record').addEventListener('click', () => { $('#start').hidden = true; openMenu('record'); });
+  $('#title-help').addEventListener('click', () => { $('#start').hidden = true; openMenu('help'); });
   // mission types and campaigns that fit the chosen platform
   function applyPlatform() {
     const sel = $('#mtype'), prev = sel.value;
@@ -3429,6 +3488,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     menuReturn = document.activeElement;
     $('#menu').hidden = false;
     $('#menu-btn').setAttribute('aria-expanded', 'true');
+    $('#mn-resume').firstChild.textContent = S ? 'Resume hunt' : 'Back to title';
+    $('#mn-resume-sub').textContent = S ? 'Back to the plotting table' : 'No hunt under way yet';
     showScreen(screen || 'hunt');
     renderRecord();
     $('#mn-resume').focus({ preventScroll: true });
@@ -3437,6 +3498,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if ($('#menu').hidden) return;
     $('#menu').hidden = true;
     $('#menu-btn').setAttribute('aria-expanded', 'false');
+    if (!S) { menuReturn = null; openStart('title'); return; }
     if (menuReturn && menuReturn.focus) menuReturn.focus({ preventScroll: true }); else $('#menu-btn').focus({ preventScroll: true });
     menuReturn = null;
   }
@@ -4563,7 +4625,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     else if (e.key === 'f' || e.key === 'F') fastForward();
   });
 
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#start').hidden && navyId && enemyId && platform) { $('#start').hidden = true; $('#menu-btn').focus(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#start').hidden && $('#title-step').hidden && S && navyId && enemyId && platform) { $('#start').hidden = true; $('#menu-btn').focus(); } });
 
   // ================= Task Group (combined-arms mission) =================
   // A frigate, its helicopter and a shore-based patrol aircraft hunt together against one sub.
@@ -4984,8 +5046,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   buildMissions();
   $('#mission').value = 'leviathan';
   applyPlatform();
-  newGame();
-  if (!navyId || !enemyId || !platform) openStart(!navyId ? 'navy' : !enemyId ? 'enemy' : 'platform');
+  openStart('title');
   if (window.ResizeObserver) new ResizeObserver(resize).observe($('#mapbox')); else window.addEventListener('resize', resize);
   resize();
 })();
