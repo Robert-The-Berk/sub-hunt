@@ -638,7 +638,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             <li><b>Active buoys</b> (amber): drop one on a square and it takes a turn to deploy, then pings every turn for 5 turns. Its ring shows faint until the first ping. If the sub is within 10 nmi (5 squares) of it, you may get a return showing its range as a ring. Big subs echo reliably; small ones often don't.</li>
             <li><b>The sub hears pings much further away</b> than you can hear echoes: out to 24 nmi (12 squares, the faint outer ring when you aim). When it hears one it speeds up and steers to stay out of that buoy's range, so drop them where it has to go, not where it is.</li>
             <li><b>No return</b> doesn't prove the sub isn't there. A small sub can sit inside the circle and still not echo.</li>
-            <li><b>Sonobuoys</b> (teal) listen silently every turn up to 16 nmi away and report a bearing, not a range. Fast subs are loud; slow ones are hard to hear.</li>
+            <li><b>Sonobuoys</b> (teal) listen silently every turn up to 16 nmi away and report a bearing, not a range. Fast subs are loud; slow ones are hard to hear. Once a buoy has the contact it keeps reporting a fresh bearing every turn while the sub stays in range, instead of re-rolling from nothing each time; lose it and it has to earn a new one the same way it earned the first. Bearings stay on the plot well after other marks fade, so readings from two different buoys can still cross each other — but past half their life they're drawn dashed: that old, it's a hint about where the contact was, not a line to cross against a fresh one.</li>
             <li><b>The sub is smart</b>: it hears a buoy splash within about 8 nmi (less if it is deep), remembers where it went in and steers around it, so drop buoys well ahead of it or off its track. It weaves toward the escape line, changes its escape point, and comes at the convoy from a flank. When spooked, quiet boats usually go silent and creep off; loud ones sprint in short bursts.</li>
             <li><b>Thermal layer</b>: the ocean has a layer that bends sound. Each buoy is set shallow or deep (key D). Across the layer, passive buoys hear only about a third as well, and active pings reach only 6 nmi with a weaker echo. Every active return reports whether the contact is above or below the layer. The sub picks a side and may slip across the layer when it is pinged, and a nearby buoy may hear its hull pop as it changes depth. Shallow buoys hear the convoy loudly; deep ones much less.</li>
             <li><b>Listen</b>: the log doesn't tell you what a passive contact is. Press ▶ on a contact, or <b>Listen</b> under the waterfall, and use your ears. A submarine's screws thump in a steady rhythm with a machinery hum (faster boat, faster beat); a merchant ship churns slower and deeper; a decoy is a flat hiss with no rhythm; whales moan and sweep; a sperm whale clicks slowly; dolphins whistle and buzz; shrimp crackle. Weak contacts sit low in the sea noise. If you play without sound, switch on <i>Describe sounds in text</i>.</li>
@@ -672,7 +672,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   const COLS = 40, ROWS = 26, ACTIVE_R = 5, PASSIVE_R = 8, NM = 2, MAX_AGE = 6;
   // bearings fade slower than other marks: a single reading is rarely enough to localise a contact, so a
   // few readings from different buoys need to stay on the plot long enough to cross and triangulate.
-  const BRG_MAX_AGE = 12;
+  const BRG_MAX_AGE = 8;
   const markMaxAge = m => (m.k === 'brg' || m.k === 'ret') ? BRG_MAX_AGE : MAX_AGE;
   const BUOYS = 8, ACTIVE_BUOYS = 6, ACTIVE_LIFE = 5, ACTIVE_DELAY = 1, COUNTER_R = 12, CHARGES = 6, ATTACK_R = 4, TORP_SPD = 3, TORP_HIT = 0.7, CONVOY_SPD = 0.8, MOVE_SCALE = 1.5, CONVOY_N = 4, MIN_CS = 15;
   const SHIP_NAMES = ['MV Aurora', 'MV Kestrel', 'SS Halcyon', 'MV Northern Star', 'MV Saltire', 'SS Meridian', 'MV Bluebell', 'MV Cormorant'];
@@ -2098,21 +2098,29 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       if (crossed && d <= PASSIVE_R && rand() < 0.55) { const sd = { k: 'pop', lvl: 0.6 }; log(`${b.id}: hull popping, bearing ${deg(brgTo(b, sub.x, sub.y))}°. Contact may be changing depth.`, 'phos', sd); heard.push(sd); }
       if (d <= PR && !sub.surf) {
         const p = Math.min(0.95, L * lf * (maskedBy() ? 0.4 : 1) * (1 - d / PR) * (jonesy ? 1.3 : 1) + (d < 1 ? 0.3 : 0));
-        if (rand() < p) {
+        // once a buoy has the contact, it keeps the thread turn to turn while the sub stays within
+        // range, instead of re-rolling detection from scratch each time — a trailed contact shouldn't
+        // go stale and force the player back onto an old reading just because one turn's dice came up
+        // wrong. A fresh acquisition still has to earn its first bearing on the probability roll.
+        if (b.tracking || rand() < p) {
           const trueAng = Math.atan2(sub.x - b.x, -(sub.y - b.y));
           const errDeg = (3 + 8 * (1 - p)) * (jonesy ? 0.5 : 1);
           const ang = trueAng + gauss() * errDeg * Math.PI / 180;
-          addMark({ k: 'brg', x: b.x, y: b.y, ang, err: errDeg * 1.6 * Math.PI / 180 });
+          // replace this buoy's own last bearing rather than stacking a fresh wedge on top of it every
+          // turn: the plot shows each tracking buoy's current line, not a pile of its whole history.
+          S.marks = S.marks.filter(m => !(m.k === 'brg' && m.ownerBuoy === b.id));
+          addMark({ k: 'brg', x: b.x, y: b.y, ang, err: errDeg * 1.6 * Math.PI / 180, ownerBuoy: b.id });
           const strength = p > 0.6 ? 'strong' : p > 0.3 ? 'moderate' : 'weak';
           const snork = sub.snork > 0;
           const sd = { k: 'sub', lvl: snork ? Math.min(1, p * 1.3) : p, spd: sub.spd, size: S.T.sizeN, oct: S.tid === 'october', snork };
           log(`${b.id}: contact bearing ${deg(ang)}°, ${snork ? 'loud diesel — snorkeling, charging batteries' : strength}.${describe ? ' ' + screws(sub.spd) : ''}`, snork ? 'amber' : 'phos', sd);
           heard.push(sd);
           contact();
+          b.tracking = true;
           if (S.ivanNow && !S.ivanSaid) { S.ivanSaid = true; log('Ears: Conn, sonar! Crazy Ivan! Contact is turning hard to clear its baffles.', 'quote'); }
           if (S.tid === 'october' && !S.octSaid) { S.octSaid = true; log('Ears: The computer calls it background noise. I don’t buy it. That’s a machine, running very quiet.', 'quote'); }
-        }
-      }
+        } else b.tracking = false;
+      } else b.tracking = false;
       if (fresh) {
         const dq = Math.hypot(fresh.x - b.x, fresh.y - b.y);
         if (dq <= PASSIVE_R && rand() < 0.6) { const sd = { k: 'transient', lvl: 0.7 }; log(`${b.id}: short mechanical transient, bearing ${deg(brgTo(b, fresh.x, fresh.y))}°.`, 'phos', sd); heard.push(sd); }
@@ -3898,12 +3906,16 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       const fade = 1 - m.age / (markMaxAge(m) + 1);
       const cx = cxp(m.x), cy = cyp(m.y);
       if (m.k === 'ret') {
+        const stale = m.age > markMaxAge(m) / 2;
         if (m.r === 0) { ctx.fillStyle = rgba(C.amber, 0.5 * fade); ctx.fillRect(px(m.x), py(m.y), cs, cs); }
         else {
           ctx.lineWidth = cs; ctx.strokeStyle = rgba(C.amber, 0.22 * fade);
           ctx.beginPath(); ctx.arc(cx, cy, m.r * cs, 0, Math.PI * 2); ctx.stroke();
+          // past half its life, dash the ring: a reading this old is a hint, not something to aim from
+          if (stale) ctx.setLineDash([5, 4]);
           ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(C.amber, 0.85 * fade);
           ctx.beginPath(); ctx.arc(cx, cy, m.r * cs, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
         }
         ctx.fillStyle = rgba(C.amber, fade); ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
         if (m.deep != null || m.surface) {
@@ -3923,12 +3935,15 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           ctx.font = `700 ${Math.max(9, cs * 0.38)}px 'IBM Plex Mono', monospace`;
           ctx.fillText(m.hostile, cx + Math.cos(a2) * R2, cy + Math.sin(a2) * R2);
         }
-        // bearings fade quickly with age: the newest is bright, a few turns later it is a ghost
+        // bearings fade quickly with age: the newest is bright, a few turns later it is a ghost. Past
+        // half its life, dash it too: a reading this old is a hint about where the contact was, not
+        // something to cross against a fresh line as if both were taken at once.
         const a0 = m.ang - m.err - Math.PI / 2, a1 = m.ang + m.err - Math.PI / 2, R = PASSIVE_R * cs, bf = fade * fade;
+        const stale = m.age > markMaxAge(m) / 2;
         ctx.fillStyle = rgba(col, (m.bio ? 0.1 : 0.2) * bf);
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = rgba(col, (m.bio ? 0.45 : 0.9) * bf); ctx.lineWidth = m.age === 0 ? 1.75 : 1.25;
-        if (m.bio) ctx.setLineDash([3, 4]);
+        if (m.bio || stale) ctx.setLineDash(m.bio ? [3, 4] : [5, 4]);
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(m.ang - Math.PI / 2) * R, cy + Math.sin(m.ang - Math.PI / 2) * R); ctx.stroke();
         ctx.setLineDash([]);
       } else if (m.k === 'boom') {

@@ -134,7 +134,8 @@ Two gauges appear in the **Boat** tab when they matter:
 - **Depth readout**: every active return says whether the contact is above or below the thermal layer, and the map tags the ring. Passive buoys give bearings only.
 - **Depth charges** (6): aimed in an attack run (below). A charge sinks while the sub makes its move, then goes off. Set it shallow or deep (key D). Only a charge on the sub's side of the layer can sink it. One in the right place at the wrong depth reports a heavy shock and says whether the contact is above or below. Silent Dawn hails ignore depth.
 - **Passive buoys** (8): silent, report a bearing up to 16 nmi. Fast subs are loud; slow subs are quiet.
-- **Bearings and returns stay on the plot** well after other marks fade, so two or three readings from different buoys can still be on the table together to cross and triangulate — don't rush to charge off a single old line.
+- **A buoy that's got the contact keeps it**: once a passive buoy picks up the sub, it keeps reporting a fresh bearing every turn for as long as the sub stays within its range, instead of needing to re-roll detection from nothing each turn. Lose contact (the sub moves out of range) and it has to earn a new one the same way it earned the first.
+- **Bearings and returns stay on the plot** well after other marks fade, so two or three readings from different buoys can still be on the table together to cross and triangulate. Past half their life they're drawn dashed — a reading that old is a hint about where the contact used to be, not something to cross against a fresh line as if both were taken at once.
 
 ## Mission types
 - **Convoy escort**: protect the convoy while the sub runs west for the escape line.
