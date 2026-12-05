@@ -1523,6 +1523,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function flash(msg) {
     const f = $('#flash'); f.textContent = msg;
     clearTimeout(flashTimer); flashTimer = setTimeout(() => f.textContent = '', 2600);
+    // the toast alone vanishes in under three seconds — a click that silently did nothing (a buoy on a
+    // rock, a weapon out of range) needs a trace that's still there if you weren't looking right at it.
+    if (S) { log(msg, 'dim'); renderLog(); }
+    else if (TG) { tgLog(msg); tgRenderLog(); }
   }
 
   // ---------- turn ----------
@@ -4519,15 +4523,31 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   // without changing what actually happens turn to turn.
   const FF_ROUTINE = new Set(['Holding position. All buoys listening.', 'Holding course. Sonar listening.']);
   const FF_MAX_STEPS = 50;
+  // a bearing from a buoy that already had the contact last turn is sticky tracking doing its job, not
+  // news — without this, a long tracked contact logs a fresh "contact bearing" line every single turn
+  // and Fast-forward would stop on every one of them, barely advancing past the very problem it exists
+  // to skip. A bearing from a buoy that's newly caught the contact (or a decoy/neutral/anything else)
+  // still stops it.
+  function ffNotable(added, trackedBefore) {
+    return added.some(e => {
+      if (FF_ROUTINE.has(e.text)) return false;
+      if (e.snd && e.snd.k === 'sub') {
+        const m = e.text.match(/^([A-Z]\d+):/);
+        if (m && trackedBefore.has(m[1])) return false;
+      }
+      return true;
+    });
+  }
   function fastForward() {
     if (!S || S.over || ATK || TG) return;
     let steps = 0;
     while (steps < FF_MAX_STEPS) {
+      const trackedBefore = new Set(S.buoys.filter(b => b.kind === 'passive' && b.tracking).map(b => b.id));
       act('wait');
       steps++;
       if (!S || S.over || ATK) break;
       const added = S.log.filter(e => e.t === S.turn);
-      if (added.length !== 1 || !FF_ROUTINE.has(added[0].text)) break;
+      if (ffNotable(added, trackedBefore)) break;
     }
     if (S && !S.over) flash(steps === 1 ? '1 turn passes.' : `${steps} turns pass.`);
   }
