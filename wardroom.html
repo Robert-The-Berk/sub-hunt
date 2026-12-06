@@ -16,7 +16,7 @@
   .wr-head h1 { font: 700 clamp(28px, 6vw, 40px) var(--f-display); margin: 6px 0 4px; }
   .wr-head p { color: var(--muted); margin: 0; max-width: 70ch; }
   .wr-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 20px; }
-  @media (min-width: 760px) { .wr-grid { grid-template-columns: 300px minmax(0, 1fr); align-items: start; } }
+  @media (min-width: 760px) { .wr-grid { grid-template-columns: 300px minmax(0, 1fr); align-items: start; grid-auto-flow: dense; } .awards-card { grid-column: 1 / -1; } }
   .medal-sum-h { font: 700 15px var(--f-display); letter-spacing: .03em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
   .empty { color: var(--muted); font-size: 14px; }
   .empty a { color: var(--phos); }
@@ -232,6 +232,10 @@
       <div class="tonnage" id="tonnage"></div>
       <div class="unlocks" id="unlocks"></div>
     </div>
+    <div class="card awards-card">
+      <h2 class="medal-sum-h">Awards</h2>
+      <div class="awards-panel" id="awards-panel"></div>
+    </div>
     <div class="card">
       <h2 class="medal-sum-h" id="medal-sum">Medals</h2>
       <div class="medal-grid" id="medal-grid"></div>
@@ -334,17 +338,46 @@
   $('#medal-sum').textContent = `Medals (${n}/${MEDALS.length})`;
 
   // ---------- dress whites: ribbons (left breast) and medals (right breast) ----------
-  // Same deterministic, hashed ribbon-colour scheme as the in-game Service record, so a medal
-  // looks the same whether you're viewing it here or in the game.
-  const RIBBON_PALETTE = ['#c7a44a', '#1d4e74', '#7a2222', '#2f5d42', '#5b4636', '#355070', '#8c4b2e', '#4a4e69', '#9c2b2b', '#2e6f6a', '#6b4226', '#3c3744'];
-  function ribbonColors(id) {
-    let h = 0; for (let i = 0; i < id.length; i++) h = (h * 33 + id.charCodeAt(i)) >>> 0;
-    const pn = RIBBON_PALETTE.length;
-    return {
-      base: RIBBON_PALETTE[h % pn],
-      stripe: (h >> 5) % 3 !== 0 ? RIBBON_PALETTE[(h >> 9) % pn] : null,
-      edge: (h >> 13) % 4 === 0 ? RIBBON_PALETTE[(h >> 17) % pn] : null
-    };
+  // Same deterministic, hashed multi-stripe ribbon pattern as the in-game Service record, so a
+  // medal looks the same whether you're viewing it here or in the game.
+  const RIBBON_PALETTE = ['#c7a44a', '#1d4e74', '#7a2222', '#2f5d42', '#5b4636', '#355070', '#8c4b2e', '#4a4e69', '#9c2b2b', '#2e6f6a', '#1a7a5e', '#6b4226', '#3c3744', '#b23a6b'];
+  const RIBBON_TEMPLATES = [
+    [[1, 'A']],
+    [[0.42, 'A'], [0.16, 'B'], [0.42, 'A']],
+    [[0.09, 'B'], [0.82, 'A'], [0.09, 'B']],
+    [[0.08, 'C'], [0.3, 'A'], [0.24, 'B'], [0.3, 'A'], [0.08, 'C']],
+    [[0.3, 'A'], [0.04, 'D'], [0.32, 'B'], [0.04, 'D'], [0.3, 'A']],
+    [[0.06, 'C'], [0.14, 'B'], [0.6, 'A'], [0.14, 'B'], [0.06, 'C']]
+  ];
+  function ribbonHash(id) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 33 + id.charCodeAt(i)) >>> 0; return h; }
+  function ribbonSegments(id, w) {
+    const hash = ribbonHash(id), pn = RIBBON_PALETTE.length, tpl = RIBBON_TEMPLATES[hash % RIBBON_TEMPLATES.length];
+    const slot = off => RIBBON_PALETTE[(hash >>> off) % pn];
+    const colorOf = { A: slot(5), B: slot(10), C: slot(15), D: slot(20) };
+    let x = 0; const rects = [];
+    tpl.forEach(([frac, key]) => { const sw = frac * w; rects.push({ x, w: sw, fill: colorOf[key] }); x += sw; });
+    return rects;
+  }
+  function ribbonRectsSVG(id, w, h, border) {
+    const body = ribbonSegments(id, w).map(r => `<rect x="${r.x.toFixed(1)}" width="${r.w.toFixed(1)}" height="${h}" fill="${r.fill}"/>`).join('');
+    return body + (border === false ? '' : `<rect width="${w}" height="${h}" fill="none" stroke="#00000055" stroke-width="0.6"/>`);
+  }
+  function starBurst(cx, cy, points, rO, rI) {
+    const pts = [];
+    for (let i = 0; i < points * 2; i++) {
+      const r = i % 2 === 0 ? rO : rI, a = Math.PI * i / points - Math.PI / 2;
+      pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
+    }
+    return pts.join(' ');
+  }
+  function medalPinSVG(m) {
+    const clipId = `clip-drape-${m.id}`;
+    return `<clipPath id="${clipId}"><path d="M7 0h10l4 12h-18z"/></clipPath>
+      <g clip-path="url(#${clipId})">${ribbonRectsSVG(m.id, 18, 12, false)}</g>
+      <path d="M7 0h10l4 12h-18z" fill="none" stroke="#00000055" stroke-width="0.6"/>
+      <polygon points="${starBurst(12, 29, 12, 13, 9)}" fill="#d9c27a" stroke="#8a6d2a" stroke-width="0.6"/>
+      <circle cx="12" cy="29" r="8.3" fill="#17222b" stroke="#d9c27a" stroke-width="1.3"/>
+      <use href="#ico-${m.g}" x="5" y="22" width="14" height="14" color="#d9c27a"></use>`;
   }
   function renderUniform(box) {
     if (!box) return;
@@ -359,22 +392,14 @@
     let buttons = ''; for (let i = 0; i < 6; i++) buttons += `<circle cx="180" cy="${55 + i * 38}" r="4.2" fill="#d4af37" stroke="#8a6d2a" stroke-width="0.8"/>`;
     let ribbonsSVG = '';
     ribbons.forEach((m, i) => {
-      const col = i % 3, row = Math.floor(i / 3), x = 196 + col * 35, y = 64 + row * 13, c = ribbonColors(m.id);
-      ribbonsSVG += `<g transform="translate(${x},${y})"><title>${mName(m)}</title>
-        <rect width="34" height="11" fill="${c.base}"/>
-        ${c.stripe ? `<rect x="15" width="4" height="11" fill="${c.stripe}"/>` : ''}
-        ${c.edge ? `<rect width="3" height="11" fill="${c.edge}"/><rect x="31" width="3" height="11" fill="${c.edge}"/>` : ''}
-        <rect width="34" height="11" fill="none" stroke="#00000055" stroke-width="0.6"/></g>`;
+      const col = i % 3, row = Math.floor(i / 3), x = 196 + col * 35, y = 64 + row * 13;
+      ribbonsSVG += `<g transform="translate(${x},${y})"><title>${mName(m)}</title>${ribbonRectsSVG(m.id, 34, 11)}</g>`;
     });
     let pinsSVG = '';
-    const pinCols = pins.length > 6 ? 3 : 2, pinDX = pins.length > 6 ? 30 : 36, pinStartX = pins.length > 6 ? 58 : 64;
+    const pinCols = pins.length > 6 ? 3 : 2, pinDX = pins.length > 6 ? 30 : 36, pinStartX = pins.length > 6 ? 60 : 64;
     pins.forEach((m, i) => {
-      const col = i % pinCols, row = Math.floor(i / pinCols), x = pinStartX + col * pinDX, y = 64 + row * 54, c = ribbonColors(m.id);
-      pinsSVG += `<g transform="translate(${x},${y})"><title>${mName(m)}</title>
-        <path d="M9 0h12l3 14h-18z" fill="${c.base}" stroke="#00000055" stroke-width="0.5"/>
-        <circle cx="15" cy="32" r="13" fill="#17222b" stroke="#d9c27a" stroke-width="1.6"/>
-        <circle cx="15" cy="32" r="10.4" fill="none" stroke="#d9c27a" stroke-width="0.6" stroke-dasharray="1.3 1.5"/>
-        <use href="#ico-${m.g}" x="6.5" y="23.5" width="17" height="17" color="#d9c27a"></use></g>`;
+      const col = i % pinCols, row = Math.floor(i / pinCols), x = pinStartX + col * pinDX, y = 64 + row * 54;
+      pinsSVG += `<g transform="translate(${x},${y})"><title>${mName(m)}</title>${medalPinSVG(m)}</g>`;
     });
     box.innerHTML = `<svg viewBox="0 0 360 300" role="img" aria-label="Dress uniform: ${ribbons.length} ribbon${ribbons.length === 1 ? '' : 's'}, ${pins.length} medal${pins.length === 1 ? '' : 's'} earned">
       <path d="M70,20 L150,20 L150,5 L210,5 L210,20 L290,20 L305,295 L55,295 Z" fill="#eef1ec" stroke="#b9bdb4" stroke-width="1.5"/>
@@ -386,6 +411,31 @@
     </svg>`;
   }
   renderUniform($('#uniform-rack'));
+
+  // ---------- Awards panel: a Battlefield-style inspector, same as the in-game Service record ----------
+  function renderAwards(box) {
+    if (!box) return;
+    const earned = MEDALS.filter(m => medals[m.id]).sort((a, b) => (medals[b.id] || 0) - (medals[a.id] || 0));
+    const ribbonsA = earned.filter(m => m.rack !== 'medal'), pinsA = earned.filter(m => m.rack === 'medal');
+    if (!earned.length) { box.innerHTML = '<p class="awards-empty">No awards yet — earn a medal to see it here.</p>'; return; }
+    const select = (m) => {
+      const d = box.querySelector('.awards-detail'); if (!d) return;
+      const when = medals[m.id] ? new Date(medals[m.id]).toLocaleDateString() : '';
+      d.innerHTML = `<div class="awards-detail-pin"><svg viewBox="0 0 24 46">${m.rack === 'medal' ? medalPinSVG(m) : `<g transform="translate(-5,14)">${ribbonRectsSVG(m.id, 34, 11)}</g>`}</svg></div>
+        <div class="awards-detail-text"><b>${mName(m)}</b><p>${mDesc(m)}</p>${when ? `<span class="awards-date">Earned ${when}</span>` : ''}</div>`;
+      box.querySelectorAll('.awards-tile').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.id === m.id)));
+    };
+    const tile = (m, cls) => `<button type="button" class="awards-tile ${cls}" data-id="${m.id}" title="${mName(m)}" aria-pressed="false">
+      <svg viewBox="${cls === 'pin' ? '0 0 24 46' : '0 0 34 11'}">${cls === 'pin' ? medalPinSVG(m) : ribbonRectsSVG(m.id, 34, 11)}</svg></button>`;
+    box.innerHTML = `
+      <div class="awards-detail"></div>
+      ${pinsA.length ? `<div class="awards-h">Medals</div><div class="awards-grid">${pinsA.map(m => tile(m, 'pin')).join('')}</div>` : ''}
+      ${ribbonsA.length ? `<div class="awards-h">Ribbons</div><div class="awards-strip">${ribbonsA.map(m => tile(m, 'bar')).join('')}</div>` : ''}
+    `;
+    box.querySelectorAll('.awards-tile').forEach(btn => btn.addEventListener('click', () => select(earned.find(m => m.id === btn.dataset.id))));
+    select(earned[0]);
+  }
+  renderAwards($('#awards-panel'));
 
   const ladder = (val, list) => {
     const past = list.filter(([v]) => val >= v).pop(), nx = list.find(([v]) => v > val);
