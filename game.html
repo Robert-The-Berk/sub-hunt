@@ -356,12 +356,12 @@ details.medals summary { cursor: pointer; font: 600 13px var(--f-display); lette
 }
 
 .ach-toasts { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
-.ach-toast { display: flex; align-items: center; gap: 10px; background: color-mix(in srgb, var(--bg) 85%, transparent); border: 1.5px solid var(--amber); border-radius: 8px; padding: 9px 16px 9px 10px; box-shadow: 0 8px 28px rgba(0,0,0,.45); backdrop-filter: blur(4px); }
+.ach-toast { display: flex; align-items: center; gap: 10px; max-width: 360px; background: color-mix(in srgb, var(--bg) 85%, transparent); border: 1.5px solid var(--amber); border-radius: 8px; padding: 9px 16px 9px 10px; box-shadow: 0 8px 28px rgba(0,0,0,.45); backdrop-filter: blur(4px); }
 .ach-toast .g { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--sea1); border: 1.5px solid var(--amber); color: var(--amber); }
 .ach-toast .g svg { width: 22px; height: 22px; }
-.ach-toast .t { display: flex; flex-direction: column; gap: 1px; }
+.ach-toast .t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .ach-toast .eyebrow { font: 700 10px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--amber); }
-.ach-toast b { font-size: 14px; color: var(--fg); }
+.ach-toast b { font-size: 14px; color: var(--fg); overflow-wrap: break-word; }
 .ach-toast .promo { font-size: 11px; color: var(--amber); }
 @media (prefers-reduced-motion: no-preference) {
   .ach-toast { animation: achIn .35s cubic-bezier(.2, 1.4, .4, 1); }
@@ -3577,17 +3577,31 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     return m;
   }
   function medalIconSVG(icon) { return `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-${icon}"></use></svg>`; }
+  // award() can fire several times in the same synchronous pass (e.g. a big win trips many medal
+  // gates at once on top of the debrief opening) — queue them and flush on the next tick into a
+  // single toast, so a multi-medal haul reads as one banner instead of a wall that buries the debrief.
+  let achToastQueue = [], achToastFlushScheduled = false;
   function showAchToast(m, promoted) {
-    const wrap = $('#ach-toasts'); if (!wrap) return;
+    achToastQueue.push({ m, promoted });
+    if (!achToastFlushScheduled) { achToastFlushScheduled = true; setTimeout(flushAchToasts, 0); }
+  }
+  function flushAchToasts() {
+    achToastFlushScheduled = false;
+    const items = achToastQueue; achToastQueue = [];
+    const wrap = $('#ach-toasts'); if (!wrap || !items.length) return;
+    const promoted = items.map(x => x.promoted).filter(Boolean).pop();
+    const names = items.map(x => mName(x.m));
+    const shown = names.length > 4 ? names.slice(0, 3).join(' · ') + ` +${names.length - 3} more` : names.join(' · ');
     const t = document.createElement('div'); t.className = 'ach-toast';
-    const g = document.createElement('span'); g.className = 'g'; g.innerHTML = medalIconSVG(m.g);
+    const g = document.createElement('span'); g.className = 'g'; g.innerHTML = medalIconSVG(items[0].m.g);
     const tx = document.createElement('span'); tx.className = 't';
-    const eb = document.createElement('span'); eb.className = 'eyebrow'; eb.textContent = 'Medal earned';
-    const b = document.createElement('b'); b.textContent = mName(m);
+    const eb = document.createElement('span'); eb.className = 'eyebrow'; eb.textContent = items.length === 1 ? 'Medal earned' : `${items.length} medals earned`;
+    const b = document.createElement('b'); b.textContent = shown;
     tx.append(eb, b);
     if (promoted) { const p = document.createElement('span'); p.className = 'promo'; p.textContent = `Promoted to ${promoted}!`; tx.append(p); }
     t.append(g, tx); wrap.append(t);
-    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 3200);
+    const holdMs = Math.min(6500, 3200 + (items.length - 1) * 450);
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, holdMs);
   }
   function heardLife(k) {
     if (career.heard[k]) return;
