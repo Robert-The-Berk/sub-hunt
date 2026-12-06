@@ -23,6 +23,184 @@
 </style>
 </head>
 <body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+<defs>
+<symbol id="ico-anchor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="4.6" r="2"/><path d="M12 6.6V19"/><path d="M8 10.5h8"/><path d="M5 14a7 7 0 0 0 14 0"/><path d="M5 14l-1.6 2M19 14l1.6 2"/>
+</symbol>
+<symbol id="ico-convoy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 19h20"/>
+  <path d="M3 19l1-3h3l1 3z" fill="currentColor" stroke="none"/><path d="M5.5 16V12.5"/>
+  <path d="M10 19l1-3h3l1 3z" fill="currentColor" stroke="none"/><path d="M12.5 16V11.5"/>
+  <path d="M17 19l1-3h3l1 3z" fill="currentColor" stroke="none"/><path d="M19.5 16V13"/>
+</symbol>
+<symbol id="ico-lone-ship" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="12" cy="18" rx="9" ry="2.4" stroke-dasharray="2 2.4"/>
+  <path d="M6.5 18l1.5-4h8l1.5 4z" fill="currentColor" stroke="none"/><path d="M12 14V5"/><path d="M12 5l4 1.6-4 1.6z" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-ping" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+  <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="10"/>
+</symbol>
+<symbol id="ico-hush" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M16 4.5a7 7 0 1 0 0 13 8 8 0 0 1 0-13z" fill="currentColor" stroke="none"/>
+  <path d="M3 18.5c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0"/>
+</symbol>
+<symbol id="ico-crosshair" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+  <circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-bolt-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="10.5" cy="13.5" r="7"/><path d="M10.5 9.5v4l3 2"/>
+  <path d="M14 2.5l-4 7h3l-1.5 6 5-7.5h-3z" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-buoys3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 18h20" stroke-dasharray="2 2"/>
+  <path d="M4 14l2-2 2 2-2 2z" fill="currentColor" stroke="none"/>
+  <path d="M10.5 11.5l2-2 2 2-2 2z" fill="currentColor" stroke="none"/>
+  <path d="M17 14l2-2 2 2-2 2z" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-decoy-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 15c2-4 5-4 7 0s5 4 7 0 5-4 7 0"/>
+  <path d="M15.5 3.5l5 5M20.5 3.5l-5 5"/>
+</symbol>
+<symbol id="ico-thermal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 9c3-2.5 6 2.5 9 0s6-2.5 9 0" stroke-dasharray="3 1.5"/>
+  <path d="M12 4v13"/><path d="M9 14l3 3 3-3"/>
+</symbol>
+<symbol id="ico-torpedoes-cross" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+  <path d="M4.5 4.5L18 18"/><path d="M18 18l-1-3.6-3.6-1z" fill="currentColor" stroke="none"/>
+  <path d="M19.5 4.5L6 18"/><path d="M6 18l1-3.6 3.6-1z" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-sub-boomer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2.5 15c0-3 4-5.5 9.5-5.5s9.5 2.5 9.5 5.5-4 3.6-9.5 3.6-9.5-.6-9.5-3.6z" fill="currentColor" stroke="none"/>
+  <rect x="10.3" y="4" width="3.2" height="6.5" rx="1" fill="currentColor" stroke="none"/><path d="M11.9 4V2"/>
+</symbol>
+<symbol id="ico-sub-diesel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2.5 15.5c0-2.6 4-4.8 9.5-4.8s9.5 2.2 9.5 4.8-4 3.2-9.5 3.2-9.5-.6-9.5-3.2z" fill="currentColor" stroke="none"/>
+  <rect x="10.6" y="7.2" width="2.6" height="4" fill="currentColor" stroke="none"/><path d="M11.9 7.2V2.5"/><circle cx="11.9" cy="2" r="0.9" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-sub-attack" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 15l4-2.3h10l5.5 2.3-5.5 2.3H6z" fill="currentColor" stroke="none"/>
+  <rect x="11.2" y="8.5" width="2.2" height="4" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-sub-mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="12" cy="14" rx="6.5" ry="2.6" fill="currentColor" stroke="none"/><rect x="10.8" y="9.5" width="1.8" height="3.2" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-ghost-ping" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="12" r="9"/>
+  <path d="M9.6 9.6a2.4 2.4 0 1 1 3.3 2.2c-.9.5-1.1.9-1.1 1.9"/><circle cx="11.8" cy="16.6" r="0.9" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-stars3" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+  <path d="M6 14l1 2.4 2.4.4-1.8 1.7.4 2.4-2-1.3-2 1.3.4-2.4-1.8-1.7 2.4-.4z"/>
+  <path d="M12 2.5l1.3 3.1 3.2.5-2.4 2.2.6 3.2L12 10l-2.7 1.5.6-3.2-2.4-2.2 3.2-.5z"/>
+  <path d="M18 14l1 2.4 2.4.4-1.8 1.7.4 2.4-2-1.3-2 1.3.4-2.4-1.8-1.7 2.4-.4z"/>
+</symbol>
+<symbol id="ico-ace-wings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 13c3-4.5 6.5-4.5 8.5-2"/><path d="M22 13c-3-4.5-6.5-4.5-8.5-2"/>
+  <path d="M12 6l1.3 3.1 3.2.5-2.4 2.2.6 3.2L12 13.5l-2.7 1.5.6-3.2-2.4-2.2 3.2-.5z" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-whale-tail" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+  <path d="M12 3c-1 5.5-5 8.5-9.5 9.5 2.2 1.2 5.3 1 7.3-1 1 2.2 1 4.3 1 6.5 0-2.2 0-4.3 1-6.5 2 2 5.1 2.2 7.3 1-4.5-1-8.5-4-9.1-9.5z"/>
+</symbol>
+<symbol id="ico-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6 21V3"/><path d="M6 4.5l12.5 3-12.5 3z" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-laurel-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 3.5l1.1 2.7 2.8.4-2 1.9.5 2.8-2.4-1.3-2.4 1.3.5-2.8-2-1.9 2.8-.4z" fill="currentColor" stroke="none"/>
+  <path d="M4 21c1-4.5 2.5-6.5 4-7.5M5.5 15l-1.8.6M6.3 17.3l-1.9.3M7.3 19.5l-1.8.1"/>
+  <path d="M20 21c-1-4.5-2.5-6.5-4-7.5M18.5 15l1.8.6M17.7 17.3l1.9.3M16.7 19.5l1.8.1"/>
+</symbol>
+<symbol id="ico-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+  <path d="M12 2.5l7.5 2.7v5.3c0 5-3.2 8.2-7.5 10.5-4.3-2.3-7.5-5.5-7.5-10.5V5.2z"/>
+  <path d="M8.5 12l2.3 2.3L16 9.3" stroke-linecap="round"/>
+</symbol>
+<symbol id="ico-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 3v17"/><path d="M5 5.5h14"/><path d="M9 21h6"/>
+  <path d="M5 5.5l-3 6a3 3 0 0 0 6 0z"/><path d="M19 5.5l-3 6a3 3 0 0 0 6 0z"/>
+</symbol>
+<symbol id="ico-torpedo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="3" y="10.5" width="13" height="4" rx="2" fill="currentColor" stroke="none"/>
+  <path d="M16 10.5l4.5 2-4.5 2z" fill="currentColor" stroke="none"/>
+  <path d="M3.5 10.5l-1.5-2M3.5 14.5l-1.5 2"/>
+</symbol>
+<symbol id="ico-swords" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 20L19 5"/><path d="M15.5 4.5l3 1-1 3"/>
+  <path d="M20 20L5 5"/><path d="M8.5 4.5l-3 1 1 3"/>
+</symbol>
+<symbol id="ico-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+  <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>
+  <path d="M18 6l3-3M21 3l-1 3 3-1z" fill="currentColor" stroke="none" stroke-linejoin="round"/>
+</symbol>
+<symbol id="ico-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+  <circle cx="12" cy="12" r="9"/>
+  <path d="M12 4.5l2.3 6.6L12 19.5l-2.3-8.4z" fill="currentColor" stroke="none"/>
+  <path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>
+</symbol>
+<symbol id="ico-hex-group" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+  <path d="M12 2.5l8 4.6v9.8L12 21.5l-8-4.6V7.1z"/>
+  <circle cx="12" cy="9" r="1.4" fill="currentColor" stroke="none"/><circle cx="8.3" cy="14.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.7" cy="14.5" r="1.4" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-heli-dip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 7h14"/><path d="M10 7v2.5"/>
+  <ellipse cx="9.5" cy="12" rx="6" ry="3" fill="currentColor" stroke="none"/>
+  <path d="M15.5 12l5-2.5"/><path d="M20 9l1-1.3M20 9l.4-1.6"/>
+  <path d="M9.5 15v6" stroke-dasharray="1.6 1.6"/><circle cx="9.5" cy="21.5" r="1" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-mad-boom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 11h8l2.5-2.5h2l-1.5 2.5h5l2 1-2 1h-5l1.5 2.5h-2L10 13H2z" fill="currentColor" stroke="none"/>
+  <path d="M8.5 16.5a3 3 0 0 0 6 0" stroke-dasharray="1.8 1.4"/>
+  <path d="M6.5 18.7a5.5 5.5 0 0 0 11 0" stroke-dasharray="1.8 1.4"/>
+</symbol>
+<symbol id="ico-battery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+  <rect x="3" y="7" width="15.5" height="10" rx="1.2"/><rect x="19" y="10" width="2" height="4" fill="currentColor" stroke="none"/>
+  <rect x="5.3" y="9.3" width="3.3" height="5.4" fill="currentColor" stroke="none"/><rect x="9.6" y="9.3" width="3.3" height="5.4" fill="currentColor" stroke="none" opacity=".55"/>
+</symbol>
+<symbol id="ico-snorkel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 15V3"/><rect x="10.3" y="2" width="3.4" height="2.6" fill="currentColor" stroke="none"/>
+  <path d="M3 18c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0" stroke-width="1.5"/>
+</symbol>
+<symbol id="ico-moon-hull" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M19 2.8a6 6 0 1 0 0 11.8 7 7 0 0 1 0-11.8z" fill="currentColor" stroke="none"/>
+  <path d="M3 19l1.8-3.4h8l1.8 3.4z" fill="currentColor" stroke="none"/><path d="M2 19h14.5"/>
+</symbol>
+<symbol id="ico-hedgehog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+  <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>
+  <path d="M12 12L12 4M12 12l6.5-4.5M12 12l7 3M12 12l-2 7.5M12 12l-7-2.5M12 12l5.5 6M12 12l-7 4M12 12l1-8.5"/>
+</symbol>
+<symbol id="ico-df-bearing" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6 21V4"/><path d="M3 8h6M3 12h6"/>
+  <path d="M6 10.5L21 4" stroke-dasharray="2 1.6"/><path d="M17.5 5l3.5-1-1 3.5z" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="ico-wolfpack" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+  <ellipse cx="7" cy="7.5" rx="4.6" ry="2"/><rect x="6.2" y="4.6" width="1.4" height="2.4"/>
+  <ellipse cx="13.5" cy="13" rx="5.2" ry="2.2"/><rect x="12.6" y="9.7" width="1.5" height="2.7"/>
+  <ellipse cx="8" cy="18.5" rx="4.6" ry="2"/><rect x="7.2" y="15.6" width="1.4" height="2.4"/>
+</symbol>
+<symbol id="ico-atlantic-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 7c3-2.2 5 2.2 8 0s5-2.2 8 0"/>
+  <path d="M2 13c3-2.2 5 2.2 8 0s5-2.2 8 0"/>
+  <path d="M2 19c3-2.2 5 2.2 8 0s5-2.2 8 0"/>
+</symbol>
+<symbol id="ico-sub-cross" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="rotate(-18 9 9)"><ellipse cx="9" cy="9" rx="6" ry="2.4" fill="currentColor" stroke="none"/><rect x="7.9" y="5.3" width="1.6" height="3" fill="currentColor" stroke="none"/></g>
+  <g transform="rotate(18 15 16)"><ellipse cx="15" cy="16" rx="6" ry="2.4" fill="currentColor" stroke="none"/><rect x="13.9" y="12.3" width="1.6" height="3" fill="currentColor" stroke="none"/></g>
+</symbol>
+<symbol id="ico-crown-star" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+  <path d="M4 20l-1.3-9.5L7 14l5-8 5 8 4.3-3.5L20 20z"/>
+</symbol>
+<symbol id="ico-spiral" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+  <path d="M12 12a2 2 0 1 1 2 2 4 4 0 1 1-4-4 6 6 0 1 1 6 6 8 8 0 1 1-8-8"/>
+  <path d="M20 8l1-3.2M20 8l-3-1.2" />
+</symbol>
+<symbol id="ico-shadow-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 1.6">
+  <ellipse cx="12" cy="14" rx="6.5" ry="2.6"/><rect x="10.8" y="9.5" width="1.8" height="3.2"/>
+  <path d="M2 18.5h2M20 18.5h2M4 20.5h1.5M18.5 20.5h1.5"/>
+</symbol>
+<symbol id="ico-secret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/><circle cx="12" cy="15" r="1.3" fill="currentColor" stroke="none"/>
+</symbol>
+</defs>
+</svg>
+
 <header class="sitebar">
   <a class="brand" href="index.html">⚓ Sub Hunt</a>
   <nav aria-label="Site">
@@ -66,47 +244,47 @@
   // this page has no build step to share code with it. If you add a medal or rank in the game, add it
   // here too.
   const MEDALS = [
-    { id: 'first', g: '⚓', name: 'First Blood', desc: 'Sink your first submarine.' },
-    { id: 'convoy', g: '⚑', name: 'Convoy Intact', desc: 'Win without losing a single ship.' },
-    { id: 'lastship', g: '!', name: 'Last Ship Standing', desc: 'Win with only one ship left afloat.' },
-    { id: 'oneping', g: '◎', name: 'Single Ping', desc: 'Win using exactly one active buoy.' },
-    { id: 'silent', g: '≈', name: 'Silent Hunter', desc: 'Win without dropping an active buoy.' },
-    { id: 'sharp', g: '⌖', name: 'Sharpshooter', desc: 'Win with your first depth charge.' },
-    { id: 'quick', g: '»', name: 'Quick Kill', desc: 'Win by turn 25.' },
-    { id: 'shoestring', g: '◆', name: 'Shoestring', desc: 'Win after dropping three buoys or fewer.' },
-    { id: 'notfooled', g: '◇', name: 'Not Fooled', desc: 'Win against a sub that used a decoy, without ever charging one.' },
-    { id: 'layer', g: '↓', name: 'Second Time Lucky', desc: 'Win after a charge went off at the wrong depth.' },
-    { id: 'payback', g: '✕', name: 'Payback', desc: 'Sink the sub within two turns of it firing a torpedo.' },
-    { id: 'sunk_leviathan', g: 'B', name: 'Boomer Down', desc: 'Sink a ballistic-missile submarine.' },
-    { id: 'sunk_whisper', g: 'D', name: 'Diesel Silenced', desc: 'Sink a diesel-electric submarine.' },
-    { id: 'sunk_barracuda', g: 'N', name: 'Attack Boat Caught', desc: 'Sink a nuclear attack submarine.' },
-    { id: 'sunk_minnow', g: 'M', name: 'Minnow Netted', desc: 'Sink a midget submarine (fictional opposing force only).' },
-    { id: 'ghost', g: '?', name: 'Ghost Buster', desc: 'Win an unknown-contact hunt.' },
-    { id: 'three', g: '★', name: 'Three Stars', desc: 'Earn three stars on a hunt.' },
-    { id: 'ace', g: '✪', name: 'Fleet Ace', desc: 'Earn three stars against all four kinds of submarine.' },
-    { id: 'whales', g: '♪', name: 'Whale Watcher', desc: 'Hear all four kinds of sea life. Unlocks the Ears switch.' },
-    { id: 'camp', g: 'C', name: 'Campaign Complete', desc: 'Finish a campaign.' },
-    { id: 'perfect', g: '★', name: 'Perfect Campaign', desc: 'Finish a campaign with every star.' },
-    { id: 'iron', g: 'I', name: 'Iron Captain', desc: 'Finish a campaign without failing a mission.' },
-    { id: 'clean', g: '⚖', name: 'Clean Hands', desc: 'Win after the sub hid under a neutral ship, without ever hitting one.' },
-    { id: 'firstfish', g: '➶', name: 'First Fish', desc: 'In a hunter-killer mission, sink the sub with your first torpedo.' },
-    { id: 'escort', g: '⚔', name: 'Escort Killer', desc: 'In a hunter-killer mission, sink one of the enemy warships hunting you.' },
-    { id: 'bullseye', g: '◉', name: 'Bullseye', desc: 'Sink the sub with a Bullseye-rated attack.' },
-    { id: 'allplats', g: '✦', name: 'Combined Arms', desc: 'Win a hunt from all five platforms: task force, surface ship, submarine, helicopter and patrol aircraft.' },
-    { id: 'taskgroup', g: '⬡', name: 'Task Group Commander', desc: 'Win a hunt commanding a task group of ship, helicopter and aircraft together.' },
-    { id: 'dipper', g: 'H', name: 'Dip and Drop', desc: 'Win a hunt flying your navy’s ASW helicopter.' },
-    { id: 'mad', g: 'A', name: 'Madman', desc: 'Flying a patrol aircraft, sink a sub you pinned on the MAD boom.' },
-    { id: 'battery', g: 'E', name: 'Running Silent', desc: 'Win a hunter-killer mission in a diesel-electric boat.' },
-    { id: 'snorkel', g: 'S', name: 'Caught Charging', desc: 'Sink a diesel boat while it was snorkelling.' },
-    { id: 'surfaced', g: '☾', name: 'Caught on the Surface', desc: 'Sink a U-boat while it is surfaced at night (World War II).' },
-    { id: 'hedgehog', g: 'Ħ', name: 'Hedgehog Hit', desc: 'Sink a U-boat with a Hedgehog pattern (World War II).' },
-    { id: 'hfdf', g: '≋', name: 'Direction Finder', desc: 'Sink a U-boat after Huff-Duff gave away its transmission (World War II).' },
-    { id: 'wholepack', g: '⛧', name: 'Whole Pack', desc: 'Win a Battle of the Atlantic mission with every wolfpack boat sunk as well.' },
-    { id: 'atlantic', g: 'A', name: 'Battle of the Atlantic', desc: 'Complete the Battle of the Atlantic campaign.' },
-    { id: 'wolfhunter', g: 'W', name: 'Wolf Hunter', desc: 'Sink a second U-boat while the main contact is still out there (Battle of the Atlantic).' },
-    { id: 'grand', g: 'G', name: 'Grand Slam', desc: 'Complete the Grand Campaign.' },
-    { id: 'ivan', g: '↻', name: 'Crazy Ivan', desc: 'Sink the sub in the middle of a Crazy Ivan.', secret: true },
-    { id: 'october', g: 'D', name: 'Safe Harbour', desc: 'Find Silent Dawn.', secret: true }
+    { id: 'first', g: 'anchor', name: 'First Blood', desc: 'Sink your first submarine.' },
+    { id: 'convoy', g: 'convoy', name: 'Convoy Intact', desc: 'Win without losing a single ship.' },
+    { id: 'lastship', g: 'lone-ship', name: 'Last Ship Standing', desc: 'Win with only one ship left afloat.' },
+    { id: 'oneping', g: 'ping', name: 'Single Ping', desc: 'Win using exactly one active buoy.' },
+    { id: 'silent', g: 'hush', name: 'Silent Hunter', desc: 'Win without dropping an active buoy.' },
+    { id: 'sharp', g: 'crosshair', name: 'Sharpshooter', desc: 'Win with your first depth charge.' },
+    { id: 'quick', g: 'bolt-clock', name: 'Quick Kill', desc: 'Win by turn 25.' },
+    { id: 'shoestring', g: 'buoys3', name: 'Shoestring', desc: 'Win after dropping three buoys or fewer.' },
+    { id: 'notfooled', g: 'decoy-x', name: 'Not Fooled', desc: 'Win against a sub that used a decoy, without ever charging one.' },
+    { id: 'layer', g: 'thermal', name: 'Second Time Lucky', desc: 'Win after a charge went off at the wrong depth.' },
+    { id: 'payback', g: 'torpedoes-cross', name: 'Payback', desc: 'Sink the sub within two turns of it firing a torpedo.' },
+    { id: 'sunk_leviathan', g: 'sub-boomer', name: 'Boomer Down', desc: 'Sink a ballistic-missile submarine.' },
+    { id: 'sunk_whisper', g: 'sub-diesel', name: 'Diesel Silenced', desc: 'Sink a diesel-electric submarine.' },
+    { id: 'sunk_barracuda', g: 'sub-attack', name: 'Attack Boat Caught', desc: 'Sink a nuclear attack submarine.' },
+    { id: 'sunk_minnow', g: 'sub-mini', name: 'Minnow Netted', desc: 'Sink a midget submarine (fictional opposing force only).' },
+    { id: 'ghost', g: 'ghost-ping', name: 'Ghost Buster', desc: 'Win an unknown-contact hunt.' },
+    { id: 'three', g: 'stars3', name: 'Three Stars', desc: 'Earn three stars on a hunt.' },
+    { id: 'ace', g: 'ace-wings', name: 'Fleet Ace', desc: 'Earn three stars against all four kinds of submarine.' },
+    { id: 'whales', g: 'whale-tail', name: 'Whale Watcher', desc: 'Hear all four kinds of sea life. Unlocks the Ears switch.' },
+    { id: 'camp', g: 'flag', name: 'Campaign Complete', desc: 'Finish a campaign.' },
+    { id: 'perfect', g: 'laurel-star', name: 'Perfect Campaign', desc: 'Finish a campaign with every star.' },
+    { id: 'iron', g: 'shield', name: 'Iron Captain', desc: 'Finish a campaign without failing a mission.' },
+    { id: 'clean', g: 'scale', name: 'Clean Hands', desc: 'Win after the sub hid under a neutral ship, without ever hitting one.' },
+    { id: 'firstfish', g: 'torpedo', name: 'First Fish', desc: 'In a hunter-killer mission, sink the sub with your first torpedo.' },
+    { id: 'escort', g: 'swords', name: 'Escort Killer', desc: 'In a hunter-killer mission, sink one of the enemy warships hunting you.' },
+    { id: 'bullseye', g: 'target', name: 'Bullseye', desc: 'Sink the sub with a Bullseye-rated attack.' },
+    { id: 'allplats', g: 'compass', name: 'Combined Arms', desc: 'Win a hunt from all five platforms: task force, surface ship, submarine, helicopter and patrol aircraft.' },
+    { id: 'taskgroup', g: 'hex-group', name: 'Task Group Commander', desc: 'Win a hunt commanding a task group of ship, helicopter and aircraft together.' },
+    { id: 'dipper', g: 'heli-dip', name: 'Dip and Drop', desc: 'Win a hunt flying your navy’s ASW helicopter.' },
+    { id: 'mad', g: 'mad-boom', name: 'Madman', desc: 'Flying a patrol aircraft, sink a sub you pinned on the MAD boom.' },
+    { id: 'battery', g: 'battery', name: 'Running Silent', desc: 'Win a hunter-killer mission in a diesel-electric boat.' },
+    { id: 'snorkel', g: 'snorkel', name: 'Caught Charging', desc: 'Sink a diesel boat while it was snorkelling.' },
+    { id: 'surfaced', g: 'moon-hull', name: 'Caught on the Surface', desc: 'Sink a U-boat while it is surfaced at night (World War II).' },
+    { id: 'hedgehog', g: 'hedgehog', name: 'Hedgehog Hit', desc: 'Sink a U-boat with a Hedgehog pattern (World War II).' },
+    { id: 'hfdf', g: 'df-bearing', name: 'Direction Finder', desc: 'Sink a U-boat after Huff-Duff gave away its transmission (World War II).' },
+    { id: 'wholepack', g: 'wolfpack', name: 'Whole Pack', desc: 'Win a Battle of the Atlantic mission with every wolfpack boat sunk as well.' },
+    { id: 'atlantic', g: 'atlantic-wave', name: 'Battle of the Atlantic', desc: 'Complete the Battle of the Atlantic campaign.' },
+    { id: 'wolfhunter', g: 'sub-cross', name: 'Wolf Hunter', desc: 'Sink a second U-boat while the main contact is still out there (Battle of the Atlantic).' },
+    { id: 'grand', g: 'crown-star', name: 'Grand Slam', desc: 'Complete the Grand Campaign.' },
+    { id: 'ivan', g: 'spiral', name: 'Crazy Ivan', desc: 'Sink the sub in the middle of a Crazy Ivan.', secret: true },
+    { id: 'october', g: 'shadow-sub', name: 'Safe Harbour', desc: 'Find Silent Dawn.', secret: true }
   ];
   const MEDALS_WW2 = {
     sunk_leviathan: ['Ocean Raider Down', 'Sink a Type IX, the long-range ocean-going U-boat.'],
@@ -200,7 +378,7 @@
   MEDALS.forEach(m => {
     const got = !!medals[m.id], hide = m.secret && !got;
     const d = document.createElement('div'); d.className = 'medal' + (got ? '' : ' locked');
-    const gl = document.createElement('span'); gl.className = 'g'; gl.textContent = hide ? '?' : m.g; gl.setAttribute('aria-hidden', 'true');
+    const gl = document.createElement('span'); gl.className = 'g'; gl.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-${hide ? 'secret' : m.g}"></use></svg>`; gl.setAttribute('aria-hidden', 'true');
     const t = document.createElement('div');
     const b = document.createElement('b'); b.textContent = hide ? 'Secret medal' : mName(m);
     const ds = document.createElement('span'); ds.className = 'd'; ds.textContent = hide ? 'Keep hunting.' : mDesc(m);
