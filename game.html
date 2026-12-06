@@ -332,6 +332,12 @@ details.medals summary { cursor: pointer; font: 600 13px var(--f-display); lette
 }
 details.help summary { cursor: pointer; font-family: var(--f-display); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; color: var(--muted); }
 details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+details.help .tagline { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+details.help .snd-h { margin: 14px 0 0; font-family: var(--f-display); font-weight: 600; letter-spacing: .04em; font-size: 13px; color: var(--fg); }
+.snd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 8px; }
+.snd-card { display: flex; flex-direction: column; gap: 6px; background: var(--sea1); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; }
+.snd-card .small { align-self: flex-start; }
+.snd-card p { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
 
 .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; pointer-events: none; }
 .overlay .box { pointer-events: auto; background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; max-width: 420px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
@@ -693,7 +699,15 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
             <li>When the hunt ends you can watch a replay of the sub's course, your buoys and every contact, turn by turn.</li>
           </ul>
         </details>
-      
+        <details class="help" open>
+          <summary>Sound reference</summary>
+          <p class="tagline">Learn the sounds before you need them. Each button plays that contact's real signature over sea noise — the same sound you'll hear in a hunt.</p>
+          <h3 class="snd-h">Sea life</h3>
+          <div class="snd-grid" id="snd-bio"></div>
+          <h3 class="snd-h">Mechanical contacts</h3>
+          <div class="snd-grid" id="snd-mech"></div>
+        </details>
+
       </section>
     </div>
   </div>
@@ -5214,6 +5228,38 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   $('#tg-u-heli').addEventListener('click', () => tgSelectUnit('heli'));
   $('#tg-u-air').addEventListener('click', () => tgSelectUnit('air'));
   $('#tg-resolve').addEventListener('click', tgResolveTurn);
+
+  // ---------- sound reference (How to play) ----------
+  // Lets a player hear each contact's real signature, out of combat, before they need to tell
+  // them apart for real. Reuses the exact same SIG renderer as gameplay, so what you hear here
+  // is exactly what you'll hear in a hunt — no separate demo sounds to keep in sync.
+  const MECH_SOUNDS = [
+    ['sub', 'Submarine', 'A steady thumping rhythm (its screws) over a machinery hum. A faster boat beats faster.', { spd: 0.55, size: 2 }],
+    ['ship', 'Merchant ship', 'A slow, deep, heavy churn.'],
+    ['frigate', 'Frigate / destroyer', 'Fast, bright twin screws and a turbine whine.'],
+    ['corvette', 'Corvette', 'A busy, buzzing diesel beat.'],
+    ['trawler', 'Fishing trawler', 'A rattly diesel beat close to a slow sub’s, but its tempo wanders and the winch clanks.'],
+    ['decoy', 'Decoy', 'A flat broadband hiss with no rhythm.'],
+    ['torp', 'Torpedo', 'A rising whine as it runs out and switches on.'],
+    ['xping', 'Active sonar (not yours)', 'A hard ping and its reverberation — someone else just transmitted.'],
+    ['transient', 'Mechanical transient', 'A short, sharp mechanical clunk — a hatch, a tube, something briefly moving.'],
+    ['pop', 'Hull pop', 'A series of soft pops as a hull changes depth under pressure.']
+  ];
+  function renderSoundRef() {
+    const build = (box, items) => {
+      box.innerHTML = '';
+      items.forEach(([k, name, desc, opts]) => {
+        const card = document.createElement('div'); card.className = 'snd-card';
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'small'; b.textContent = `▶ ${name}`;
+        b.addEventListener('click', () => playSounds([Object.assign({ k, lvl: 0.9 }, opts)]));
+        const p = document.createElement('p'); p.textContent = desc;
+        card.append(b, p); box.append(card);
+      });
+    };
+    build($('#snd-bio'), Object.entries(CRITTERS).map(([k, c]) => [k, c.name[0].toUpperCase() + c.name.slice(1), c.desc]));
+    build($('#snd-mech'), MECH_SOUNDS);
+  }
+  renderSoundRef();
 
   setTheme(store('subhunt.theme') || '', false);
   readColors();

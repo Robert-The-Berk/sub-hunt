@@ -280,6 +280,8 @@ Every sound in the game, music included, is synthesized live in the browser with
 
 Music plays the same way: a quiet looping pad under the title and menu screens, and a slow, evolving drone under a hunt that quietly tracks danger turn to turn — it brightens, loudens, and adds a soft low pulse when a torpedo is in the water or the contact's bearing is fresh, and settles back down between dangerous moments. It fades out the instant a hunt ends and the title music picks back up once you're back at the menus. The mute button (top right) silences both music and sound effects together; there's no separate volume control.
 
+**Sound reference.** The How to play screen (title screen or the in-hunt menu) has a *Sound reference* section: a button for every sea-life and mechanical contact in the game — submarine, merchant ship, frigate, corvette, trawler, decoy, torpedo, another boat's active sonar, a mechanical transient, a hull pop, and all four kinds of sea life — each with a short description. Clicking one plays that contact's exact in-game signature, so you can learn to tell them apart before a hunt is on the line.
+
 ## Accessibility
 - **Keyboard play.** Tab to the plotting table (or use the *Skip to the plotting table* link), move a cursor with the arrow keys (Shift moves five squares) and press Enter to use the selected tool there. Number keys pick tools, D flips depth, W or Space waits. The attack run has its own arrow-key aiming, and focus returns to the table afterwards.
 - **Screen readers.** New log entries are announced as they happen (only what's new, in order), the cursor announces its square and whatever is on it (ships, buoys, rocks, your own unit), and picking a tool announces how it works. The end-of-hunt box is a dialog that takes focus.
