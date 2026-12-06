@@ -1693,6 +1693,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       torps: S.torps.map(t => ({ x: t.x, y: t.y, trail: t.trail.slice() })),
       hunters: (S.hunters || []).map(h => ({ id: h.id, cls: h.cls, x: h.x, y: h.y, dx: h.dx, dy: h.dy, st: h.st })),
       own: S.own ? { name: S.own.name, short: S.own.short, kind: S.own.kind, prof: S.own.prof, x: S.own.x, y: S.own.y, deep: S.own.deep, st: S.own.st, heading: S.own.heading, speed: S.own.speed, wp: null } : null,
+      base: S.base ? { x: S.base.x, y: S.base.y } : null,
       ftorps: (S.ftorps || []).map(t => ({ id: t.id, x: t.x, y: t.y, trail: t.trail.slice(), searching: t.searching, aim: t.aim, acq: t.acq })),
       ftended: (S.ftEnded || []).map(t => ({ id: t.id, trail: t.trail.slice(), end: t.end })),
       decoys: S.decoys.map(d => ({ x: d.x, y: d.y })),
@@ -3877,6 +3878,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const h = S.hist[t] || S.hist[S.hist.length - 1];
     return Object.assign({}, S, {
       turn: t, replaying: t < S.turn, sub: { x: h.sub[0], y: h.sub[1], deep: h.deep }, ships: h.ships, torps: h.torps, decoys: h.decoys || [], critters: h.critters || [], neutrals: h.neutrals || [], own: h.own || S.own, ftorps: h.ftorps || [], ftended: h.ftended || [], hunters: h.hunters || S.hunters,
+      base: S.base ? Object.assign({}, S.base, h.base) : S.base,
       buoys: S.buoys.filter(b => b.born <= t),
       marks: S.allMarks.filter(m => m.born <= t && t - m.born <= markMaxAge(m)).map(m => Object.assign({}, m, { age: t - m.born })),
       trail: S.hist.slice(0, t + 1).filter(Boolean).map(x => x.sub),
