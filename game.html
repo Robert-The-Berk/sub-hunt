@@ -1309,6 +1309,100 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   }
   let describe = store('subhunt.describe') === '1', autoplay = store('subhunt.autoplay') !== '0';
 
+  // ---------- music ----------
+  // Generative ambient music, synthesized the same way as the sound effects above — no audio
+  // files, no network fetch. A quiet pad loop plays on the title/menu screens; a slow, evolving
+  // drone plays under a hunt and brightens and loudens with tension (0-1, kept current per turn
+  // by updateHuntTension()/updateTGTension() below). musicGain is just the scene on/off fader;
+  // each voice shapes its own volume, same pattern as playSounds()'s master/signature split.
+  let musicGain = null, musicTimer = null, musicScene = null, tension = 0, titleStepI = 0;
+  function musicBus() {
+    const ac = audio();
+    if (!musicGain) { musicGain = ac.createGain(); musicGain.gain.value = 0; musicGain.connect(ac.destination); }
+    return ac;
+  }
+  function musicTone(ac, t0, freq, dur, vol, type = 'sine') {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.6, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(musicGain); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function padChord(ac, t0, dur, freqs, vol) { freqs.forEach(f => musicTone(ac, t0, f, dur, vol)); }
+  function setTension(v) { tension = Math.max(0, Math.min(1, v)); }
+  function stopMusic() {
+    if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+    musicScene = null;
+    try { const ac = musicBus(); musicGain.gain.cancelScheduledValues(ac.currentTime); musicGain.gain.setTargetAtTime(0, ac.currentTime, 0.5); } catch (e) { /* audio unavailable */ }
+  }
+  function titleStep() {
+    if (musicScene !== 'title') return;
+    try {
+      const ac = musicBus(), t0 = ac.currentTime + 0.05;
+      // a slow four-chord loop, Am-ish, with a sparse high "sonar" blip every other chord
+      const chords = [[110, 164.81, 220], [98, 146.83, 196], [87.31, 130.81, 174.61], [98, 146.83, 220]];
+      padChord(ac, t0, 4.4, chords[titleStepI % chords.length], 0.055);
+      if (titleStepI % 2 === 0) musicTone(ac, t0 + 1.9, 1760, 1.4, 0.018);
+      titleStepI++;
+    } catch (e) { /* audio unavailable */ }
+    musicTimer = setTimeout(titleStep, 4200);
+  }
+  function startTitleMusic() {
+    if (muted || musicScene === 'title') return;
+    stopMusic(); musicScene = 'title'; titleStepI = 0;
+    try { const ac = musicBus(); ac.resume && ac.resume(); musicGain.gain.cancelScheduledValues(ac.currentTime); musicGain.gain.setTargetAtTime(1, ac.currentTime, 1.2); } catch (e) { /* audio unavailable */ }
+    titleStep();
+  }
+  function huntStep() {
+    if (musicScene !== 'hunt') return;
+    try {
+      const ac = musicBus(), t0 = ac.currentTime + 0.05, dur = 6.2;
+      const base = 52 + tension * 14;
+      const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+      o.type = 'sine'; o.frequency.setValueAtTime(base, t0);
+      f.type = 'lowpass'; f.frequency.value = 220 + tension * 1100;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.045 + tension * 0.09, t0 + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(f).connect(g).connect(musicGain); o.start(t0); o.stop(t0 + dur + 0.05);
+      const o2 = ac.createOscillator(), g2 = ac.createGain();
+      o2.type = 'triangle'; o2.frequency.value = base * 1.5;
+      g2.gain.setValueAtTime(0.0001, t0); g2.gain.exponentialRampToValueAtTime(0.022 + tension * 0.05, t0 + 2); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o2.connect(g2).connect(musicGain); o2.start(t0); o2.stop(t0 + dur + 0.05);
+      // a soft low pulse, more often the tenser it gets — a heartbeat under real danger
+      if (tension > 0.55) burst(ac, musicGain, t0 + 1 + Math.random() * 3, 0.1, 0.1 * tension, 'lowpass', 90);
+    } catch (e) { /* audio unavailable */ }
+    musicTimer = setTimeout(huntStep, 5400);
+  }
+  function startHuntMusic() {
+    if (muted || musicScene === 'hunt') return;
+    stopMusic(); musicScene = 'hunt';
+    try { const ac = musicBus(); ac.resume && ac.resume(); musicGain.gain.cancelScheduledValues(ac.currentTime); musicGain.gain.setTargetAtTime(1, ac.currentTime, 1.4); } catch (e) { /* audio unavailable */ }
+    huntStep();
+  }
+  function resumeMusicForContext() {
+    if (muted) return;
+    if ((S && !S.over) || (TG && !TG.over)) startHuntMusic(); else startTitleMusic();
+  }
+  function updateHuntTension() {
+    if (!S) return;
+    let t = Math.min(0.3, (S.turn || 0) / 60);
+    if (S.lastContact != null && S.turn - S.lastContact <= 2) t += 0.25;
+    if (S.torps.some(tp => !tp.dead && tp.ship && tp.ship.own)) t += 0.45;
+    if (S.limit && S.limit - S.turn <= 6) t += 0.2;
+    setTension(t);
+  }
+  function updateTGTension() {
+    if (!TG) return;
+    let t = Math.min(0.25, (TG.turn || 0) / TG_TURN_LIMIT * 0.3);
+    if (TG.sub.alive) {
+      const units = [TG.ship, TG.heli.flying ? TG.heli : null, TG.air].filter(Boolean);
+      const bd = Math.min(...units.map(u => tgDist(u, TG.sub)));
+      if (bd < 6) t += 0.3 * (1 - bd / 6);
+      if (TG.sub.spooked > 0) t += 0.3;
+    }
+    setTension(t);
+  }
+
   // ---------- setup ----------
   function genRocks(lane) {
     const rocks = new Set();
@@ -1500,6 +1594,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     setMode(S.unit ? 'vector' : 'ping');
     snapshot();
     updateUI(); render();
+    tension = 0; startHuntMusic();
   }
 
   // ---------- log ----------
@@ -1683,7 +1778,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (!S.over && S.limit && S.turn >= S.limit) end('lose', `Time is up. The ${S.hidden ? 'unknown contact' : S.T.name} reached its launch position on turn ${S.turn}.`, 'time');
     finish();
   }
-  function finish() { snapshot(); updateUI(); render(); }
+  function finish() { snapshot(); updateUI(); render(); updateHuntTension(); }
 
   function addMark(m) { m.born = S.turn; m.age = 0; S.marks.push(m); S.allMarks.push(m); }
   function snapshot() {
@@ -2872,6 +2967,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function end(result, reason, why) {
     const T = S.T, oct = S.tid === 'october';
     S.over = { result, reason };
+    stopMusic();
     if (result === 'win') fanfareWin(); else fanfareLose();
     const nShips = S.ships.length, safe = S.ships.filter(s => s.st !== 'sunk').length;
     const box = $('#overlayBox');
@@ -3030,6 +3126,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     startCampMission();
   }
   function openStart(step) {
+    startTitleMusic();
     $('#title-step').hidden = step !== 'title';
     $('#cmd-eyebrow').hidden = step === 'title'; $('#eraseg').hidden = step === 'title';
     $('#start-title').hidden = step === 'title'; $('#navy-grid').hidden = step === 'title';
@@ -4653,6 +4750,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   $('#mission').addEventListener('change', () => { setPlayMode('quick'); newGame(); });
   $('#mute').addEventListener('click', () => {
     muted = !muted;
+    if (muted) stopMusic(); else resumeMusicForContext();
     $('#mute').textContent = muted ? '🔇' : '🔊';
     $('#mute').setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
     $('#mute').title = muted ? 'Sound is off. Click to turn it on.' : 'Sound is on. Click to mute.';
@@ -4751,6 +4849,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     tgUpdateChips();
     tgRenderLog();
     render();
+    tension = 0; startHuntMusic();
   }
 
   function tgShowUI() {
@@ -4986,10 +5085,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     tgAfterResolve();
   }
   function tgAfterResolve() {
-    tgRenderStatus(); tgRenderTools(); tgRenderChips(); tgUpdateChips(); tgRenderLog(); render();
+    tgRenderStatus(); tgRenderTools(); tgRenderChips(); tgUpdateChips(); tgRenderLog(); render(); updateTGTension();
   }
 
   function tgEndMission(won) {
+    stopMusic();
     if (won) fanfareWin(); else fanfareLose();
     if (won) award('taskgroup');
     career.hunts = (career.hunts || 0) + 1; if (won) career.wins = (career.wins || 0) + 1;
