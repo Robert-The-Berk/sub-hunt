@@ -2,7 +2,11 @@
 
 A turn-based submarine hunt on a 40×26 sonar plotting table. An enemy sub is stalking a friendly convoy on its way west to the escape line; find it with active pings and passive sonobuoys, sink it with depth charges, and keep the convoy afloat.
 
-Open `index.html` in a browser to play. No build step, no dependencies beyond two Google Fonts.
+The repository is a small static site, no build step and no dependencies beyond two Google Fonts:
+- `index.html` — the site's front door: a landing page with **Play**, **The Wardroom** and a short pitch.
+- `game.html` — the game itself. Open this directly if you just want to play.
+- `wardroom.html` — your service record (rank, tonnage, every medal) as its own page, reading the same browser-saved data the game does.
+- `site.css` — the shared look for the two site pages above; the game has its own styles built in.
 
 ## Era
 At the top of the command screen, choose **Modern** or **World War II**. WWII is the Battle of the Atlantic: the same eight nations, but period hardware. Escorts are corvettes and destroyers hunting with **ASDIC, a Hedgehog ahead-throwing mortar and depth charges** (no torpedoes, no towed arrays); your own boat is a diesel fleet submarine (Gato, T-class, I-boat) that must manage its battery; the patrol aircraft are flying boats (Catalina, Sunderland, Canso) with depth charges and the first sonobuoys; and the enemy are **U-boats** — the Type VIIC workhorse, the long-range Type IX, the fast, quiet Type XXI *Elektroboot*, and the Seehund midget, every one diesel-electric and forced to surface or snorkel to charge. There is no helicopter in WWII. Everything else — the plotting table, the thermal layer, the depth-charge attack run, campaigns, difficulty and the service record — works the same.
@@ -111,7 +115,7 @@ Command all three ASW platforms in one mission: your navy's frigate, her helicop
 - This is a single stand-alone mission for now — not yet wired into a campaign, and modern era only (the helicopter has no WWII counterpart in this game). The fundamentals (sensors, weapon ranges, fuel) are simplified versions of the single-platform numbers above, not the full attack-run or multi-leg torpedo simulation those modes use.
 
 ## Play online
-Once GitHub Pages is switched on for this repository, the game is at **https://robert-the-berk.github.io/sub-hunt/**. To switch it on: on GitHub open the repository's **Settings → Pages**, set *Source* to **Deploy from a branch**, pick **main** and **/ (root)**, and save. The site updates on every push to `main`. (On a free GitHub account the repository has to be public for Pages.)
+Once GitHub Pages is switched on for this repository, the site is at **https://robert-the-berk.github.io/sub-hunt/** — the landing page, with **Play** leading to the game itself and **The Wardroom** to your service record. To switch it on: on GitHub open the repository's **Settings → Pages**, set *Source* to **Deploy from a branch**, pick **main** and **/ (root)**, and save. The site updates on every push to `main`. (On a free GitHub account the repository has to be public for Pages.)
 
 ## The screen
 A bar across the top carries what you need every turn: the menu, the mission, your platform and difficulty, the turn, the day/night clock in WWII, your battery or fuel, and ships left. Under it the plotting table takes the room it needs and never scrolls during a hunt.
@@ -299,6 +303,8 @@ Historical figures are approximate and sources differ; warship displacement and 
 
 ## Service record
 Medals are saved in your browser and shown in the **Service record** card. The end-of-hunt debrief lists any you earned in a highlighted callout of its own, each with its own small chime, separate from the sonar and explosion sounds — a win or a loss gets its own fanfare too, and ranking up plays a bigger one on top. Winning this platform's task group for the first time (see **Task group** above) earns its own medal the same way.
+
+The same record is also its own page: **`wardroom.html`**, "The Wardroom," linked from the title screen and the Service record panel. It reads the same browser-saved data straight out of `localStorage` — no server, nothing sent anywhere — so you can look at (or share a screenshot of) your rank, tonnage and every medal, earned or not, without opening the game itself.
 
 | Medal | How |
 | --- | --- |
