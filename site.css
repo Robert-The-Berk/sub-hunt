@@ -60,6 +60,8 @@ a { color: inherit; }
 .rank-sub { font-size: 13px; color: var(--muted); }
 .rank-bar { height: 7px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 8px 0; }
 .rank-bar i { display: block; height: 100%; width: 0; background: var(--amber); }
+.uniform-rack { margin: 10px 0; }
+.uniform-rack svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; }
 .tonnage { display: flex; flex-direction: column; gap: 7px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
 .tonnage .big { font: 600 17px var(--f-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
 .tonnage .hist { color: var(--fg); opacity: .85; }

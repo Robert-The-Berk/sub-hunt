@@ -307,6 +307,8 @@ button.play:focus-visible { outline: 2px solid var(--phos); outline-offset: 1px;
 .rank-sub { font-size: 12px; color: var(--muted); }
 .rank-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .rank-bar i { display: block; height: 100%; width: 0; background: var(--amber); }
+.uniform-rack { margin: 10px 0; }
+.uniform-rack svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; }
 details.medals summary { cursor: pointer; font: 600 13px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .medal-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin-top: 8px; max-height: 360px; overflow-y: auto; padding-right: 4px; }
 .medal { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 9px; align-items: center; font-size: 12px; }
@@ -856,6 +858,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <p class="tagline"><a href="wardroom.html" target="_blank" rel="noopener" style="color:var(--phos)">Open The Wardroom ↗</a> — the full record on its own page, to browse or share without opening the game.</p>
         <div class="rank"><span class="rank-name" id="rank-name">Ensign</span><span class="rank-sub" id="rank-sub"></span></div>
         <div class="rank-bar" aria-hidden="true"><i id="rank-bar"></i></div>
+        <div class="uniform-rack" id="uniform-rack"></div>
         <div class="tonnage" id="tonnage"></div>
         <details class="medals"><summary id="medal-sum">Medals</summary><div class="medal-grid" id="medal-grid"></div></details>
         <div class="unlocks">
@@ -3428,7 +3431,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
   // ---------- service record ----------
   const MEDALS = [
-    { id: 'first', g: 'anchor', name: 'First Blood', desc: 'Sink your first submarine.' },
+    { id: 'first', rack: 'medal', g: 'anchor', name: 'First Blood', desc: 'Sink your first submarine.' },
     { id: 'convoy', g: 'convoy', name: 'Convoy Intact', desc: 'Win without losing a single ship.' },
     { id: 'lastship', g: 'lone-ship', name: 'Last Ship Standing', desc: 'Win with only one ship left afloat.' },
     { id: 'oneping', g: 'ping', name: 'Single Ping', desc: 'Win using exactly one active buoy.' },
@@ -3445,17 +3448,17 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { id: 'sunk_minnow', g: 'sub-mini', name: 'Minnow Netted', desc: 'Sink a midget submarine (fictional opposing force only).' },
     { id: 'ghost', g: 'ghost-ping', name: 'Ghost Buster', desc: 'Win an unknown-contact hunt.' },
     { id: 'three', g: 'stars3', name: 'Three Stars', desc: 'Earn three stars on a hunt.' },
-    { id: 'ace', g: 'ace-wings', name: 'Fleet Ace', desc: 'Earn three stars against all four kinds of submarine.', prog: () => `${Object.keys(career.three).length}/4` },
+    { id: 'ace', rack: 'medal', g: 'ace-wings', name: 'Fleet Ace', desc: 'Earn three stars against all four kinds of submarine.', prog: () => `${Object.keys(career.three).length}/4` },
     { id: 'whales', g: 'whale-tail', name: 'Whale Watcher', desc: 'Hear all four kinds of sea life. Unlocks the Ears switch.', prog: () => `${Object.keys(career.heard).length}/4` },
-    { id: 'camp', g: 'flag', name: 'Campaign Complete', desc: 'Finish a campaign.' },
-    { id: 'perfect', g: 'laurel-star', name: 'Perfect Campaign', desc: 'Finish a campaign with every star.' },
-    { id: 'iron', g: 'shield', name: 'Iron Captain', desc: 'Finish a campaign without failing a mission.' },
+    { id: 'camp', rack: 'medal', g: 'flag', name: 'Campaign Complete', desc: 'Finish a campaign.' },
+    { id: 'perfect', rack: 'medal', g: 'laurel-star', name: 'Perfect Campaign', desc: 'Finish a campaign with every star.' },
+    { id: 'iron', rack: 'medal', g: 'shield', name: 'Iron Captain', desc: 'Finish a campaign without failing a mission.' },
     { id: 'clean', g: 'scale', name: 'Clean Hands', desc: 'Win after the sub hid under a neutral ship, without ever hitting one.' },
     { id: 'firstfish', g: 'torpedo', name: 'First Fish', desc: 'In a hunter-killer mission, sink the sub with your first torpedo.' },
     { id: 'escort', g: 'swords', name: 'Escort Killer', desc: 'In a hunter-killer mission, sink one of the enemy warships hunting you.' },
     { id: 'bullseye', g: 'target', name: 'Bullseye', desc: 'Sink the sub with a Bullseye-rated attack.' },
-    { id: 'allplats', g: 'compass', name: 'Combined Arms', desc: 'Win a hunt from all five platforms: task force, surface ship, submarine, helicopter and patrol aircraft.', prog: () => `${Object.keys(career.plats || {}).length}/5` },
-    { id: 'taskgroup', g: 'hex-group', name: 'Task Group Commander', desc: 'Win a hunt commanding a task group of ship, helicopter and aircraft together.' },
+    { id: 'allplats', rack: 'medal', g: 'compass', name: 'Combined Arms', desc: 'Win a hunt from all five platforms: task force, surface ship, submarine, helicopter and patrol aircraft.', prog: () => `${Object.keys(career.plats || {}).length}/5` },
+    { id: 'taskgroup', rack: 'medal', g: 'hex-group', name: 'Task Group Commander', desc: 'Win a hunt commanding a task group of ship, helicopter and aircraft together.' },
     { id: 'dipper', g: 'heli-dip', name: 'Dip and Drop', desc: 'Win a hunt flying your navy’s ASW helicopter.' },
     { id: 'mad', g: 'mad-boom', name: 'Madman', desc: 'Flying a patrol aircraft, sink a sub you pinned on the MAD boom.' },
     { id: 'battery', g: 'battery', name: 'Running Silent', desc: 'Win a hunter-killer mission in a diesel-electric boat.' },
@@ -3464,11 +3467,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { id: 'hedgehog', g: 'hedgehog', name: 'Hedgehog Hit', desc: 'Sink a U-boat with a Hedgehog pattern (World War II).' },
     { id: 'hfdf', g: 'df-bearing', name: 'Direction Finder', desc: 'Sink a U-boat after Huff-Duff gave away its transmission (World War II).' },
     { id: 'wholepack', g: 'wolfpack', name: 'Whole Pack', desc: 'Win a Battle of the Atlantic mission with every wolfpack boat sunk as well.' },
-    { id: 'atlantic', g: 'atlantic-wave', name: 'Battle of the Atlantic', desc: 'Complete the Battle of the Atlantic campaign.' },
+    { id: 'atlantic', rack: 'medal', g: 'atlantic-wave', name: 'Battle of the Atlantic', desc: 'Complete the Battle of the Atlantic campaign.' },
     { id: 'wolfhunter', g: 'sub-cross', name: 'Wolf Hunter', desc: 'Sink a second U-boat while the main contact is still out there (Battle of the Atlantic).' },
-    { id: 'grand', g: 'crown-star', name: 'Grand Slam', desc: 'Complete the Grand Campaign.' },
-    { id: 'ivan', g: 'spiral', name: 'Crazy Ivan', desc: 'Sink the sub in the middle of a Crazy Ivan.', secret: true },
-    { id: 'october', g: 'shadow-sub', name: 'Safe Harbour', desc: 'Find Silent Dawn.', secret: true }
+    { id: 'grand', rack: 'medal', g: 'crown-star', name: 'Grand Slam', desc: 'Complete the Grand Campaign.' },
+    { id: 'ivan', rack: 'medal', g: 'spiral', name: 'Crazy Ivan', desc: 'Sink the sub in the middle of a Crazy Ivan.', secret: true },
+    { id: 'october', rack: 'medal', g: 'shadow-sub', name: 'Safe Harbour', desc: 'Find Silent Dawn.', secret: true }
   ];
   // in World War II the four enemy classes are U-boats, so their medals read that way
   const MEDALS_WW2 = {
@@ -3595,12 +3598,65 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     if (save) store('subhunt.theme', t);
     readColors(); render(); drawWF();
   }
+  // ---------- dress whites: ribbons (left breast) and medals (right breast) ----------
+  // A deterministic, hashed colour pattern per medal id stands in for a real ribbon design —
+  // there's no art budget for 41 bespoke ribbons, but the same id always draws the same ribbon.
+  const RIBBON_PALETTE = ['#c7a44a', '#1d4e74', '#7a2222', '#2f5d42', '#5b4636', '#355070', '#8c4b2e', '#4a4e69', '#9c2b2b', '#2e6f6a', '#6b4226', '#3c3744'];
+  function ribbonColors(id) {
+    let h = 0; for (let i = 0; i < id.length; i++) h = (h * 33 + id.charCodeAt(i)) >>> 0;
+    const n = RIBBON_PALETTE.length;
+    return {
+      base: RIBBON_PALETTE[h % n],
+      stripe: (h >> 5) % 3 !== 0 ? RIBBON_PALETTE[(h >> 9) % n] : null,
+      edge: (h >> 13) % 4 === 0 ? RIBBON_PALETTE[(h >> 17) % n] : null
+    };
+  }
+  function renderUniform(box) {
+    if (!box) return;
+    const n = medalCount(), rki = RANKS.findIndex(([k]) => k === rankFor(n)[0]), stripes = 1 + Math.floor(Math.max(0, rki) / 2);
+    const earned = MEDALS.filter(m => medals[m.id]);
+    const ribbons = earned.filter(m => m.rack !== 'medal'), pins = earned.filter(m => m.rack === 'medal');
+    const board = x => {
+      let s = `<rect x="${x}" y="13" width="34" height="11" rx="2" fill="#eef1ec" stroke="#8a6d2a" stroke-width="1"/>`;
+      for (let i = 0; i < stripes; i++) s += `<rect x="${x + 3}" y="${15.5 + i * 2.4}" width="28" height="1.3" fill="#d4af37"/>`;
+      return s;
+    };
+    let buttons = ''; for (let i = 0; i < 6; i++) buttons += `<circle cx="180" cy="${55 + i * 38}" r="4.2" fill="#d4af37" stroke="#8a6d2a" stroke-width="0.8"/>`;
+    let ribbonsSVG = '';
+    ribbons.forEach((m, i) => {
+      const col = i % 3, row = Math.floor(i / 3), x = 196 + col * 35, y = 64 + row * 13, c = ribbonColors(m.id);
+      ribbonsSVG += `<g transform="translate(${x},${y})"><title>${mName(m)}</title>
+        <rect width="34" height="11" fill="${c.base}"/>
+        ${c.stripe ? `<rect x="15" width="4" height="11" fill="${c.stripe}"/>` : ''}
+        ${c.edge ? `<rect width="3" height="11" fill="${c.edge}"/><rect x="31" width="3" height="11" fill="${c.edge}"/>` : ''}
+        <rect width="34" height="11" fill="none" stroke="#00000055" stroke-width="0.6"/></g>`;
+    });
+    let pinsSVG = '';
+    const pinCols = pins.length > 6 ? 3 : 2, pinDX = pins.length > 6 ? 30 : 36, pinStartX = pins.length > 6 ? 58 : 64;
+    pins.forEach((m, i) => {
+      const col = i % pinCols, row = Math.floor(i / pinCols), x = pinStartX + col * pinDX, y = 64 + row * 54, c = ribbonColors(m.id);
+      pinsSVG += `<g transform="translate(${x},${y})"><title>${mName(m)}</title>
+        <path d="M9 0h12l3 14h-18z" fill="${c.base}" stroke="#00000055" stroke-width="0.5"/>
+        <circle cx="15" cy="32" r="13" fill="#17222b" stroke="#d9c27a" stroke-width="1.6"/>
+        <circle cx="15" cy="32" r="10.4" fill="none" stroke="#d9c27a" stroke-width="0.6" stroke-dasharray="1.3 1.5"/>
+        <use href="#ico-${m.g}" x="6.5" y="23.5" width="17" height="17" color="#d9c27a"></use></g>`;
+    });
+    box.innerHTML = `<svg viewBox="0 0 360 300" role="img" aria-label="Dress uniform: ${ribbons.length} ribbon${ribbons.length === 1 ? '' : 's'}, ${pins.length} medal${pins.length === 1 ? '' : 's'} earned">
+      <path d="M70,20 L150,20 L150,5 L210,5 L210,20 L290,20 L305,295 L55,295 Z" fill="#eef1ec" stroke="#b9bdb4" stroke-width="1.5"/>
+      <rect x="150" y="5" width="60" height="4" fill="#d4af37"/>
+      ${board(64)}${board(262)}
+      ${buttons}
+      ${ribbonsSVG}
+      ${pinsSVG}
+    </svg>`;
+  }
   function renderRecord() {
     const n = medalCount(), rk = rankFor(n), next = RANKS.find(([k]) => k > n);
     $('#rank-name').textContent = rk[1];
     $('#rank-sub').textContent = `${n} of ${MEDALS.length} medals` + (next ? ` · ${next[0] - n} more for ${next[1]}` : ' · highest rank');
     $('#rank-bar').style.width = (next ? (n - rk[0]) / (next[0] - rk[0]) * 100 : 100) + '%';
     $('#medal-sum').textContent = `Medals (${n}/${MEDALS.length})`;
+    renderUniform($('#uniform-rack'));
     // tonnage against history
     const ladder = (val, list) => {
       const past = list.filter(([v]) => val >= v).pop(), next = list.find(([v]) => v > val);
