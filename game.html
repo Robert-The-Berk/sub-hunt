@@ -307,8 +307,14 @@ button.play:focus-visible { outline: 2px solid var(--phos); outline-offset: 1px;
 .rank-sub { font-size: 12px; color: var(--muted); }
 .rank-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .rank-bar i { display: block; height: 100%; width: 0; background: var(--amber); }
-.uniform-rack { margin: 10px 0; }
-.uniform-rack svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; }
+.uniform-rack { margin: 10px 0; width: 100%; display: block; background: none; border: 1px solid transparent; border-radius: var(--radius); padding: 6px; cursor: zoom-in; }
+.uniform-rack:hover, .uniform-rack:focus-visible { border-color: var(--line); }
+.uniform-rack:focus-visible { outline: 2px solid var(--phos); outline-offset: 2px; }
+.uniform-rack svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; pointer-events: none; }
+.uniform-lightbox { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(4, 9, 13, 0.82); backdrop-filter: blur(3px); }
+.uniform-lightbox-box { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; max-width: 94vw; max-height: 94vh; overflow: auto; }
+.uniform-lightbox-box svg { display: block; max-width: 100%; height: auto; }
+.uniform-lightbox-close { position: absolute; top: 10px; right: 10px; }
 .awards-panel { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .awards-empty { font-size: 12px; color: var(--muted); margin: 2px 0; }
 .awards-detail { display: flex; gap: 12px; align-items: center; background: var(--sea1); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; min-height: 40px; }
@@ -609,6 +615,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
 <div class="ach-toasts" id="ach-toasts" aria-live="polite"></div>
 
+<div class="uniform-lightbox" id="uniform-lightbox" hidden role="dialog" aria-modal="true" aria-label="Dress uniform">
+  <div class="uniform-lightbox-box">
+    <button type="button" class="iconbtn uniform-lightbox-close" id="uniform-lightbox-close" aria-label="Close">✕</button>
+    <div id="uniform-lightbox-content"></div>
+  </div>
+</div>
+
 <div class="start" id="start" hidden role="dialog" aria-modal="true" aria-labelledby="start-title">
   <div class="start-box">
     <div class="title-hero" id="title-step">
@@ -873,7 +886,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <p class="tagline"><a href="wardroom.html" target="_blank" rel="noopener" style="color:var(--phos)">Open The Wardroom ↗</a> — the full record on its own page, to browse or share without opening the game.</p>
         <div class="rank"><span class="rank-name" id="rank-name">Ensign</span><span class="rank-sub" id="rank-sub"></span></div>
         <div class="rank-bar" aria-hidden="true"><i id="rank-bar"></i></div>
-        <div class="uniform-rack" id="uniform-rack"></div>
+        <button type="button" class="uniform-rack" id="uniform-rack" aria-label="View dress uniform larger"></button>
         <details class="medals" open><summary>Awards</summary><div class="awards-panel" id="awards-panel"></div></details>
         <div class="tonnage" id="tonnage"></div>
         <details class="medals"><summary id="medal-sum">Medals</summary><div class="medal-grid" id="medal-grid"></div></details>
@@ -3659,10 +3672,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       <circle cx="12" cy="29" r="8.3" fill="#17222b" stroke="#d9c27a" stroke-width="1.3"/>
       <use href="#ico-${m.g}" x="5" y="22" width="14" height="14" color="#d9c27a"></use>`;
   }
-  function renderUniform(box) {
-    if (!box) return;
-    const n = medalCount(), rki = RANKS.findIndex(([k]) => k === rankFor(n)[0]), stripes = 1 + Math.floor(Math.max(0, rki) / 2);
+  function uniformSVG(w, h) {
+    const n = medalCount(), rank = rankFor(n), rki = RANKS.findIndex(([k]) => k === rank[0]), stripes = 1 + Math.floor(Math.max(0, rki) / 2);
     const earned = MEDALS.filter(m => medals[m.id]);
+    // sides swapped from the real-world convention on request: ribbons sit screen-left, medals screen-right
     const ribbons = earned.filter(m => m.rack !== 'medal'), pins = earned.filter(m => m.rack === 'medal');
     const board = x => {
       let s = `<rect x="${x}" y="13" width="34" height="11" rx="2" fill="#eef1ec" stroke="#8a6d2a" stroke-width="1"/>`;
@@ -3671,24 +3684,38 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     };
     let buttons = ''; for (let i = 0; i < 6; i++) buttons += `<circle cx="180" cy="${55 + i * 38}" r="4.2" fill="#d4af37" stroke="#8a6d2a" stroke-width="0.8"/>`;
     let ribbonsSVG = '';
+    const ribbonCols = ribbons.length > 12 ? 4 : 3, ribbonDX = ribbonCols === 4 ? 27 : 32;
     ribbons.forEach((m, i) => {
-      const col = i % 3, row = Math.floor(i / 3), x = 196 + col * 35, y = 64 + row * 13;
-      ribbonsSVG += `<g transform="translate(${x},${y})"><title>${mName(m)}</title>${ribbonRectsSVG(m.id, 34, 11)}</g>`;
+      const col = i % ribbonCols, row = Math.floor(i / ribbonCols), x = 58 + col * ribbonDX, y = 64 + row * 10;
+      ribbonsSVG += `<g transform="translate(${x},${y})"><title>${mName(m)}</title>${ribbonRectsSVG(m.id, 26, 8)}</g>`;
     });
     let pinsSVG = '';
-    const pinCols = pins.length > 6 ? 3 : 2, pinDX = pins.length > 6 ? 30 : 36, pinStartX = pins.length > 6 ? 60 : 64;
+    const pinCols = pins.length > 6 ? 3 : 2, pinDX = pins.length > 6 ? 30 : 36, pinStartX = pins.length > 6 ? 198 : 202;
     pins.forEach((m, i) => {
       const col = i % pinCols, row = Math.floor(i / pinCols), x = pinStartX + col * pinDX, y = 64 + row * 54;
       pinsSVG += `<g transform="translate(${x},${y})"><title>${mName(m)}</title>${medalPinSVG(m)}</g>`;
     });
-    box.innerHTML = `<svg viewBox="0 0 360 300" role="img" aria-label="Dress uniform: ${ribbons.length} ribbon${ribbons.length === 1 ? '' : 's'}, ${pins.length} medal${pins.length === 1 ? '' : 's'} earned">
-      <path d="M70,20 L150,20 L150,5 L210,5 L210,20 L290,20 L305,295 L55,295 Z" fill="#eef1ec" stroke="#b9bdb4" stroke-width="1.5"/>
+    return `<svg viewBox="0 0 360 300" width="${w || 360}" height="${h || 300}" role="img" aria-label="Dress uniform, ${rank[1]}: ${ribbons.length} ribbon${ribbons.length === 1 ? '' : 's'}, ${pins.length} medal${pins.length === 1 ? '' : 's'} earned">
+      <path d="M45,20 L150,20 L150,5 L210,5 L210,20 L315,20 L260,295 L100,295 Z" fill="#eef1ec" stroke="#b9bdb4" stroke-width="1.5"/>
       <rect x="150" y="5" width="60" height="4" fill="#d4af37"/>
-      ${board(64)}${board(262)}
+      ${board(44)}${board(282)}
       ${buttons}
+      <text x="180" y="37" text-anchor="middle" font-family="'IBM Plex Sans', sans-serif" font-size="9" font-weight="700" letter-spacing="0.6" fill="#243442">${rank[1].toUpperCase()}</text>
       ${ribbonsSVG}
       ${pinsSVG}
     </svg>`;
+  }
+  function openUniformLightbox() {
+    const lb = $('#uniform-lightbox'), content = $('#uniform-lightbox-content');
+    if (!lb || !content) return;
+    content.innerHTML = uniformSVG(640, 533);
+    lb.hidden = false;
+    $('#uniform-lightbox-close').focus({ preventScroll: true });
+  }
+  function closeUniformLightbox() { const lb = $('#uniform-lightbox'); if (lb) lb.hidden = true; }
+  function renderUniform(box) {
+    if (!box) return;
+    box.innerHTML = uniformSVG();
   }
   // ---------- Awards panel: a Battlefield-style inspector — a grid of earned medals and a
   // ribbon-bar strip, click one to see its name, description and when you earned it ----------
@@ -5094,6 +5121,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   $('#rp-close').addEventListener('click', closeReplay);
   $('#rp-slider').addEventListener('input', e => { if (!RP) return; pauseReplay(); setReplayTurn(+e.target.value); });
   $('#mission').addEventListener('change', () => { setPlayMode('quick'); newGame(); });
+  $('#uniform-rack').addEventListener('click', openUniformLightbox);
+  $('#uniform-lightbox-close').addEventListener('click', closeUniformLightbox);
+  $('#uniform-lightbox').addEventListener('click', e => { if (e.target.id === 'uniform-lightbox') closeUniformLightbox(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#uniform-lightbox').hidden) closeUniformLightbox(); });
   $('#mute').addEventListener('click', () => {
     muted = !muted;
     if (muted) stopMusic(); else resumeMusicForContext();
