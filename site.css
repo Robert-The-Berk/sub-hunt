@@ -64,7 +64,7 @@ a { color: inherit; }
 .uniform-rack { margin: 10px 0; width: 100%; display: block; background: none; border: 1px solid transparent; border-radius: var(--radius); padding: 6px; cursor: zoom-in; }
 .uniform-rack:hover, .uniform-rack:focus-visible { border-color: var(--line); }
 .uniform-rack:focus-visible { outline: 2px solid var(--phos); outline-offset: 2px; }
-.uniform-rack svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; pointer-events: none; }
+.uniform-rack svg { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; pointer-events: none; }
 .uniform-lightbox { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(4, 9, 13, 0.82); backdrop-filter: blur(3px); }
 .uniform-lightbox-box { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; max-width: 94vw; max-height: 94vh; overflow: auto; }
 .uniform-lightbox-box svg { display: block; max-width: 100%; height: auto; }
