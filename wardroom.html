@@ -141,8 +141,9 @@
   const medalCount = MEDALS.filter(m => medals[m.id]).length;
   const rankFor = n => RANKS.filter(([k]) => n >= k).pop();
 
-  const haveAnyRecord = medalCount > 0 || career.tons > 0 || career.kills > 0 || Object.keys(medals).length > 0;
-  try { const t = localStorage.getItem('subhunt.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) { /* storage unavailable */ }
+  const haveAnyRecord = medalCount > 0 || career.tons > 0 || career.kills > 0 || (career.hunts || 0) > 0 || Object.keys(medals).length > 0;
+  let curTheme = '';
+  try { curTheme = localStorage.getItem('subhunt.theme') || ''; if (curTheme) document.documentElement.dataset.theme = curTheme; } catch (e) { /* storage unavailable */ }
 
   if (!haveAnyRecord) { $('#wr-empty').hidden = false; return; }
   $('#wr-body').hidden = false;
@@ -159,7 +160,10 @@
   };
   const tl = ladder(career.tons, HIST_TONS), kl = ladder(career.kills, HIST_KILLS), tg = $('#tonnage');
   const add = (cls, txt) => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; tg.append(d); return d; };
+  const played = career.hunts || 0, wins = career.wins || 0;
+  add('', `${played.toLocaleString()} hunt${played === 1 ? '' : 's'} played · ${wins.toLocaleString()} won` + (played ? ` (${Math.round(wins / played * 100)}% win rate)` : ''));
   add('big', `${career.tons.toLocaleString()} t sunk · ${career.kills} sub${career.kills === 1 ? '' : 's'}`);
+  add('note', 'The combined submerged displacement of every enemy submarine you have sunk, added up across every hunt you have won — not a score.');
   if (tl.past) add('', `Passed: ${tl.past[1]}.`);
   if (tl.next) {
     add('hist', `Next: ${tl.next[1]}. You are at ${tl.pct < 1 ? tl.pct.toFixed(1) : Math.floor(tl.pct)}%.`);
@@ -167,15 +171,30 @@
   } else add('hist', 'You have out-sunk every submarine ace in history.');
   add('', kl.next ? `Subs sunk vs history: ${career.kills} of ${kl.next[0]} (${kl.next[1]}).` : `Subs sunk vs history: past ${HIST_KILLS[HIST_KILLS.length - 1][1]}.`);
   add('', `Convoy tonnage lost: ${(career.lost || 0).toLocaleString()} GRT.`);
-  add('note', 'Historical figures are approximate and sources differ; warship tons and merchant GRT are different measures.');
+  add('note', 'GRT (gross register tonnage) is a merchant ship’s cargo volume, not its weight — a different scale from a submarine’s displacement above, so the two numbers are not directly comparable. Historical figures are approximate and sources differ.');
 
+  // table lighting: unlocked themes are real buttons here, not just a readout -- click one to see the
+  // Wardroom (and the rest of the site, and the game next time it loads) in that lighting
   const uw = $('#unlocks');
-  THEMES.forEach(([id, label, need]) => {
-    const ok = n >= need;
-    const c = document.createElement('span'); c.className = 'theme-chip' + (ok ? '' : ' locked');
-    c.textContent = ok ? label : `${label} (locked)`;
-    uw.append(c);
-  });
+  function paintThemeChips() {
+    uw.innerHTML = '';
+    THEMES.forEach(([id, label, need]) => {
+      const ok = n >= need;
+      const c = document.createElement('button'); c.type = 'button';
+      c.className = 'theme-chip' + (ok ? '' : ' locked');
+      c.textContent = ok ? label : `${label} (needs ${RANKS.find(([k]) => k === need)[1]})`;
+      c.setAttribute('aria-pressed', String(ok && (curTheme || '') === id));
+      c.disabled = !ok;
+      if (ok) c.addEventListener('click', () => {
+        curTheme = id;
+        if (id) document.documentElement.dataset.theme = id; else delete document.documentElement.dataset.theme;
+        try { localStorage.setItem('subhunt.theme', id); } catch (e) { /* storage unavailable */ }
+        paintThemeChips();
+      });
+      uw.append(c);
+    });
+  }
+  paintThemeChips();
 
   const g = $('#medal-grid');
   MEDALS.forEach(m => {

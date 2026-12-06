@@ -283,7 +283,7 @@ A wolfpack boat is never a sonar contact — ping and passive buoys get nothing 
 - Not yet covered: plotting your own bearing lines (drag) has no keyboard equivalent.
 
 ## Tonnage
-Each sub class has a displacement (Leviathan 16,500 t, Mako 6,000 t, Whisper 2,400 t, Minnow 80 t) and each convoy ship a gross register tonnage (4,500–10,000 GRT). The debrief shows tonnage sunk and convoy tonnage lost, and the Service record keeps career totals compared with history:
+Each sub class has a displacement (Leviathan 16,500 t, Mako 6,000 t, Whisper 2,400 t, Minnow 80 t) and each convoy ship a gross register tonnage (4,500–10,000 GRT). The debrief shows tonnage sunk and convoy tonnage lost, and the Service record keeps career totals compared with history. It leads with hunts played and win rate, then tons sunk — a short note spells out that this is the combined submerged displacement of every sub you've sunk across every hunt you've *won*, not a score — then subs sunk, convoy tonnage lost, and a note that GRT (a merchant ship's cargo volume) and a submarine's displacement are different scales and not directly comparable. Task group missions (see **Task group** below) count toward all of these the same way a single-platform hunt does, including convoy losses by GRT.
 
 | Tonnage sunk | |
 | --- | --- |
@@ -304,7 +304,7 @@ Historical figures are approximate and sources differ; warship displacement and 
 ## Service record
 Medals are saved in your browser and shown in the **Service record** card. The end-of-hunt debrief lists any you earned in a highlighted callout of its own, each with its own small chime, separate from the sonar and explosion sounds — a win or a loss gets its own fanfare too, and ranking up plays a bigger one on top. Winning this platform's task group for the first time (see **Task group** above) earns its own medal the same way.
 
-The same record is also its own page: **`wardroom.html`**, "The Wardroom," linked from the title screen and the Service record panel. It reads the same browser-saved data straight out of `localStorage` — no server, nothing sent anywhere — so you can look at (or share a screenshot of) your rank, tonnage and every medal, earned or not, without opening the game itself.
+The same record is also its own page: **`wardroom.html`**, "The Wardroom," linked from the title screen and the Service record panel. It reads the same browser-saved data straight out of `localStorage` — no server, nothing sent anywhere — so you can look at (or share a screenshot of) your rank, tonnage and every medal, earned or not, without opening the game itself. The four table-lighting chips there are live switches, not just a readout: click any unlocked one to put the whole Wardroom (and the game, next time it loads) in that lighting, with the active one highlighted; locked ones show the rank you need and stay inert until then.
 
 | Medal | How |
 | --- | --- |

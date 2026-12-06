@@ -2921,6 +2921,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const sunkT = (result === 'win' && !oct ? T.tons : 0) + (S.huntersTons || 0), lostT = S.ships.filter(x => x.st === 'sunk').reduce((a, x) => a + x.grt, 0);
     const prevT = career.tons;
     career.tons += sunkT; career.lost += lostT; if (sunkT) career.kills++;
+    career.hunts = (career.hunts || 0) + 1; if (result === 'win') career.wins = (career.wins || 0) + 1;
     saveRecord(); renderRecord();
     const tn = document.createElement('div'); tn.className = 'meta';
     const crossed = HIST_TONS.filter(([v]) => prevT < v && career.tons >= v).pop();
@@ -3191,7 +3192,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   ];
   function loadJSON(k, d) { try { return JSON.parse(store(k) || 'null') || d; } catch (e) { return d; } }
   let medals = loadJSON('subhunt.medals', {});
-  let career = Object.assign({ sunk: {}, three: {}, heard: {}, plats: {}, tons: 0, kills: 0, lost: 0 }, loadJSON('subhunt.career', {}));
+  let career = Object.assign({ sunk: {}, three: {}, heard: {}, plats: {}, tons: 0, kills: 0, lost: 0, hunts: 0, wins: 0 }, loadJSON('subhunt.career', {}));
   const saveRecord = () => { store('subhunt.medals', JSON.stringify(medals)); store('subhunt.career', JSON.stringify(career)); };
   const medalCount = () => MEDALS.filter(m => medals[m.id]).length;
   const rankFor = n => RANKS.filter(([k]) => n >= k).pop();
@@ -3287,7 +3288,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const tl = ladder(career.tons, HIST_TONS), kl = ladder(career.kills, HIST_KILLS), tg = $('#tonnage');
     tg.innerHTML = '';
     const add = (cls, txt) => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; tg.append(d); return d; };
+    const played = career.hunts || 0, won = career.wins || 0;
+    add('', `${played.toLocaleString()} hunt${played === 1 ? '' : 's'} played · ${won.toLocaleString()} won` + (played ? ` (${Math.round(won / played * 100)}% win rate)` : ''));
     add('big', `${career.tons.toLocaleString()} t sunk · ${career.kills} sub${career.kills === 1 ? '' : 's'}`);
+    add('note', 'The combined submerged displacement of every enemy submarine you have sunk, added up across every hunt you have won — not a score.');
     if (tl.past) add('', `Passed: ${tl.past[1]}.`);
     if (tl.next) {
       add('hist', `Next: ${tl.next[1]}. You are at ${tl.pct < 1 ? tl.pct.toFixed(1) : Math.floor(tl.pct)}%.`);
@@ -3295,7 +3299,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     } else add('hist', 'You have out-sunk every submarine ace in history.');
     add('', kl.next ? `Subs sunk vs history: ${career.kills} of ${kl.next[0]} (${kl.next[1]}).` : `Subs sunk vs history: past ${HIST_KILLS[HIST_KILLS.length - 1][1]}.`);
     add('', `Convoy tonnage lost: ${career.lost.toLocaleString()} GRT.`);
-    add('note', 'Historical figures are approximate and sources differ; warship tons and merchant GRT are different measures.');
+    add('note', 'GRT (gross register tonnage) is a merchant ship’s cargo volume, not its weight — a different scale from a submarine’s displacement above, so the two numbers are not directly comparable. Historical figures are approximate and sources differ.');
 
     const g = $('#medal-grid'); g.innerHTML = '';
     MEDALS.forEach(m => {
@@ -4719,7 +4723,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const lane = 5 + Math.floor(rand() * (ROWS - 10));
     const { rocks, label } = genRocks(lane);
     const names = SHIP_NAMES.slice().sort(() => rand() - 0.5).slice(0, CONVOY_N);
-    const ships = names.map((name, i) => ({ name, x: 11 + i * 3, y: lane, st: 'ok' }));
+    const ships = names.map((name, i) => ({ name, x: 11 + i * 3, y: lane, st: 'ok', grt: 10 * Math.round((4500 + rand() * 5500) / 10) }));
     const d = diff();
     const pool = enemyArchs(), tid = resolveArch(pool[Math.floor(rand() * pool.length)]);
     const T = Object.assign({}, enemyType(tid));
@@ -4988,6 +4992,10 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function tgEndMission(won) {
     if (won) fanfareWin(); else fanfareLose();
     if (won) award('taskgroup');
+    career.hunts = (career.hunts || 0) + 1; if (won) career.wins = (career.wins || 0) + 1;
+    if (won) { career.tons += TG.T.tons; career.kills++; }
+    career.lost += TG.ships.filter(s => s.st !== 'ok').reduce((a, s) => a + (s.grt || 0), 0);
+    saveRecord();
     const box = $('#overlayBox'); box.innerHTML = '';
     const h = document.createElement('h3'); h.className = won ? 'win' : 'lose';
     h.textContent = won ? 'Target destroyed' : TG.over === 'timeout' ? 'Contact lost' : 'Convoy lost';

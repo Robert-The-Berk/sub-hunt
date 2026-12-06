@@ -74,5 +74,9 @@ a { color: inherit; }
 .medal .d { color: var(--muted); }
 .medal .pr { color: var(--amber); font-family: var(--f-mono); }
 .unlocks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.unlocks .theme-chip { font: 600 12px var(--f-mono); color: var(--phos); background: var(--sea1); border: 1px solid var(--line); border-radius: var(--radius); padding: 5px 10px; }
+.unlocks .theme-chip { font: 600 12px var(--f-mono); color: var(--phos); background: var(--sea1); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 11px; cursor: pointer; }
+.unlocks .theme-chip:hover:not(:disabled) { border-color: var(--phos); }
+.unlocks .theme-chip:focus-visible { outline: 2px solid var(--phos); outline-offset: 2px; }
+.unlocks .theme-chip:disabled { color: var(--muted); opacity: .6; cursor: not-allowed; }
+.unlocks .theme-chip[aria-pressed="true"] { border-color: var(--phos); background: color-mix(in srgb, var(--phos) 14%, var(--sea1)); }
 .unlocks .theme-chip.locked { color: var(--muted); opacity: .6; }
