@@ -660,7 +660,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <details class="help" open>
           <summary>How to play</summary>
           <ul>
-            <li><b>Active buoys</b> (amber): drop one on a square and it takes a turn to deploy, then pings every turn for 5 turns. Its ring shows faint until the first ping. If the sub is within 10 nmi (5 squares) of it, you may get a return showing its range as a ring. Big subs echo reliably; small ones often don't.</li>
+            <li><b>Active buoys</b> (amber): drop one on a square and it takes a turn to deploy, then pings every turn for 5 turns. Its ring shows faint until the first ping. If the sub is within 10 nmi (5 squares) of it, you may get a return showing its range as a ring. Big subs echo reliably; small ones often don't. A buoy that never gets one tells you why on its last ping: whether the contact was simply never within its reach, or it was in range and the sub was just too small, quiet or lucky to echo.</li>
             <li><b>The sub hears pings much further away</b> than you can hear echoes: out to 24 nmi (12 squares, the faint outer ring when you aim). When it hears one it speeds up and steers to stay out of that buoy's range, so drop them where it has to go, not where it is.</li>
             <li><b>No return</b> doesn't prove the sub isn't there. A small sub can sit inside the circle and still not echo.</li>
             <li><b>Sonobuoys</b> (teal) listen silently every turn up to 16 nmi away and report a bearing, not a range. Fast subs are loud; slow ones are hard to hear. Once a buoy has the contact it keeps reporting a fresh bearing every turn while the sub stays in range, instead of re-rolling from nothing each time; lose it and it has to earn a new one the same way it earned the first. Bearings stay on the plot well after other marks fade, so readings from two different buoys can still cross each other — but past half their life they're drawn dashed: that old, it's a hint about where the contact was, not a line to cross against a fresh one.</li>
@@ -1762,13 +1762,19 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       const d = Math.hypot(sub.x - b.x, sub.y - b.y);
       anims.push({ k: 'ping', x: b.x, y: b.y, t0: performance.now() });
       const sl = same(b, sub.deep), AR = ACTIVE_R * (b.rk || 1), AX = ACTIVE_X * (b.rk || 1);
-      if (!sub.surf && d <= (sl ? AR : AX) && rand() < T.activeP * (sl ? 1 : 0.6)) {
+      // track whether the contact was ever in this buoy's reach at all, separately from whether any
+      // one ping happened to catch it — a buoy that goes its whole life without a return should be
+      // able to say which kind of nothing that was, instead of leaving the player to just guess.
+      const inReach = !sub.surf && d <= (sl ? AR : AX);
+      if (inReach) b.everInRange = true;
+      if (inReach && rand() < T.activeP * (sl ? 1 : 0.6)) {
         const r = Math.round(d);
         addMark({ k: 'ret', x: b.x, y: b.y, r, deep: sub.deep });
         const echo = ['', 'very faint echo', 'small echo', 'solid echo', 'big, hard echo'][T.sizeN];
         log(`${b.id}: return at range ${r * NM} nmi, ${echo}, contact ${sub.deep ? 'below' : 'above'} the layer.`, 'amber');
         tone(1450, 0.6, 0.07, 0.15 + d * 0.08);
         contact();
+        b.gotReturn = true;
       } else quiet.push(b.id);
       S.decoys.forEach(q => {
         const dq = Math.hypot(q.x - b.x, q.y - b.y);
@@ -1779,12 +1785,14 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
           const echo = ['', 'very faint echo', 'small echo', 'solid echo', 'big, hard echo'][T.sizeN];
           log(`${b.id}: return at range ${r * NM} nmi, ${echo}, contact ${q.deep ? 'below' : 'above'} the layer.`, 'amber');
           contact();
+          b.gotReturn = true;
         }
       });
       S.critters.forEach(cr => {
         if (!cr.echo) return;
         const dc = Math.hypot(cr.x - b.x, cr.y - b.y), sc = same(b, cr.deep);
         if (dc <= (sc ? ACTIVE_R : ACTIVE_X) && rand() < cr.echo * (sc ? 1 : 0.5)) {
+          b.gotReturn = true;
           const r = Math.round(dc);
           addMark({ k: 'ret', x: b.x, y: b.y, r, deep: cr.deep });
           log(`${b.id}: return at range ${r * NM} nmi, ${cr.echoTxt}, contact ${cr.deep ? 'below' : 'above'} the layer.`, 'amber');
@@ -1792,7 +1800,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         }
       });
       if (d <= (sl ? COUNTER_R : COUNTER_X)) S.heard.push({ x: b.x + gauss() * 1.5, y: b.y + gauss() * 1.5, d }); // the sub's fix on the buoy is rough
-      if (S.turn === activeLast(b)) log(`${b.id} has used its last ping and gone quiet.`, 'dim');
+      if (S.turn === activeLast(b)) {
+        log(b.gotReturn ? `${b.id} has used its last ping and gone quiet.`
+          : b.everInRange ? `${b.id} has used its last ping and gone quiet, without ever getting a return — it was in reach at least once, so that's a small, quiet or lucky contact, not a bad spot.`
+          : `${b.id} has used its last ping and gone quiet, without ever getting a return — nothing came within its reach the whole time it was listening.`, 'dim');
+      }
     });
     if (quiet.length) log(`${quiet.join(', ')}: pinging, no return.`, 'dim');
     if (S.heard.length) {
