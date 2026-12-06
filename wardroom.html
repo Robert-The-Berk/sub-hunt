@@ -398,9 +398,14 @@
     };
     let buttons = ''; for (let i = 0; i < 6; i++) buttons += `<circle cx="180" cy="${55 + i * 38}" r="4.2" fill="#d4af37" stroke="#8a6d2a" stroke-width="0.8"/>`;
     let ribbonsSVG = '';
-    const ribbonCols = ribbons.length > 12 ? 4 : 3, ribbonDX = ribbonCols === 4 ? 27 : 32;
+    // 3 to a row — the jacket is cut wide at the chest and narrows toward the waist, so with enough
+    // ribbons to need several rows the lowest row would hang off the edge at a fixed x; push the
+    // whole block right just enough to clear the jacket's left edge at that deepest row instead.
+    const ribbonCols = 3, ribbonDX = 32, ribbonRows = Math.ceil(ribbons.length / ribbonCols) || 1;
+    const jacketEdgeL = y => 45 + 55 * (y - 20) / 275;
+    const ribbonStartX = Math.max(58, Math.ceil(jacketEdgeL(64 + (ribbonRows - 1) * 10) + 4));
     ribbons.forEach((m, i) => {
-      const col = i % ribbonCols, row = Math.floor(i / ribbonCols), x = 58 + col * ribbonDX, y = 64 + row * 10;
+      const col = i % ribbonCols, row = Math.floor(i / ribbonCols), x = ribbonStartX + col * ribbonDX, y = 64 + row * 10;
       ribbonsSVG += `<g transform="translate(${x},${y})"><title>${mName(m)}</title>${ribbonRectsSVG(m.id, 26, 8)}</g>`;
     });
     let pinsSVG = '';
