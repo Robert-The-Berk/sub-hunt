@@ -298,7 +298,7 @@ Each sub class has a displacement (Leviathan 16,500 t, Mako 6,000 t, Whisper 2,4
 Historical figures are approximate and sources differ; warship displacement and merchant GRT are different measures.
 
 ## Service record
-Medals are saved in your browser and shown in the **Service record** card. The end-of-hunt debrief lists any you earned.
+Medals are saved in your browser and shown in the **Service record** card. The end-of-hunt debrief lists any you earned in a highlighted callout of its own, each with its own small chime, separate from the sonar and explosion sounds — a win or a loss gets its own fanfare too, and ranking up plays a bigger one on top. Winning this platform's task group for the first time (see **Task group** above) earns its own medal the same way.
 
 | Medal | How |
 | --- | --- |
@@ -324,6 +324,7 @@ Medals are saved in your browser and shown in the **Service record** card. The e
 | Whale Watcher | Hear all four kinds of sea life (unlocks a switch to put Ears, your sonar operator, on watch) |
 | Campaign Complete, Perfect Campaign, Iron Captain | Finish a campaign; with every star; with no failed missions |
 | Combined Arms | Win a hunt from all five platforms: task force, surface ship, submarine, helicopter and patrol aircraft |
+| Task Group Commander | Win a hunt commanding a task group of ship, helicopter and aircraft together |
 | Dip and Drop | Win a hunt flying your navy's ASW helicopter |
 | Madman | Flying a patrol aircraft, sink a sub you pinned on the MAD boom |
 | Running Silent | Win a hunter-killer mission in a diesel-electric (SSK) boat |

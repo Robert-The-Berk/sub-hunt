@@ -324,8 +324,12 @@ details.medals summary { cursor: pointer; font: 600 13px var(--f-display); lette
 .unlocks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
 .unlocks label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px; }
 .small[aria-pressed="true"] { border-color: var(--phos); color: var(--phos); }
-.overlay .medal-earned { font-size: 13px; color: var(--amber); display: flex; flex-direction: column; gap: 4px; }
+.overlay .medal-earned { font-size: 13px; color: var(--amber); display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--amber); border-radius: 6px; padding: 10px 12px; background: color-mix(in srgb, var(--amber) 10%, transparent); }
 .overlay .medal-earned b { color: var(--fg); }
+@media (prefers-reduced-motion: no-preference) {
+  .overlay .medal-earned.reveal { animation: medalpop .5s cubic-bezier(.2, 1.4, .4, 1); }
+  @keyframes medalpop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+}
 details.help summary { cursor: pointer; font-family: var(--f-display); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; color: var(--muted); }
 details.help ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 
@@ -1174,6 +1178,13 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       o.start(t); o.stop(t + dur + 0.05);
     } catch (e) { /* audio unavailable */ }
   }
+
+  // ---------- reward stings: a win, a loss, a medal, a promotion each get their own distinct, synthesized
+  // fanfare, separate from the sonar/explosion sound effects, so accomplishment has its own sound. ----------
+  function fanfareWin() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.5, 0.12, i * 0.12, 'triangle')); tone(392, 1.1, 0.07, 0.48, 'sine'); }
+  function fanfareLose() { [392, 349.23, 293.66].forEach((f, i) => tone(f, 0.8, 0.09, i * 0.24, 'sine')); }
+  function medalChime() { tone(880, 0.16, 0.09, 0, 'sine'); tone(1318.51, 0.32, 0.1, 0.1, 'sine'); }
+  function fanfarePromotion() { [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => tone(f, 0.42, 0.13, i * 0.1, 'triangle')); }
 
   // ---------- contact sounds ----------
   // Each source has its own synthesized signature, always laid over background sea noise.
@@ -2857,6 +2868,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   function end(result, reason, why) {
     const T = S.T, oct = S.tid === 'october';
     S.over = { result, reason };
+    if (result === 'win') fanfareWin(); else fanfareLose();
     const nShips = S.ships.length, safe = S.ships.filter(s => s.st !== 'sunk').length;
     const box = $('#overlayBox');
     box.innerHTML = '';
@@ -2910,7 +2922,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const crossed = HIST_TONS.filter(([v]) => prevT < v && career.tons >= v).pop();
     tn.textContent = `Tonnage sunk ${sunkT.toLocaleString()} t · convoy lost ${lostT.toLocaleString()} GRT · career ${career.tons.toLocaleString()} t` + (crossed ? ` · passed ${crossed[1].split(',')[0]}!` : '');
     box.append(tn);
-    const medBox = document.createElement('div'); medBox.className = 'medal-earned';
+    const medBox = document.createElement('div'); medBox.className = 'medal-earned reveal';
     const bestKey = (S.mission === 'random' ? 'random' : S.tid) + (S.mtype !== 'convoy' ? ':' + S.mtype : '');
     const best = loadBest(), prevBest = best[bestKey] || 0;
     const bl = document.createElement('div'); bl.className = 'best';
@@ -3131,6 +3143,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     { id: 'escort', g: '⚔', name: 'Escort Killer', desc: 'In a hunter-killer mission, sink one of the enemy warships hunting you.' },
     { id: 'bullseye', g: '◉', name: 'Bullseye', desc: 'Sink the sub with a Bullseye-rated attack.' },
     { id: 'allplats', g: '✦', name: 'Combined Arms', desc: 'Win a hunt from all five platforms: task force, surface ship, submarine, helicopter and patrol aircraft.', prog: () => `${Object.keys(career.plats || {}).length}/5` },
+    { id: 'taskgroup', g: '⬡', name: 'Task Group Commander', desc: 'Win a hunt commanding a task group of ship, helicopter and aircraft together.' },
     { id: 'dipper', g: 'H', name: 'Dip and Drop', desc: 'Win a hunt flying your navy’s ASW helicopter.' },
     { id: 'mad', g: 'A', name: 'Madman', desc: 'Flying a patrol aircraft, sink a sub you pinned on the MAD boom.' },
     { id: 'battery', g: 'E', name: 'Running Silent', desc: 'Win a hunter-killer mission in a diesel-electric boat.' },
@@ -3185,8 +3198,11 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     const before = rankFor(medalCount());
     medals[id] = Date.now(); saveRecord();
     const after = rankFor(medalCount());
-    if (S) { S.newMedals = S.newMedals || []; S.newMedals.push(m); if (after !== before) S.promoted = after[1]; }
-    flash(`Medal earned: ${mName(m)}${after !== before ? ` · Promoted to ${after[1]}` : ''}`);
+    const promoted = after !== before ? after[1] : null;
+    if (S) { S.newMedals = S.newMedals || []; S.newMedals.push(m); if (promoted) S.promoted = promoted; }
+    if (TG) { TG.newMedals = TG.newMedals || []; TG.newMedals.push(m); if (promoted) TG.promoted = promoted; }
+    flash(`Medal earned: ${mName(m)}${promoted ? ` · Promoted to ${promoted}` : ''}`);
+    if (promoted) fanfarePromotion(); else medalChime();
     renderRecord();
     return m;
   }
@@ -4965,6 +4981,8 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   }
 
   function tgEndMission(won) {
+    if (won) fanfareWin(); else fanfareLose();
+    if (won) award('taskgroup');
     const box = $('#overlayBox'); box.innerHTML = '';
     const h = document.createElement('h3'); h.className = won ? 'win' : 'lose';
     h.textContent = won ? 'Target destroyed' : TG.over === 'timeout' ? 'Contact lost' : 'Convoy lost';
@@ -4974,6 +4992,17 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
       : `${saved}/${TG.ships.length} ships survived. The hunt is over on turn ${TG.turn}.`;
     const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = `Turns ${TG.turn} · Ships saved ${saved}/${TG.ships.length}`;
     box.append(h, p, meta);
+    if (TG.newMedals && TG.newMedals.length) {
+      const medBox = document.createElement('div'); medBox.className = 'medal-earned reveal';
+      const l = document.createElement('span'); l.textContent = `Medal${TG.newMedals.length > 1 ? 's' : ''} earned: `;
+      const names = document.createElement('b'); names.textContent = TG.newMedals.map(mName).join(' · ');
+      l.append(names); medBox.append(l);
+      if (TG.promoted) {
+        const pl = document.createElement('span'); const pb = document.createElement('b'); pb.textContent = `Promoted to ${TG.promoted}!`; pl.append(pb);
+        medBox.append(pl);
+      }
+      box.append(medBox);
+    }
     const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px';
     const again = document.createElement('button'); again.className = 'small'; again.textContent = 'Fly another mission';
     again.addEventListener('click', () => { $('#overlay').hidden = true; startGroup(); });
@@ -4981,6 +5010,7 @@ canvas#atk:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     change.addEventListener('click', () => { $('#overlay').hidden = true; openStart('platform'); });
     row.append(again, change); box.append(row);
     $('#overlay').hidden = false;
+    renderRecord();
   }
 
   function tgRender() {
